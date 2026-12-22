@@ -1,0 +1,190 @@
+# Roadmap de desarrollo
+
+Orden de construcción del MVP. Cada fase depende de las anteriores y termina con un criterio verificable ("Listo cuando").
+Los números entre corchetes indican qué punto del núcleo obligatorio cubre cada tarea (ver [`PLAN_TECNICO.md`](PLAN_TECNICO.md), sección 4).
+
+```text
+F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4 Catálogos
+                                                      └─► F5 Listado ─► F6 Crear cita ─► F7 Estado optimista
+                                                                                              │
+                         F10 Cierre ◄─ F9 Documentación ◄─ F8 E2E + accesibilidad ◄───────────┘
+```
+
+---
+
+## F0 · Fundaciones ✅
+
+- [x] Plan técnico y alcance (`docs/PLAN_TECNICO.md`).
+- [x] Monorepo con pnpm workspaces (`apps/*`, `packages/*`, `e2e`).
+- [x] `tsconfig.base.json` estricto. [1]
+- [x] ESLint que rechaza `any`, `@ts-ignore`, `@ts-nocheck` y `@ts-expect-error`. [1]
+- [x] Repositorio remoto privado.
+
+**Listo cuando:** `pnpm lint` y `pnpm typecheck` corren sin errores.
+
+---
+
+## F1 · `packages/shared` — contratos
+
+- [ ] Paquete `@belleza-clara/shared` con `typecheck` y exportaciones para `api` y `web`.
+- [ ] Esquemas Zod con mensajes en español: [2]
+  - [ ] `serviceSchema` / `createServiceSchema` (nombre, duración en minutos, precio).
+  - [ ] `employeeSchema` / `createEmployeeSchema` (nombre, especialidad).
+  - [ ] `appointmentSchema` / `createAppointmentSchema` (clienta, teléfono, servicio, empleada, fecha/hora, notas).
+  - [ ] `appointmentStatusSchema` y `updateStatusSchema`.
+  - [ ] `appointmentFiltersSchema` (`q`, `status`, `employeeId`, `page`, `limit`) con valores por defecto y coerción desde strings de la URL. [4]
+- [ ] Tipos con `z.infer<>` y tipo de respuesta paginada `{ items, total, page, totalPages, summary }`.
+- [ ] Formato estándar de error de la API (`{ message, issues }`), compartido por cliente y servidor. [2]
+- [ ] Tests unitarios de los esquemas (casos válidos e inválidos, mensajes exactos).
+
+**Listo cuando:** `api` y `web` importan los esquemas y los tipos sin duplicar nada.
+
+---
+
+## F2 · `apps/api` — servidor
+
+- [ ] Express + TypeScript, `dev` con recarga en caliente, puerto `3001`.
+- [ ] `GET /api/health`.
+- [ ] Persistencia simple detrás de una interfaz `Store` (ver decisiones abiertas) con datos iniciales: servicios, empleadas y ~20 citas variadas.
+- [ ] Middleware `validate(schema)` que usa los esquemas de `shared` y responde `400` con el formato estándar. [2]
+- [ ] Servicios: `GET` y `POST /api/services`.
+- [ ] Empleadas: `GET` y `POST /api/employees`.
+- [ ] Citas:
+  - [ ] `GET /api/appointments` con búsqueda (`q` por clienta), filtros por estado y empleada, paginación y `summary` (ingresos de completadas). [4]
+  - [ ] `POST /api/appointments`: verifica que existan el servicio y la empleada, y guarda `priceSnapshot`.
+  - [ ] `PATCH /api/appointments/:id/status`: transiciones válidas solo desde `pending`; `404` si no existe.
+  - [ ] `?simulateError=true` devuelve `500` en el `PATCH`. [3]
+- [ ] Manejador de errores centralizado (sin filtrar trazas al cliente).
+- [ ] Tests de integración de los endpoints (validación `400`, filtros, `summary`, transiciones).
+
+**Listo cuando:** un `curl` con un cuerpo inválido recibe el mismo mensaje que mostraría el formulario. [2]
+
+---
+
+## F3 · `apps/web` — base
+
+- [ ] Vite + React + TypeScript, puerto `5173`, proxy `/api` → `3001`.
+- [ ] `pnpm dev` en la raíz levanta API y web juntas. [8]
+- [ ] React Router; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
+- [ ] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
+- [ ] Estilos base: tipografía, colores, `:focus-visible` notorio y componentes de formulario accesibles (`<label htmlFor>`, `aria-invalid`, `aria-describedby`). [7]
+- [ ] Componentes de estado reutilizables: `Loading` (`aria-busy`), `ErrorState` (con **Reintentar**), `EmptyState`. [6]
+- [ ] Sistema de avisos (toasts) con `aria-live`. [3]
+
+**Listo cuando:** la app navega entre las tres secciones solo con teclado.
+
+---
+
+## F4 · Catálogos: servicios y empleadas
+
+- [ ] Listado de servicios con estados de carga, error y vacío. [6]
+- [ ] Formulario de alta de servicio validado con el esquema compartido. [2]
+- [ ] Listado de empleadas con estados de carga, error y vacío. [6]
+- [ ] Formulario de alta de empleada validado con el esquema compartido. [2]
+
+**Listo cuando:** se puede cargar un servicio y una empleada nuevos y aparecen en el formulario de citas.
+
+---
+
+## F5 · Agenda: listado, filtros y búsqueda
+
+- [ ] Hook `useAppointmentFilters`: lee y escribe `q`, `status`, `employeeId` y `page` en la URL con `useSearchParams`, validados con `appointmentFiltersSchema`. [4]
+- [ ] Cambiar un filtro vuelve a la página 1; **Atrás** y **Adelante** restauran el estado anterior. [4]
+- [ ] Hook `useAppointments`: cancela la request anterior con `AbortController` en cada cambio y descarta el `AbortError`. [5]
+- [ ] Campo de búsqueda con espera corta (debounce) para no disparar una request por tecla.
+- [ ] Tabla de citas (clienta, servicio, empleada, fecha/hora, estado, precio) con paginación accesible.
+- [ ] Tarjetas de resumen de caja (ingresos de completadas, cantidad por estado).
+- [ ] Estados: [6]
+  - [ ] carga (skeleton con `aria-busy`);
+  - [ ] error con **Reintentar**;
+  - [ ] vacío sin datos: *"Todavía no hay citas cargadas"*;
+  - [ ] vacío por filtro: *"No encontramos citas para ese filtro"* + **Limpiar filtros**.
+
+**Listo cuando:** pegar una URL con filtros en otra pestaña muestra exactamente el mismo listado.
+
+---
+
+## F6 · Agenda: crear cita
+
+- [ ] Formulario: clienta, teléfono, servicio, empleada, fecha/hora y notas. [7]
+- [ ] Validación con `createAppointmentSchema` antes de enviar; errores por campo y foco en el primer campo inválido. [2] [7]
+- [ ] Errores `400` del servidor mostrados en los mismos campos. [2]
+- [ ] Precio y duración del servicio elegido visibles antes de confirmar.
+- [ ] Al guardar: aviso de éxito y la cita aparece en el listado.
+
+**Listo cuando:** se puede crear una cita de punta a punta sin usar el mouse. [7]
+
+---
+
+## F7 · Agenda: cambio de estado optimista
+
+- [ ] Acciones **Completar** y **Cancelar** como `<button>` en cada cita pendiente. [7]
+- [ ] Al hacer clic, la fila y el resumen de caja cambian al instante. [3]
+- [ ] Si el servidor falla, se restaura la cita y el resumen previos y se muestra un aviso de error claro. [3]
+- [ ] Botón deshabilitado mientras la request está en curso (evita dobles clics).
+- [ ] Interruptor **"Simular fallo de servidor"** que agrega `?simulateError=true`. [3]
+
+**Listo cuando:** con el interruptor activo, completar una cita la muestra completada un instante, vuelve a pendiente y aparece el aviso.
+
+---
+
+## F8 · E2E y recorrido de accesibilidad
+
+- [ ] Paquete `e2e` con Playwright y `webServer: pnpm dev`. [8]
+- [ ] Datos iniciales deterministas para las pruebas (reinicio del store antes de cada corrida).
+- [ ] Prueba del flujo principal: crear cita → verla en el listado → filtrar por URL → completarla → verificar el resumen de caja. [8]
+- [ ] Prueba de respuestas en desorden con `page.route`: `"ma"` demorada 800 ms, `"maria"` 50 ms; en pantalla quedan solo los resultados de `"maria"`. [5]
+- [ ] Prueba de reversión optimista con el fallo simulado. [3]
+- [ ] Prueba de URL: recargar y navegar con **Atrás** conserva los filtros. [4]
+- [ ] Flujo principal recorrido solo con teclado dentro de una prueba (`Tab`, `Enter`, `Space`). [7]
+- [ ] Revisión manual: foco visible en todos los controles, orden de tabulación lógico, etiquetas leídas por lector de pantalla. [7]
+
+**Listo cuando:** `pnpm test:e2e` en un clon limpio levanta todo y pasa en verde. [8]
+
+---
+
+## F9 · Documentación
+
+- [ ] `README.md`:
+  - [ ] comando único de arranque y requisitos; [8]
+  - [ ] problema, MVP y PosMVP;
+  - [ ] tabla **punto del núcleo → archivo** con enlaces;
+  - [ ] cómo provocar el fallo optimista; [3]
+  - [ ] decisiones técnicas principales;
+  - [ ] sección **Uso de IA** (herramientas y un ejemplo concreto corregido a mano).
+- [ ] `MANUAL.md` para la dueña del estudio (sin jerga técnica):
+  - [ ] primeros pasos: cargar servicios y empleadas;
+  - [ ] crear una cita, buscarla y filtrarla;
+  - [ ] marcar como completada o cancelada y leer la caja;
+  - [ ] errores comunes y qué hacer;
+  - [ ] capturas reales (generadas con Playwright para que coincidan con la app).
+
+**Listo cuando:** una persona no técnica puede seguir el manual sin ayuda.
+
+---
+
+## F10 · Cierre
+
+- [ ] `pnpm lint`, `pnpm typecheck` y `pnpm test:e2e` en verde.
+- [ ] Clon limpio + `pnpm install` + `pnpm dev` funciona a la primera.
+- [ ] Sin `any`, `@ts-ignore`, `console.log` sueltos ni código muerto.
+- [ ] Historial de commits legible, un commit por cambio.
+- [ ] Acceso al repositorio para el equipo evaluador.
+
+---
+
+## Decisiones abiertas
+
+| Tema | Opciones | Criterio |
+|---|---|---|
+| Persistencia | SQLite (`better-sqlite3`) · archivo JSON | Reinicio simple para E2E y cero configuración |
+| Estilos | CSS Modules · Tailwind | Foco visible y consistencia con poco código |
+| Avisos (toasts) | Componente propio · librería | Que anuncie con `aria-live` |
+| Tests de `shared` y `api` | Vitest | — |
+
+## PosMVP (fuera de alcance)
+
+- Portal público de reservas para clientas.
+- Login y roles de empleadas.
+- Inventario de insumos.
+- Detección de citas superpuestas por empleada.

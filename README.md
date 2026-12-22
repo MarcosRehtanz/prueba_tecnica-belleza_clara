@@ -2,7 +2,7 @@
 
 MVP para gestionar la agenda de un estudio de estética: servicios, empleadas, citas y resumen de caja.
 
-> 🚧 En desarrollo. El diseño completo está en [`docs/PLAN_TECNICO.md`](docs/PLAN_TECNICO.md).
+> 🚧 En desarrollo. Diseño en [`docs/PLAN_TECNICO.md`](docs/PLAN_TECNICO.md) y avance en [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Problema
 
