@@ -1,0 +1,136 @@
+# Plan técnico — Mini-ERP para estudios de estética (MVP)
+
+**Stack:** monorepo con **pnpm workspaces**.
+
+| Paquete | Tecnología |
+|---|---|
+| `apps/web` | React + Vite + TypeScript |
+| `apps/api` | Node.js + Express + TypeScript |
+| `packages/shared` | Esquemas Zod y tipos compartidos |
+| `e2e/` | Playwright |
+
+---
+
+## 1. Alcance
+
+### MVP
+
+- **Servicios:** alta y listado (nombre, duración en minutos, precio).
+- **Empleadas:** alta y listado (nombre, especialidad).
+- **Agenda de citas (flujo principal):**
+  - crear cita (clienta, servicio, empleada, fecha/hora, notas);
+  - cambiar estado (`pendiente` → `completada` / `cancelada`);
+  - filtrar por búsqueda, estado, empleada y página;
+  - ver el resumen de caja (ingresos de citas completadas).
+
+### PosMVP
+
+- Portal público de reservas para clientas.
+- Roles de usuario / login de empleadas.
+- Control avanzado de inventario de insumos.
+
+---
+
+## 2. Arquitectura del monorepo
+
+```text
+prueba_tecnica-belleza_clara/
+├── package.json              # Scripts raíz: dev, typecheck, lint, test:e2e
+├── pnpm-workspace.yaml       # apps/*, packages/*, e2e
+├── tsconfig.base.json        # strict: true
+├── packages/
+│   └── shared/               # Contratos y validaciones compartidas
+│       └── src/
+│           ├── schemas.ts    # Esquemas Zod (citas, servicios, empleadas, filtros)
+│           └── types.ts      # Tipos inferidos con z.infer<>
+├── apps/
+│   ├── api/                  # Backend Express
+│   │   └── src/
+│   │       ├── index.ts      # Servidor + CORS + manejo de errores
+│   │       ├── store.ts      # Persistencia simple (SQLite o JSON) con datos iniciales
+│   │       └── routes/       # /api/appointments, /api/services, /api/employees
+│   └── web/                  # Frontend React
+│       └── src/
+│           ├── api/          # Cliente fetch con AbortSignal
+│           ├── hooks/        # useAppointments (optimista + URL params + abort)
+│           └── components/   # AppointmentForm, AppointmentList, SummaryCards, estados
+├── e2e/                      # Playwright: flujo principal + respuestas en desorden
+├── README.md
+└── MANUAL.md                 # Manual para usuaria no técnica
+```
+
+**Comando único:** `pnpm dev` en la raíz levanta `apps/api` (puerto `3001`) y `apps/web` (puerto `5173`, con proxy `/api` → `3001`) en paralelo.
+
+---
+
+## 3. Modelo de datos y endpoints
+
+### Entidades (`packages/shared`)
+
+- **Service:** `id`, `name`, `durationMin`, `price`
+- **Employee:** `id`, `name`, `specialty`
+- **Appointment:** `id`, `clientName`, `clientPhone`, `serviceId`, `employeeId`, `dateTime` (ISO), `status` (`"pending" | "completed" | "cancelled"`), `priceSnapshot`, `notes`
+
+### Endpoints (`apps/api`)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/health` | Estado del servidor |
+| `GET` / `POST` | `/api/services` | Listar / crear servicios |
+| `GET` / `POST` | `/api/employees` | Listar / crear empleadas |
+| `GET` | `/api/appointments?q=&status=&employeeId=&page=&limit=` | Devuelve `{ items, total, page, totalPages, summary }` |
+| `POST` | `/api/appointments` | Crear cita |
+| `PATCH` | `/api/appointments/:id/status` | Cambiar estado; acepta `?simulateError=true` para forzar un `500` |
+
+---
+
+## 4. Cómo se cumple cada punto del núcleo obligatorio
+
+### 1. TypeScript estricto en cliente y servidor (sin `any` ni `@ts-ignore`)
+
+- `tsconfig.base.json` con `"strict": true`.
+- `pnpm typecheck` corre `tsc --noEmit` en `shared`, `api` y `web`.
+- ESLint con `@typescript-eslint/no-explicit-any: "error"` y `@typescript-eslint/ban-ts-comment: "error"`.
+
+### 2. Mismo esquema de validación entre formulario y API
+
+- `packages/shared/src/schemas.ts` define `createAppointmentSchema` con mensajes en español (p. ej. *"El nombre de la clienta debe tener al menos 2 caracteres"*).
+- **Web:** valida el formulario con `createAppointmentSchema.safeParse(data)` antes de enviar.
+- **API:** valida `req.body` con el mismo esquema y responde `400` con el mismo mensaje.
+- **Demostración:** un `curl` que salta el formulario recibe el mismo error del servidor.
+
+### 3. Actualización optimista con reversión y aviso
+
+- Al cambiar el estado de una cita, la fila y el resumen de caja se actualizan al instante.
+- Si `PATCH /api/appointments/:id/status` falla (500 o red), se restaura el estado previo de la cita y del resumen, y se muestra un aviso de error.
+- **Cómo provocar el fallo:** interruptor *"Simular fallo de servidor"* en la interfaz, que envía `?simulateError=true`.
+
+### 4. Filtros y página en la URL
+
+- `q`, `status`, `employeeId` y `page` viven en `useSearchParams()` de `react-router-dom`.
+- Cambiar un filtro actualiza la URL (`/?q=maria&status=pending&page=2`).
+- Pegar la URL en otra pestaña o usar **Atrás** reconstruye los mismos filtros y resultados.
+
+### 5. Búsqueda que descarta respuestas viejas
+
+- Cada cambio de filtros hace `fetch(..., { signal })`; la request anterior se cancela con `controller.abort()` y se ignora el `AbortError`.
+- **Prueba automatizada:** Playwright intercepta `/api/appointments*` con `page.route`, demora la respuesta de `"ma"` (800 ms) y responde rápido la de `"maria"` (50 ms); se verifica que en pantalla quedan solo los resultados de `"maria"`.
+
+### 6. Estados de carga, error y vacío
+
+- **Carga:** skeleton o spinner con `aria-busy="true"`.
+- **Error:** mensaje claro con botón **"Reintentar"**.
+- **Vacío:** distingue *"Todavía no hay citas cargadas"* de *"No encontramos citas para ese filtro"* (con botón **"Limpiar filtros"**).
+
+### 7. Flujo principal usable solo con teclado
+
+- Todos los `<input>` y `<select>` tienen `<label htmlFor>`; los errores usan `aria-invalid` y `aria-describedby`.
+- Foco visible con `:focus-visible` en botones, enlaces y campos.
+- Solo elementos nativos interactivos (`<button>`, `<a>`): `Tab`, `Enter` y `Space` funcionan en todo el flujo.
+
+### 8. Prueba E2E y arranque con un comando
+
+- `playwright.config.ts` con `webServer: { command: "pnpm dev", url: "http://localhost:5173", reuseExistingServer: !process.env.CI }`.
+- `pnpm test:e2e` levanta API + web y ejecuta:
+  1. Flujo principal: crear cita → verla en el listado → filtrar por URL → completarla → verificar el resumen de caja.
+  2. Prueba de respuestas en desorden (punto 5).
