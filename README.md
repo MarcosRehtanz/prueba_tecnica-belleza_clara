@@ -40,4 +40,4 @@ _Pendiente._
 
 ## Uso de IA
 
-_Pendiente._
+Registro completo de herramientas y correcciones en [`docs/USO_DE_IA.md`](docs/USO_DE_IA.md). _Ejemplo destacado: pendiente._
