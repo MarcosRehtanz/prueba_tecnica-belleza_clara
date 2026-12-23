@@ -45,7 +45,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 - [ ] Express + TypeScript, `dev` con recarga en caliente, puerto `3001`.
 - [ ] `GET /api/health`.
-- [ ] Persistencia simple detrás de una interfaz `Store` (ver decisiones abiertas) con datos iniciales: servicios, empleadas y ~20 citas variadas.
+- [ ] Persistencia en archivo JSON detrás de una interfaz `Store` con datos iniciales: servicios, empleadas y ~20 citas variadas.
 - [ ] Middleware `validate(schema)` que usa los esquemas de `shared` y responde `400` con el formato estándar. [2]
 - [ ] Servicios: `GET` y `POST /api/services`.
 - [ ] Empleadas: `GET` y `POST /api/employees`.
@@ -173,14 +173,14 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
-## Decisiones abiertas
+## Decisiones tomadas
 
-| Tema | Opciones | Criterio |
+| Tema | Decisión | Motivo |
 |---|---|---|
-| Persistencia | SQLite (`better-sqlite3`) · archivo JSON | Reinicio simple para E2E y cero configuración |
-| Estilos | CSS Modules · Tailwind | Foco visible y consistencia con poco código |
-| Avisos (toasts) | Componente propio · librería | Que anuncie con `aria-live` |
-| Tests de `shared` y `api` | Vitest | — |
+| Persistencia | Archivo JSON (datos en memoria, guardados en disco) detrás de una interfaz `Store` | Sin dependencias nativas; reinicio trivial para E2E; reemplazable por SQLite |
+| Estilos | CSS Modules | Sin dependencias extra; foco visible y estados explícitos en CSS |
+| Avisos (toasts) | Componente propio con `aria-live` | Pocas líneas y control total de la accesibilidad |
+| Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 
 ## PosMVP (fuera de alcance)
 
