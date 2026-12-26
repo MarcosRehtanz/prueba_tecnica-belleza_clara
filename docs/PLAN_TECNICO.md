@@ -122,7 +122,7 @@ prueba_tecnica-belleza_clara/
 
 - Al cambiar el estado de una cita, la fila y el resumen de caja se actualizan al instante.
 - Si `PATCH /api/appointments/:id/status` falla (500 o red), se restaura el estado previo de la cita y del resumen, y se muestra un aviso de error.
-- **Cómo provocar el fallo:** interruptor *"Simular fallo de servidor"* en la interfaz, que envía `?simulateError=true`.
+- **Cómo provocar el fallo:** interruptor *"Simular fallo de servidor"* en la interfaz, que envía `?simulateError=true`. El `500` lo produce la API por el manejador de errores central (HTTP real, store intacto); el frontend no finge promesas rechazadas, así que la reversión ejercita la misma ruta que una caída verdadera. Se valida el cuerpo **antes** de simular. Reproducible con `curl` sin la UI.
 
 ### 4. Filtros y página en la URL
 
