@@ -67,6 +67,8 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 - [ ] `pnpm dev` en la raíz levanta API y web juntas. [8]
 - [ ] React Router; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
 - [ ] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
+- [ ] Formularios con React Hook Form + `@hookform/resolvers/zod` (esquemas de `shared`). [2]
+- [ ] Componente `Field` reutilizable: `<label htmlFor>`, `aria-invalid` y `aria-describedby` conectados al error de React Hook Form. [7]
 - [ ] Estilos base: tipografía, colores, `:focus-visible` notorio y componentes de formulario accesibles (`<label htmlFor>`, `aria-invalid`, `aria-describedby`). [7]
 - [ ] Componentes de estado reutilizables: `Loading` (`aria-busy`), `ErrorState` (con **Reintentar**), `EmptyState`. [6]
 - [ ] Sistema de avisos (toasts) con `aria-live`. [3]
@@ -107,8 +109,8 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 ## F6 · Agenda: crear cita
 
 - [ ] Formulario: clienta, teléfono, servicio, empleada, fecha/hora y notas. [7]
-- [ ] Validación con `createAppointmentSchema` antes de enviar; errores por campo y foco en el primer campo inválido. [2] [7]
-- [ ] Errores `400` del servidor mostrados en los mismos campos. [2]
+- [ ] Validación con `zodResolver(createAppointmentSchema)`; errores por campo y foco en el primer campo inválido (`shouldFocusError`). [2] [7]
+- [ ] Errores `400` del servidor cargados en los mismos campos con `setError`. [2]
 - [ ] Precio y duración del servicio elegido visibles antes de confirmar.
 - [ ] Al guardar: aviso de éxito y la cita aparece en el listado.
 
@@ -150,14 +152,14 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
   - [ ] problema, MVP y PosMVP;
   - [ ] tabla **punto del núcleo → archivo** con enlaces;
   - [ ] cómo provocar el fallo optimista; [3]
-  - [ ] decisiones técnicas principales;
+  - [ ] decisiones técnicas (persistencia JSON, CSS Modules, React Hook Form + Zod, monorepo);
   - [ ] sección **Uso de IA** (herramientas y un ejemplo concreto corregido a mano).
 - [ ] `MANUAL.md` para la dueña del estudio (sin jerga técnica):
   - [ ] primeros pasos: cargar servicios y empleadas;
   - [ ] crear una cita, buscarla y filtrarla;
   - [ ] marcar como completada o cancelada y leer la caja;
   - [ ] errores comunes y qué hacer;
-  - [ ] capturas reales (generadas con Playwright para que coincidan con la app).
+  - [ ] capturas reales generadas con `pnpm docs:screenshots` (script de Playwright que recorre la app con los datos iniciales y guarda las imágenes en `docs/manual/`).
 
 **Listo cuando:** una persona no técnica puede seguir el manual sin ayuda.
 
@@ -179,6 +181,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 |---|---|---|
 | Persistencia | Archivo JSON (datos en memoria, guardados en disco) detrás de una interfaz `Store` | Sin dependencias nativas; reinicio trivial para E2E; reemplazable por SQLite |
 | Estilos | CSS Modules | Sin dependencias extra; foco visible y estados explícitos en CSS |
+| Validación | Zod 4 (esquemas en `packages/shared`) | `@hookform/resolvers` lo acepta (`zod ^4`); el formato `{ message, issues }` se arma con `error.issues`, igual que en v3. API moderna: `z.email()`, `z.flattenError()`, `z.config()` |
 | Avisos (toasts) | Componente propio con `aria-live` | Pocas líneas y control total de la accesibilidad |
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 

@@ -95,7 +95,8 @@ prueba_tecnica-belleza_clara/
 ### 2. Mismo esquema de validación entre formulario y API
 
 - `packages/shared/src/schemas.ts` define `createAppointmentSchema` con mensajes en español (p. ej. *"El nombre de la clienta debe tener al menos 2 caracteres"*).
-- **Web:** valida el formulario con `createAppointmentSchema.safeParse(data)` antes de enviar.
+- **Web:** los formularios usan **React Hook Form** con `zodResolver(createAppointmentSchema)`, así validan con el mismo esquema antes de enviar.
+- Los errores `400` del servidor se cargan en los campos con `setError`, de modo que se ven igual vengan del cliente o de la API.
 - **API:** valida `req.body` con el mismo esquema y responde `400` con el mismo mensaje.
 - **Demostración:** un `curl` que salta el formulario recibe el mismo error del servidor.
 
