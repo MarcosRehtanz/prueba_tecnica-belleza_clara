@@ -64,6 +64,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 ## F3 · `apps/web` — base
 
 - [ ] Vite + React + TypeScript, puerto `5173`, proxy `/api` → `3001`.
+- [ ] `eslint-plugin-jsx-a11y` activo sobre `apps/web` (regla de peer en `pnpm-workspace.yaml` para ESLint 10). [7]
 - [ ] `pnpm dev` en la raíz levanta API y web juntas. [8]
 - [ ] TanStack Router con rutas tipadas; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
 - [ ] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
@@ -185,6 +186,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 | Enrutado | TanStack Router | Search params tipados y validados con los mismos esquemas Zod ([4]); la URL como estado no queda artesanal en un hook |
 | Avisos (toasts) | Componente propio con `aria-live` | Pocas líneas y control total de la accesibilidad |
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
+| Lint | ESLint 10 + `eslint-plugin-jsx-a11y` (peer forzado a `^10`) | ESLint 9 ya es EOL; las reglas del plugin corren limpias en 10 (PR upstream #1081 abierto). Accesibilidad chequeada en cada JSX [7] |
 
 ## PosMVP (fuera de alcance)
 

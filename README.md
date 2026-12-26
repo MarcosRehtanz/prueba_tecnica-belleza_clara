@@ -22,7 +22,7 @@ pnpm workspaces · React + Vite · Node.js + Express · TypeScript estricto · Z
 
 ## Cómo correrlo
 
-_Pendiente._ Requisitos: Node.js 20+ y pnpm.
+_Pendiente._ Requisitos: Node.js `^20.19.0`, `^22.13.0` o `>=24` (ESLint 10 lo exige) y pnpm.
 
 ```bash
 pnpm install

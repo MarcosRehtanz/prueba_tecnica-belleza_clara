@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default tseslint.config(
   {
@@ -33,5 +34,10 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  // Accesibilidad ([7]): jsx-a11y solo sobre componentes del frontend.
+  {
+    ...jsxA11y.flatConfigs.recommended,
+    files: ["apps/web/**/*.{ts,tsx}"],
   },
 );

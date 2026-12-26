@@ -2,3 +2,11 @@ packages:
   - apps/*
   - packages/*
   - e2e
+
+# eslint-plugin-jsx-a11y 6.10.2 declara su peer de eslint hasta ^9, pero sus
+# reglas corren limpias en ESLint 10 (arriba hay un PR abierto para ampliarlo:
+# jsx-eslint/eslint-plugin-jsx-a11y#1081). Sacar cuando salga la release con
+# soporte.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-jsx-a11y>eslint: "10"
