@@ -42,7 +42,9 @@ prueba_tecnica-belleza_clara/
 │   └── shared/               # Contratos y validaciones compartidas
 │       └── src/
 │           ├── schemas.ts    # Esquemas Zod (citas, servicios, empleadas, filtros)
-│           └── types.ts      # Tipos inferidos con z.infer<>
+│           ├── types.ts      # Tipos inferidos con z.infer<>
+│           ├── errors.ts     # Formato de error { message, issues } + helpers
+│           └── index.ts      # Exportaciones públicas del paquete
 ├── apps/
 │   ├── api/                  # Backend Express
 │   │   └── src/
@@ -70,6 +72,22 @@ prueba_tecnica-belleza_clara/
 - **Service:** `id`, `name`, `durationMin`, `price`
 - **Employee:** `id`, `name`, `specialty`
 - **Appointment:** `id`, `clientName`, `clientPhone`, `serviceId`, `employeeId`, `dateTime` (ISO), `status` (`"pending" | "completed" | "cancelled"`), `priceSnapshot`, `notes`
+
+### Reglas de campos y listado (acuerdadas 26/12/2026; las codifica `packages/shared`)
+
+| Ítem | Regla |
+|---|---|
+| Nombre de clienta | 2–80 caracteres; error: *"El nombre de la clienta debe tener al menos 2 caracteres"* |
+| Teléfono | 6–20 caracteres; solo dígitos, espacios, `+` y `-` |
+| Fecha/hora de cita | Formato `AAAA-MM-DDTHH:mm` (la salida de `datetime-local`); **al crear se rechaza una fecha pasada**; cambiar el estado de una cita pasada sí está permitido |
+| Notas | Opcionales, máximo 500 caracteres |
+| Servicio | Nombre 2–60; duración entera de 5–480 minutos; precio ≥ 0 |
+| Empleada | Nombre y especialidad de 2–60 caracteres cada uno |
+| Cambio de estado | `PATCH` solo acepta `completed` o `cancelled`, y solo desde `pending` |
+| Orden del listado | `dateTime` descendente (más recientes primero) |
+| Paginación | `page` default 1; `limit` default 10, máximo 50 |
+| Resumen de caja | Calculado sobre el **conjunto filtrado** (no sobre todas las citas) |
+| Filtros | `q` hasta 100 caracteres; vacío cuenta como "no enviado" |
 
 ### Endpoints (`apps/api`)
 

@@ -26,16 +26,16 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ## F1 · `packages/shared` — contratos
 
-- [ ] Paquete `@belleza-clara/shared` con `typecheck` y exportaciones para `api` y `web`.
-- [ ] Esquemas Zod con mensajes en español: [2]
-  - [ ] `serviceSchema` / `createServiceSchema` (nombre, duración en minutos, precio).
-  - [ ] `employeeSchema` / `createEmployeeSchema` (nombre, especialidad).
-  - [ ] `appointmentSchema` / `createAppointmentSchema` (clienta, teléfono, servicio, empleada, fecha/hora, notas).
-  - [ ] `appointmentStatusSchema` y `updateStatusSchema`.
-  - [ ] `appointmentFiltersSchema` (`q`, `status`, `employeeId`, `page`, `limit`) con valores por defecto y coerción desde strings de la URL. [4]
-- [ ] Tipos con `z.infer<>` y tipo de respuesta paginada `{ items, total, page, totalPages, summary }`.
-- [ ] Formato estándar de error de la API (`{ message, issues }`), compartido por cliente y servidor. [2]
-- [ ] Tests unitarios de los esquemas (casos válidos e inválidos, mensajes exactos).
+- [x] Paquete `@belleza-clara/shared` con `typecheck` y exportaciones para `api` y `web`.
+- [x] Esquemas Zod con mensajes en español: [2]
+  - [x] `serviceSchema` / `createServiceSchema` (nombre, duración en minutos, precio).
+  - [x] `employeeSchema` / `createEmployeeSchema` (nombre, especialidad).
+  - [x] `appointmentSchema` / `createAppointmentSchema` (clienta, teléfono, servicio, empleada, fecha/hora, notas).
+  - [x] `appointmentStatusSchema` y `updateStatusSchema`.
+  - [x] `appointmentFiltersSchema` (`q`, `status`, `employeeId`, `page`, `limit`) con valores por defecto y coerción desde strings de la URL. [4]
+- [x] Tipos con `z.infer<>` y tipo de respuesta paginada `{ items, total, page, totalPages, summary }`.
+- [x] Formato estándar de error de la API (`{ message, issues }`), compartido por cliente y servidor. [2]
+- [x] Tests unitarios de los esquemas (casos válidos e inválidos, mensajes exactos).
 
 **Listo cuando:** `api` y `web` importan los esquemas y los tipos sin duplicar nada.
 
@@ -187,6 +187,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 | Avisos (toasts) | Componente propio con `aria-live` | Pocas líneas y control total de la accesibilidad |
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 | Lint | ESLint 10 + `eslint-plugin-jsx-a11y` (peer forzado a `^10`) | ESLint 9 ya es EOL; las reglas del plugin corren limpias en 10 (PR upstream #1081 abierto). Accesibilidad chequeada en cada JSX [7] |
+| Reglas de negocio | Tabla "Reglas de campos y listado" en PLAN_TECNICO §3 | Acuerdadas el 26/12 antes de F1; `packages/shared` las codifica una sola vez para cliente y API |
 
 ## PosMVP (fuera de alcance)
 
