@@ -71,6 +71,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 - [ ] Formularios con React Hook Form + `@hookform/resolvers/zod` (esquemas de `shared`). [2]
 - [ ] Componente `Field` reutilizable: `<label htmlFor>`, `aria-invalid` y `aria-describedby` conectados al error de React Hook Form. [7]
 - [ ] Estilos base: tipografía, colores, `:focus-visible` notorio y componentes de formulario accesibles (`<label htmlFor>`, `aria-invalid`, `aria-describedby`). [7]
+- [ ] `styles/tokens.css` con la paleta A del prototipo + componente `<Icon>` (SVG inline, `aria-hidden`, `currentColor`) + favicon; nada de emojis en UI ni manual. [7]
 - [ ] Componentes de estado reutilizables: `Loading` (`aria-busy`), `ErrorState` (con **Reintentar**), `EmptyState`. [6]
 - [ ] Sistema de avisos (toasts) con `aria-live`. [3]
 
@@ -95,7 +96,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 - [ ] Cambiar un filtro vuelve a la página 1; **Atrás** y **Adelante** restauran el estado anterior. [4]
 - [ ] Hook `useAppointments`: cancela la request anterior con `AbortController` en cada cambio y descarta el `AbortError`. [5]
 - [ ] Campo de búsqueda con espera corta (debounce) para no disparar una request por tecla.
-- [ ] Tabla de citas (clienta, servicio, empleada, fecha/hora, estado, precio) con paginación accesible.
+- [ ] Tabla de citas (clienta + teléfono secundario, servicio, empleada, fecha/hora en formato local, estado, precio) con paginación accesible.
 - [ ] Tarjetas de resumen de caja (ingresos de completadas, cantidad por estado).
 - [ ] Estados: [6]
   - [ ] carga (skeleton con `aria-busy`);
@@ -125,7 +126,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 - [ ] Al hacer clic, la fila y el resumen de caja cambian al instante. [3]
 - [ ] Si el servidor falla, se restaura la cita y el resumen previos y se muestra un aviso de error claro. [3]
 - [ ] Botón deshabilitado mientras la request está en curso (evita dobles clics).
-- [ ] Interruptor **"Simular fallo de servidor"** que agrega `?simulateError=true`. [3]
+- [ ] Interruptor **"Simular fallo de servidor"** al **pie de la pantalla Agenda** (discreto, fuera del flujo de la dueña) que agrega `?simulateError=true`. [3]
 
 **Listo cuando:** con el interruptor activo, completar una cita la muestra completada un instante, vuelve a pendiente y aparece el aviso.
 
@@ -188,6 +189,8 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 | Lint | ESLint 10 + `eslint-plugin-jsx-a11y` (peer forzado a `^10`) | ESLint 9 ya es EOL; las reglas del plugin corren limpias en 10 (PR upstream #1081 abierto). Accesibilidad chequeada en cada JSX [7] |
 | Reglas de negocio | Tabla "Reglas de campos y listado" en PLAN_TECNICO §3 | Acuerdadas el 26/12 antes de F1; `packages/shared` las codifica una sola vez para cliente y API |
+| Identidad visual | Paleta A "Ciruela" en `tokens.css` + tipografía de sistema + íconos SVG inline (sin emojis) + wordmark | Contrastes AA para [7]; cero dependencia de fuentes; tema = reemplazar tokens; prototipo en `docs/prototipo-ui.html` |
+| Tablas | `<table>` nativo con el estado en la URL; **sin TanStack Table** | [4] fija filtros/paginación en la URL: la librería es headless, duplica estado y no ahorra markup ni accesibilidad |
 
 ## PosMVP (fuera de alcance)
 

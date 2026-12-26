@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Belleza Clara — Prototipo de tablas (paleta A vs B)</title>
+<style>
+  /* ============ TOKENS · paleta A "Ciruela" (por defecto) ============ */
+  :root {
+    --bg: #faf7f5; --surface: #ffffff; --border: #e6ddd8;
+    --text: #241c1f; --muted: #6b5f63;
+    --primary: #8a2f5b; --primary-hover: #6e2548;
+    --ok-bg: #e4f2e9; --ok: #1e6b45;
+    --warn-bg: #fbf3e0; --warn: #946300;
+    --bad-bg: #fbe9e9; --bad: #a32a2a;
+    --radius: 10px; --focus: 3px solid var(--primary);
+  }
+  /* ============ TOKENS · paleta B "Terracota y salvia" ============ */
+  .pal-b {
+    --bg: #f7f4ef; --surface: #ffffff; --border: #e3dcd2;
+    --text: #221d18; --muted: #6d6357;
+    --primary: #9a3f2b; --primary-hover: #7e3123;
+    --ok-bg: #e7efe6; --ok: #40694f;
+    --warn-bg: #f6efdd; --warn: #8a6208;
+    --bad-bg: #f8e8e4; --bad: #a03c2c;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  section { max-width: 1080px; margin: 0 auto; padding: 28px 20px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 28px 0 10px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- shell ---------- */
+  .topbar { display: flex; align-items: center; gap: 22px; padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .wordmark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; color: var(--primary); font-size: 17px; }
+  nav ul { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  nav a { display: block; padding: 7px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; }
+  nav a[aria-current="page"] { background: var(--warn-bg); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: var(--focus); outline-offset: 2px; }
+
+  /* ---------- tarjetas de caja ---------- */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .card .k { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .card .v { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 18px 0 12px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .input, select { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; color: var(--text); }
+  .input svg, .field svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .switch { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .demo-foot { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--border); }
+
+  button { font: inherit; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--primary); background: var(--primary); color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 650; }
+  .btn:hover { background: var(--primary-hover); }
+  .btn-quiet { background: var(--surface); color: var(--primary); }
+  .btn-quiet:hover { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+  .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 7px; }
+  .btn-danger { color: var(--bad); border-color: var(--bad); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- tablas ---------- */
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  caption { text-align: left; padding: 12px 14px 0; font-weight: 650; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  thead th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; color: color-mix(in srgb, var(--muted) 55%, var(--text)); background: color-mix(in srgb, var(--border) 30%, var(--surface)); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 650; }
+  .badge svg { width: 13px; height: 13px; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .row-actions { display: flex; gap: 6px; justify-content: end; }
+  .empty { text-align: center; color: var(--muted); padding: 26px 14px !important; }
+
+  /* skeleton */
+  .sk { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--border) 25%, color-mix(in srgb, var(--border) 40%, var(--surface)) 50%, var(--border) 75%); background-size: 300% 100%; animation: sh 1.2s infinite; }
+  @keyframes sh { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+  .pager { display: flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 13.5px; }
+  .pager .n { font-variant-numeric: tabular-nums; }
+  .pagbtn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; color: var(--text); }
+
+  .icon-set { display: flex; gap: 14px; flex-wrap: wrap; color: var(--text); }
+  .icon-set figure { margin: 0; width: 86px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  .icon-set svg { width: 22px; height: 22px; }
+  .swatches { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .sw { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); }
+  .note { color: var(--muted); font-size: 13.5px; }
+  svg.i { width: 16px; height: 16px; flex: none; }
+</style>
+</head>
+<body>
+
+<!-- ================== PALETA A ================== -->
+<div class="topbar">
+  <span class="wordmark">
+    <!-- MARCA PROVISORIA (placeholder): el logo definitivo se decide aparte -->
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 12c0-4.5 3.5-7 7-7-1 5-3.5 7-7 7Zm0 0c0-4.5-3.5-7-7-7 1 5 3.5 7 7 7Zm0 0v7m0 0c-1.5 0-3 .8-3 2.5h6c0-1.7-1.5-2.5-3-2.5Z"/></svg>
+    Belleza Clara
+  </span>
+  <nav aria-label="Principal"><ul>
+    <li><a href="#" aria-current="page">Agenda</a></li>
+    <li><a href="#">Servicios</a></li>
+    <li><a href="#">Empleadas</a></li>
+  </ul></nav>
+  <span style="margin-left:auto"><button class="btn">
+    <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Nueva cita</button></span>
+</div>
+
+<section>
+  <h2 style="margin-top:6px">Resumen de caja — sobre el conjunto filtrado</h2>
+  <div class="cards">
+    <div class="card"><span class="k">
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4m0 4h.01"/></svg>
+      Ingresos completadas</span><span class="v">$ 184.000</span></div>
+    <div class="card"><span class="k">
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 2v4m8-4v4M4 8h16M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg>
+      Pendientes</span><span class="v">6</span></div>
+    <div class="card"><span class="k">
+      <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+      Completadas</span><span class="v">9</span></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="field"><label for="q">Buscar clienta</label>
+      <span class="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="maria"></span>
+    </div>
+    <div class="field"><label for="st">Estado</label>
+      <select id="st"><option>Todos</option><option selected>Pendientes</option><option>Completadas</option><option>Canceladas</option></select>
+    </div>
+    <div class="field"><label for="em">Empleada</label>
+      <select id="em"><option>Todas</option><option>Lucía Paredes</option><option>Sofía Ríos</option></select>
+    </div>
+  </div>
+
+  <table aria-busy="false">
+    <caption class="sr-only">Citas filtradas: búsqueda “maria”, estado pendientes</caption>
+    <thead><tr>
+      <th scope="col">Clienta</th><th scope="col">Servicio</th><th scope="col">Empleada</th>
+      <th scope="col">Fecha y hora</th><th scope="col">Estado</th>
+      <th scope="col" class="num">Precio</th><th scope="col"><span class="sr-only">Acciones</span></th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>María González<br><span class="note">+54 11 5555-1234</span></td><td>Uñas acrílicas</td><td>Lucía Paredes</td>
+        <td class="num">28/12/2026 10:30</td>
+        <td><span class="badge b-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Pendiente</span></td>
+        <td class="num">$ 24.000</td>
+        <td><div class="row-actions">
+          <button class="btn-quiet btn btn-sm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Completar</button>
+          <button class="btn-quiet btn btn-sm btn-danger"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button>
+        </div></td>
+      </tr>
+      <tr>
+        <td>Mariana Fernández<br><span class="note">+54 11 4444-8765</span></td><td>Limpieza facial</td><td>Sofía Ríos</td>
+        <td class="num">27/12/2026 16:00</td>
+        <td><span class="badge b-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Pendiente</span></td>
+        <td class="num">$ 18.000</td>
+        <td><div class="row-actions">
+          <button class="btn-quiet btn btn-sm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Completar</button>
+          <button class="btn-quiet btn btn-sm btn-danger"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancelar</button>
+        </div></td>
+      </tr>
+      <tr>
+        <td>Ana Duarte<br><span class="note">+54 11 3333-1122</span></td><td>Manicura</td><td>Lucía Paredes</td>
+        <td class="num">26/12/2026 09:00</td>
+        <td><span class="badge b-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Completada</span></td>
+        <td class="num">$ 8.000</td>
+        <td><div class="row-actions"><span class="note">—</span></div></td>
+      </tr>
+      <tr aria-busy="true">
+        <td><span class="sk" style="width:70%"></span></td><td><span class="sk" style="width:60%"></span></td><td><span class="sk" style="width:65%"></span></td>
+        <td><span class="sk" style="width:80%"></span></td><td><span class="sk" style="width:70px"></span></td><td><span class="sk" style="width:50px"></span></td><td></td>
+      </tr>
+      <tr>
+        <td colspan="7" class="empty">
+          No encontramos citas para ese filtro.<br><br>
+          <button class="btn-quiet btn btn-sm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Limpiar filtros</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="pager">
+    <button class="pagbtn" disabled aria-label="Página anterior"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+    <span class="n">Página <strong>1</strong> de 3 · 26 citas</span>
+    <button class="pagbtn" aria-label="Página siguiente"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+  </div>
+  <footer class="demo-foot">
+    <label class="switch"><input type="checkbox" /> Simular fallo de servidor</label>
+    <span class="note">Herramienta de demostración y pruebas E2E: vive al pie, fuera del flujo de trabajo de la dueña.</span>
+  </footer>
+
+  <h2>Servicios / Empleadas (misma morfología, menos columnas)</h2>
+  <table>
+    <caption class="sr-only">Servicios</caption>
+    <thead><tr><th scope="col">Servicio</th><th scope="col">Duración</th><th scope="col" class="num">Precio</th></tr></thead>
+    <tbody>
+      <tr><td>Manicura</td><td>45 min</td><td class="num">$ 8.000</td></tr>
+      <tr><td>Uñas acrílicas</td><td>90 min</td><td class="num">$ 24.000</td></tr>
+      <tr><td>Limpieza facial</td><td>60 min</td><td class="num">$ 18.000</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Juego de íconos (SVG inline, stroke <code>currentColor</code>, sin emojis)</h2>
+  <div class="icon-set">
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><figcaption>crear</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><figcaption>buscar</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 5 5L20 6"/></svg><figcaption>completar</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg><figcaption>cancelar</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><figcaption>pendiente</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4m8-4v4M4 8h16M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg><figcaption>agenda</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4m0 4h.01"/></svg><figcaption>caja</figcaption></figure>
+    <figure><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 3 20h18L12 3Zm0 6v5m0 3h.01"/></svg><figcaption>error</figcaption></figure>
+  </div>
+
+  <h2>Paleta A — Ciruela</h2>
+  <div class="swatches">
+    <span class="sw" style="background:#8a2f5b"></span><span class="sw" style="background:#1e6b45"></span><span class="sw" style="background:#946300"></span><span class="sw" style="background:#a32a2a"></span><span class="sw" style="background:#faf7f5"></span>
+  </div>
+</section>
+
+<!-- ================== PALETA B ================== -->
+<div class="pal-b">
+<section style="border-top: 1px dashed #cfc5b8">
+  <h2 style="margin-top:4px">La misma pantalla con la <strong>paleta B — Terracota y salvia</strong></h2>
+  <div class="swatches">
+    <span class="sw" style="background:#9a3f2b"></span><span class="sw" style="background:#40694f"></span><span class="sw" style="background:#8a6208"></span><span class="sw" style="background:#a03c2c"></span><span class="sw" style="background:#f7f4ef"></span>
+  </div>
+  <table>
+    <caption class="sr-only">Citas con paleta B</caption>
+    <thead><tr>
+      <th scope="col">Clienta</th><th scope="col">Servicio</th><th scope="col">Empleada</th>
+      <th scope="col">Fecha y hora</th><th scope="col">Estado</th><th scope="col" class="num">Precio</th><th scope="col"><span class="sr-only">Acciones</span></th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td>María González<br><span class="note">+54 11 5555-1234</span></td><td>Uñas acrílicas</td><td>Lucía Paredes</td><td class="num">28/12/2026 10:30</td>
+        <td><span class="badge b-warn">Pendiente</span></td><td class="num">$ 24.000</td>
+        <td><div class="row-actions"><button class="btn-quiet btn btn-sm">Completar</button><button class="btn-quiet btn btn-sm btn-danger">Cancelar</button></div></td>
+      </tr>
+      <tr>
+        <td>Ana Duarte<br><span class="note">+54 11 3333-1122</span></td><td>Manicura</td><td>Lucía Paredes</td><td class="num">26/12/2026 09:00</td>
+        <td><span class="badge b-ok">Completada</span></td><td class="num">$ 8.000</td>
+        <td><div class="row-actions"><span class="note">—</span></div></td>
+      </tr>
+      <tr>
+        <td>Carla Ledesma<br><span class="note">+54 11 2222-9900</span></td><td>Limpieza facial</td><td>Sofía Ríos</td><td class="num">25/12/2026 15:00</td>
+        <td><span class="badge b-bad">Cancelada</span></td><td class="num">$ 18.000</td>
+        <td><div class="row-actions"><span class="note">—</span></div></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">Botón primario, foco, badges y pager heredan los tokens: cambiar de paleta es reemplazar <code>tokens.css</code>, no tocar componentes.</p>
+</section>
+</div>
+
+<section>
+  <p class="note"><strong>Decisiones cerradas 26/12/2026:</strong> paleta <strong>A “Ciruela”</strong> · teléfono secundario en la columna Clienta · simulador de fallo al <strong>pie de página</strong> · sin TanStack Table (tabla nativa + estado en URL) · íconos SVG inline, sin emojis · logo: wordmark + marca de hoja (provisorio, puede refinarse en F9).</p>
+  <p class="note">Prototipo estático: no es la app, no tiene JS. El tabulador recorre nav, buscador, selects, botones de fila y paginador para ver los estados de foco. Las filas de “sin resultados” y “esqueleto” están juntas a propósito solo para la revisión; en la app son estados excluyentes.</p>
+</section>
+
+</body>
+</html>
