@@ -47,7 +47,7 @@ prueba_tecnica-belleza_clara/
 │   ├── api/                  # Backend Express
 │   │   └── src/
 │   │       ├── index.ts      # Servidor + CORS + manejo de errores
-│   │       ├── store.ts      # Persistencia simple (SQLite o JSON) con datos iniciales
+│   │       ├── store.ts      # Persistencia en archivo JSON (interfaz `Store`) con datos iniciales
 │   │       └── routes/       # /api/appointments, /api/services, /api/employees
 │   └── web/                  # Frontend React
 │       └── src/
