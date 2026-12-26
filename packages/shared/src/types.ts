@@ -1,0 +1,30 @@
+import { z } from "zod";
+import {
+  appointmentFiltersSchema,
+  appointmentSchema,
+  appointmentStatusSchema,
+  appointmentSummarySchema,
+  createAppointmentSchema,
+  createEmployeeSchema,
+  createServiceSchema,
+  employeeSchema,
+  pagedAppointmentsSchema,
+  serviceSchema,
+  updateStatusSchema,
+} from "./schemas.js";
+
+export type Service = z.infer<typeof serviceSchema>;
+export type CreateServiceInput = z.input<typeof createServiceSchema>;
+export type Employee = z.infer<typeof employeeSchema>;
+export type CreateEmployeeInput = z.input<typeof createEmployeeSchema>;
+export type Appointment = z.infer<typeof appointmentSchema>;
+export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
+export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
+export type UpdateStatusInput = z.input<typeof updateStatusSchema>;
+/** Filtros de `GET /api/appointments` ya coercidos desde los strings de la URL. */
+export type AppointmentFilters = z.infer<typeof appointmentFiltersSchema>;
+/** Filtros tal como llegan desde el formulario/URL (strings sin coercir). */
+export type AppointmentFiltersInput = z.input<typeof appointmentFiltersSchema>;
+export type AppointmentSummary = z.infer<typeof appointmentSummarySchema>;
+/** Envoltorio paginado de la lista de citas. */
+export type PagedAppointments = z.infer<typeof pagedAppointmentsSchema>;
