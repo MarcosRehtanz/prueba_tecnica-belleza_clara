@@ -108,7 +108,7 @@ prueba_tecnica-belleza_clara/
 
 ### 4. Filtros y página en la URL
 
-- `q`, `status`, `employeeId` y `page` viven en `useSearchParams()` de `react-router-dom`.
+- `q`, `status`, `employeeId` y `page` viven en los search params tipados de TanStack Router y se validan al cargar con `validateSearch` + `appointmentFiltersSchema`.
 - Cambiar un filtro actualiza la URL (`/?q=maria&status=pending&page=2`).
 - Pegar la URL en otra pestaña o usar **Atrás** reconstruye los mismos filtros y resultados.
 

@@ -35,3 +35,9 @@ Formato de cada entrada:
 - **Propuesta de la IA:** validar cada formulario a mano con `schema.safeParse(data)` y manejar en estado propio los errores por campo, el foco en el primer error y los errores del servidor.
 - **Corrección:** usar **React Hook Form** con `zodResolver` de `@hookform/resolvers`, alimentado por los mismos esquemas Zod de `packages/shared`.
 - **Motivo:** validar a mano implicaba reimplementar en cada formulario los errores por campo, el foco en el primero y la carga de errores del servidor; con RHF + `zodResolver` esos comportamientos vienen hechos y ambos lados validan contra el mismo esquema de `shared`, sin deriva entre cliente y API.
+
+### 3. Enrutado: React Router → TanStack Router — 26/12/2026 · F3 · _(este commit)_
+
+- **Propuesta de la IA:** el plan técnico y el roadmap usaban React Router, con los filtros de la agenda gestionados a mano en un hook con `useSearchParams()`.
+- **Corrección:** **TanStack Router** con rutas tipadas; los filtros pasan como search params validados en la ruta con `validateSearch` + `appointmentFiltersSchema`.
+- **Motivo:** el punto [4] trata a la URL como fuente de verdad de los filtros; con TanStack Router esos parámetros quedan tipados en compile-time y se validan al entrar con el mismo Zod de la API, mientras que con React Router esa sincronización quedaba artesanal en el hook y sin garantías de tipos.

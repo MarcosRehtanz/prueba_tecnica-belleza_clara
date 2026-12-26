@@ -65,7 +65,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 - [ ] Vite + React + TypeScript, puerto `5173`, proxy `/api` → `3001`.
 - [ ] `pnpm dev` en la raíz levanta API y web juntas. [8]
-- [ ] React Router; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
+- [ ] TanStack Router con rutas tipadas; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
 - [ ] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
 - [ ] Formularios con React Hook Form + `@hookform/resolvers/zod` (esquemas de `shared`). [2]
 - [ ] Componente `Field` reutilizable: `<label htmlFor>`, `aria-invalid` y `aria-describedby` conectados al error de React Hook Form. [7]
@@ -90,7 +90,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ## F5 · Agenda: listado, filtros y búsqueda
 
-- [ ] Hook `useAppointmentFilters`: lee y escribe `q`, `status`, `employeeId` y `page` en la URL con `useSearchParams`, validados con `appointmentFiltersSchema`. [4]
+- [ ] Hook `useAppointmentFilters`: `q`, `status`, `employeeId` y `page` como search params tipados de TanStack Router, validados en la ruta con `validateSearch` + `appointmentFiltersSchema`. [4]
 - [ ] Cambiar un filtro vuelve a la página 1; **Atrás** y **Adelante** restauran el estado anterior. [4]
 - [ ] Hook `useAppointments`: cancela la request anterior con `AbortController` en cada cambio y descarta el `AbortError`. [5]
 - [ ] Campo de búsqueda con espera corta (debounce) para no disparar una request por tecla.
@@ -182,6 +182,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 | Persistencia | Archivo JSON (datos en memoria, guardados en disco) detrás de una interfaz `Store` | Sin dependencias nativas; reinicio trivial para E2E; reemplazable por SQLite |
 | Estilos | CSS Modules | Sin dependencias extra; foco visible y estados explícitos en CSS |
 | Validación | Zod 4 (esquemas en `packages/shared`) | `@hookform/resolvers` lo acepta (`zod ^4`); el formato `{ message, issues }` se arma con `error.issues`, igual que en v3. API moderna: `z.email()`, `z.flattenError()`, `z.config()` |
+| Enrutado | TanStack Router | Search params tipados y validados con los mismos esquemas Zod ([4]); la URL como estado no queda artesanal en un hook |
 | Avisos (toasts) | Componente propio con `aria-live` | Pocas líneas y control total de la accesibilidad |
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 
