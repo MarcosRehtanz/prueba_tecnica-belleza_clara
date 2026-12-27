@@ -53,6 +53,9 @@ export const serviceSchema = z.object({
 
 export const createServiceSchema = serviceSchema.omit({ id: true });
 
+/** Edición de servicio: los mismos campos sin `id` (viaja en la URL). */
+export const updateServiceSchema = createServiceSchema;
+
 // ------------------------------------------------------------------ empleadas
 
 export const employeeSchema = z.object({
@@ -68,6 +71,9 @@ export const employeeSchema = z.object({
 });
 
 export const createEmployeeSchema = employeeSchema.omit({ id: true });
+
+/** Edición de empleada: los mismos campos sin `id` (viaja en la URL). */
+export const updateEmployeeSchema = createEmployeeSchema;
 
 // -------------------------------------------------------------------- citas
 

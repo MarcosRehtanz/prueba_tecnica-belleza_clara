@@ -6,6 +6,8 @@ import {
   createAppointmentSchema,
   createEmployeeSchema,
   createServiceSchema,
+  updateEmployeeSchema,
+  updateServiceSchema,
   updateStatusSchema,
 } from "@belleza-clara/shared";
 import { JsonStore } from "./store.js";
@@ -24,7 +26,7 @@ export function createApp(opts?: { dbPath?: string; seedPath?: string }) {
   app.use(express.json());
 
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-  app.use("/api", catalogRouter(store, { createService: createServiceSchema, createEmployee: createEmployeeSchema }));
+  app.use("/api", catalogRouter(store, { createService: createServiceSchema, updateService: updateServiceSchema, createEmployee: createEmployeeSchema, updateEmployee: updateEmployeeSchema }));
   app.use("/api", appointmentsRouter(store, { filters: appointmentFiltersSchema, create: createAppointmentSchema, updateStatus: updateStatusSchema }));
 
   // 404 de rutas desconocidas, sin traza.

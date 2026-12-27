@@ -10,13 +10,17 @@ import {
   employeeSchema,
   pagedAppointmentsSchema,
   serviceSchema,
+  updateEmployeeSchema,
+  updateServiceSchema,
   updateStatusSchema,
 } from "./schemas.js";
 
 export type Service = z.infer<typeof serviceSchema>;
 export type CreateServiceInput = z.input<typeof createServiceSchema>;
+export type UpdateServiceInput = z.input<typeof updateServiceSchema>;
 export type Employee = z.infer<typeof employeeSchema>;
 export type CreateEmployeeInput = z.input<typeof createEmployeeSchema>;
+export type UpdateEmployeeInput = z.input<typeof updateEmployeeSchema>;
 export type Appointment = z.infer<typeof appointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;

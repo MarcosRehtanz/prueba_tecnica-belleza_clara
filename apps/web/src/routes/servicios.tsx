@@ -4,18 +4,23 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createServiceSchema, type CreateServiceInput, type Service } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { Field } from "../components/Field.js";
+import { Modal } from "../components/Modal.js";
 import { EmptyState, ErrorState, Loading } from "../components/states.js";
+import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import styles from "./Servicios.module.css";
 
 type Status = "loading" | "ok" | "error";
+/** Qué edita el modal abierto: cerrado, uno nuevo, o un servicio existente. */
+type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
 
 export function ServiciosPage() {
-  const { notify } = useToast();
   const [services, setServices] = useState<Service[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  const [editing, setEditing] = useState<Editing>({ mode: "closed" });
 
+  // Consulta al montar y ante cada reintento; cancela la request anterior [5].
   useEffect(() => {
     const controller = new AbortController();
     setStatus("loading");
@@ -31,68 +36,15 @@ export function ServiciosPage() {
     return () => controller.abort();
   }, [reloadKey]);
 
-  const form = useForm<CreateServiceInput>({
-    resolver: zodResolver(createServiceSchema),
-    defaultValues: { name: "", durationMin: 30, price: 0 },
-  });
-
-  async function onCreate(input: CreateServiceInput) {
-    try {
-      const created = await apiFetch<Service>("/api/services", { method: "POST", body: input });
-      setServices((list) => [...list, created]);
-      notify("success", "Servicio agregado.");
-      return true;
-    } catch (error) {
-      if (error instanceof ApiError) {
-        // Errores del servidor van al campo correspondiente (mismo formato que el cliente).
-        for (const issue of error.issues) {
-          form.setError(issue.path as keyof CreateServiceInput, { message: issue.message });
-        }
-        notify("error", error.message);
-      } else {
-        notify("error", "No se pudo guardar el servicio.");
-      }
-      return false;
-    }
-  }
-
   return (
     <div className={styles.page}>
-      <h1>Servicios</h1>
-
-      <section aria-labelledby="alta">
-        <h2 id="alta">Alta de servicio</h2>
-        <form className={styles.form} onSubmit={form.handleSubmit(onCreate)} noValidate>
-          <Field label="Nombre" error={form.formState.errors.name?.message}>
-            {({ id, describedBy, invalid }) => (
-              <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
-            )}
-          </Field>
-          <Field label="Duración (minutos)" error={form.formState.errors.durationMin?.message}>
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                type="number"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
-                {...form.register("durationMin", { valueAsNumber: true })}
-              />
-            )}
-          </Field>
-          <Field label="Precio" error={form.formState.errors.price?.message}>
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                type="number"
-                aria-invalid={invalid}
-                aria-describedby={describedBy}
-                {...form.register("price", { valueAsNumber: true })}
-              />
-            )}
-          </Field>
-          <button type="submit" className={styles.submit}>Agregar</button>
-        </form>
-      </section>
+      <div className={styles.header}>
+        <h1>Servicios</h1>
+        {/* Regla 2: agregar empieza con un botón que habilita el formulario. */}
+        <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>
+          <Icon name="crear" /> Nuevo servicio
+        </button>
+      </div>
 
       <section aria-label="Listado de servicios">
         {status === "loading" && <Loading message="Cargando servicios…" />}
@@ -104,7 +56,7 @@ export function ServiciosPage() {
           <table className={styles.table}>
             <caption className={styles.srOnly}>Servicios del estudio</caption>
             <thead>
-              <tr><th scope="col">Servicio</th><th scope="col">Duración</th><th scope="col" className={styles.num}>Precio</th></tr>
+              <tr><th scope="col">Servicio</th><th scope="col">Duración</th><th scope="col" className={styles.num}>Precio</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
             </thead>
             <tbody>
               {services.map((s) => (
@@ -112,12 +64,97 @@ export function ServiciosPage() {
                   <td>{s.name}</td>
                   <td>{s.durationMin} min</td>
                   <td className={styles.num}>$ {s.price.toLocaleString("es-AR")}</td>
+                  <td>
+                    <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
+                      Editar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </section>
+
+      {editing.mode !== "closed" && (
+        <ServiceForm
+          initial={editing.mode === "edit" ? editing.service : undefined}
+          onClose={(result) => {
+            if (result) {
+              setServices(result);
+              setEditing({ mode: "closed" });
+            } else {
+              setEditing({ mode: "closed" });
+            }
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/**
+ * Formulario en modal (regla 3: confirmar antes de escribir). Devuelve la lista
+ * actualizada al cerrar con éxito, o null si se cancela. El reset ocurre al cerrar.
+ */
+function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (list: Service[] | null) => void }) {
+  const { notify } = useToast();
+  const form = useForm<CreateServiceInput>({
+    resolver: zodResolver(createServiceSchema),
+    defaultValues: initial
+      ? { name: initial.name, durationMin: initial.durationMin, price: initial.price }
+      : { name: "", durationMin: 30, price: 0 },
+  });
+
+  async function onSubmit(input: CreateServiceInput) {
+    try {
+      if (initial) {
+        const updated = await apiFetch<Service>(`/api/services/${initial.id}`, { method: "PUT", body: input });
+        const list = (await apiFetch<Service[]>("/api/services")).map((s) => (s.id === updated.id ? updated : s));
+        notify("success", "Servicio actualizado.");
+        onClose(list);
+      } else {
+        const created = await apiFetch<Service>("/api/services", { method: "POST", body: input });
+        // Refresca desde la fuente para reflejar el estado real del servidor.
+        const list = [...(await apiFetch<Service[]>("/api/services")), created];
+        notify("success", "Servicio agregado.");
+        onClose(list);
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        for (const issue of error.issues) {
+          form.setError(issue.path as keyof CreateServiceInput, { message: issue.message });
+        }
+        notify("error", error.message);
+      } else {
+        notify("error", "No se pudo guardar el servicio.");
+      }
+    }
+  }
+
+  return (
+    <Modal title={initial ? "Editar servicio" : "Nuevo servicio"} onClose={() => onClose(null)}>
+      <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <Field label="Nombre" error={form.formState.errors.name?.message}>
+          {({ id, describedBy, invalid }) => (
+            <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
+          )}
+        </Field>
+        <Field label="Duración (minutos)" error={form.formState.errors.durationMin?.message}>
+          {({ id, describedBy, invalid }) => (
+            <input id={id} type="number" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("durationMin", { valueAsNumber: true })} />
+          )}
+        </Field>
+        <Field label="Precio" error={form.formState.errors.price?.message}>
+          {({ id, describedBy, invalid }) => (
+            <input id={id} type="number" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("price", { valueAsNumber: true })} />
+          )}
+        </Field>
+        <div className={styles.actions}>
+          <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
+          <button type="submit" className={styles.submit}>{initial ? "Guardar cambios" : "Agregar"}</button>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -104,6 +104,12 @@ prueba_tecnica-belleza_clara/
 
 ## 4. Cómo se cumple cada punto del núcleo obligatorio
 
+### Reglas de interacción obligatorias (aplican a toda pantalla con datos)
+
+1. **Consulta primero.** La pantalla muestra el listado por defecto; no abre ningún formulario vacío al entrar.
+2. **Habilitar para escribir.** Agregar, editar o borrar siempre empieza con un **botón** explícito (*Nuevo…*, *Editar*, *Eliminar*) que revela el formulario o dispara la acción. Nunca hay campos editables sueltos esperando escritura.
+3. **Confirmación modal.** Toda escritura se confirma con un **modal** antes de enviar. En acciones optimistas (cambio de estado de cita, punto [3]) el orden es: clic → modal → confirmar → recién ahí update optimista + `PATCH`. El criterio "instantáneo tras confirmar" se mantiene, y el modal incluye el interruptor *"Simular fallo"* para demostrar la reversión.
+
 ### 1. TypeScript estricto en cliente y servidor (sin `any` ni `@ts-ignore`)
 
 - `tsconfig.base.json` con `"strict": true`.

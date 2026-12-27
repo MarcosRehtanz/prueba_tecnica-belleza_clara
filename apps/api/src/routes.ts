@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Store } from "./store.js";
 import { validate } from "./middleware/validate.js";
 import type { z } from "zod";
-import type { AppointmentFilters, CreateAppointmentInput, CreateEmployeeInput, CreateServiceInput } from "@belleza-clara/shared";
+import type { AppointmentFilters, CreateAppointmentInput, CreateEmployeeInput, CreateServiceInput, UpdateEmployeeInput, UpdateServiceInput } from "@belleza-clara/shared";
 
 /** Errores de dominio → código HTTP + cuerpo estándar (el handler central responde). */
 export class HttpError extends Error {
@@ -15,7 +15,9 @@ type Schema = z.ZodTypeAny;
 
 interface CatalogSchemas {
   createService: Schema;
+  updateService: Schema;
   createEmployee: Schema;
+  updateEmployee: Schema;
 }
 
 export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
@@ -26,11 +28,21 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
   router.post("/services", validate(schemas.createService), (req, res) => {
     res.status(201).json(store.addService(req.body as CreateServiceInput));
   });
+  router.put("/services/:id", validate(schemas.updateService), (req, res) => {
+    const updated = store.updateService(String(req.params.id), req.body as UpdateServiceInput);
+    if (!updated) throw new HttpError(404, "El servicio no existe.");
+    res.json(updated);
+  });
 
   // Empleadas
   router.get("/employees", (_req, res) => res.json(store.listEmployees()));
   router.post("/employees", validate(schemas.createEmployee), (req, res) => {
     res.status(201).json(store.addEmployee(req.body as CreateEmployeeInput));
+  });
+  router.put("/employees/:id", validate(schemas.updateEmployee), (req, res) => {
+    const updated = store.updateEmployee(String(req.params.id), req.body as UpdateEmployeeInput);
+    if (!updated) throw new HttpError(404, "La empleada no existe.");
+    res.json(updated);
   });
 
   return router;

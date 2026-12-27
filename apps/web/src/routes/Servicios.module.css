@@ -4,15 +4,18 @@
   gap: 24px;
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* formulario dentro del modal: una columna */
 .form {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
-  align-items: end;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .form input {
@@ -22,9 +25,20 @@
   border-radius: var(--radius-sm);
   color: var(--text);
   background: var(--surface);
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  justify-content: end;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 .submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: 1px solid var(--primary);
   background: var(--primary);
   color: var(--primary-contrast);
@@ -35,6 +49,25 @@
 
 .submit:hover {
   background: var(--primary-hover);
+}
+
+.cancel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-weight: 600;
+}
+
+.edit {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  font-weight: 600;
+  font-size: 13.5px;
 }
 
 .table {

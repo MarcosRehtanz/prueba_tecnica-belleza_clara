@@ -39,9 +39,11 @@ export interface Store {
   listServices(): Service[];
   getService(id: string): Service | undefined;
   addService(input: Omit<Service, "id">): Service;
+  updateService(id: string, input: Omit<Service, "id">): Service | undefined;
   listEmployees(): Employee[];
   getEmployee(id: string): Employee | undefined;
   addEmployee(input: Omit<Employee, "id">): Employee;
+  updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined;
   listAppointments(): Appointment[];
   getAppointment(id: string): Appointment | undefined;
   addAppointment(
@@ -140,6 +142,15 @@ export class JsonStore implements Store {
     return service;
   }
 
+  updateService(id: string, input: Omit<Service, "id">): Service | undefined {
+    const index = this.services.findIndex((s) => s.id === id);
+    if (index === -1) return undefined;
+    const updated: Service = { id, ...input };
+    this.services[index] = updated;
+    this.persist();
+    return updated;
+  }
+
   listEmployees(): Employee[] {
     return [...this.employees];
   }
@@ -151,6 +162,15 @@ export class JsonStore implements Store {
     this.employees.push(employee);
     this.persist();
     return employee;
+  }
+
+  updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined {
+    const index = this.employees.findIndex((e) => e.id === id);
+    if (index === -1) return undefined;
+    const updated: Employee = { id, ...input };
+    this.employees[index] = updated;
+    this.persist();
+    return updated;
   }
 
   listAppointments(): Appointment[] {

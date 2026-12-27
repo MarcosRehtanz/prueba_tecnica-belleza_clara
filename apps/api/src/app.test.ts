@@ -43,6 +43,31 @@ describe("validación [2] — mismo mensaje que el formulario", () => {
   });
 });
 
+describe("PUT /api/services/:id — edición", () => {
+  it("actualiza nombre, duración y precio", async () => {
+    const servicios = await agent.get("/api/services").expect(200);
+    const target = servicios.body[0];
+    const res = await agent
+      .put(`/api/services/${target.id}`)
+      .send({ name: "Manicura premium", durationMin: 50, price: 12000 })
+      .expect(200);
+    expect(res.body).toMatchObject({ id: target.id, name: "Manicura premium", price: 12000 });
+  });
+
+  it("400 si la edición viola los mismos esquemas [2]", async () => {
+    const servicios = await agent.get("/api/services").expect(200);
+    const res = await agent
+      .put(`/api/services/${servicios.body[0].id}`)
+      .send({ name: "X", durationMin: 50, price: 12000 })
+      .expect(400);
+    expect(res.body.issues.some((i: { path: string }) => i.path === "name")).toBe(true);
+  });
+
+  it("404 si el servicio no existe", async () => {
+    await agent.put("/api/services/no-existe").send({ name: "Nuevo", durationMin: 30, price: 5000 }).expect(404);
+  });
+});
+
 describe("POST /api/appointments", () => {
   it("fija priceSnapshot desde el servicio y crea pendiente", async () => {
     const servicios = await agent.get("/api/services").expect(200);

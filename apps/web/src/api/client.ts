@@ -20,7 +20,7 @@ export function isAbort(error: unknown): boolean {
 interface RequestOptions {
   signal?: AbortSignal;
   body?: unknown;
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "PUT";
 }
 
 /** Cliente HTTP mínimo: mismo origen (proxy /api), JSON en ambos sentidos, errores → ApiError. */
