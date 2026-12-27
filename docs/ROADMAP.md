@@ -61,19 +61,19 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
-## F3 · `apps/web` — base
+## F3 · `apps/web` — base ✅
 
-- [ ] Vite + React + TypeScript, puerto `5173`, proxy `/api` → `3001`.
-- [ ] `eslint-plugin-jsx-a11y` activo sobre `apps/web` (regla de peer en `pnpm-workspace.yaml` para ESLint 10). [7]
-- [ ] `pnpm dev` en la raíz levanta API y web juntas. [8]
-- [ ] TanStack Router con rutas tipadas; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
-- [ ] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
-- [ ] Formularios con React Hook Form + `@hookform/resolvers/zod` (esquemas de `shared`). [2]
-- [ ] Componente `Field` reutilizable: `<label htmlFor>`, `aria-invalid` y `aria-describedby` conectados al error de React Hook Form. [7]
-- [ ] Estilos base: tipografía, colores, `:focus-visible` notorio y componentes de formulario accesibles (`<label htmlFor>`, `aria-invalid`, `aria-describedby`). [7]
-- [ ] `styles/tokens.css` con la paleta A del prototipo + componente `<Icon>` (SVG inline, `aria-hidden`, `currentColor`) + favicon; nada de emojis en UI ni manual. [7]
-- [ ] Componentes de estado reutilizables: `Loading` (`aria-busy`), `ErrorState` (con **Reintentar**), `EmptyState`. [6]
-- [ ] Sistema de avisos (toasts) con `aria-live`. [3]
+- [x] Vite + React + TypeScript, puerto `5173`, proxy `/api` → `3001`.
+- [x] `eslint-plugin-jsx-a11y` activo sobre `apps/web` (regla de peer en `pnpm-workspace.yaml` para ESLint 10). [7]
+- [x] `pnpm dev` en la raíz levanta API y web juntas. [8]
+- [x] TanStack Router con rutas tipadas; layout con navegación: **Agenda**, **Servicios**, **Empleadas**.
+- [x] Cliente HTTP tipado (`api/client.ts`) que acepta `AbortSignal` y convierte las respuestas de error en un `ApiError` tipado. [5]
+- [x] Formularios con React Hook Form + `@hookform/resolvers/zod` (esquemas de `shared`). [2]
+- [x] Componente `Field` reutilizable: `<label htmlFor>`, `aria-invalid` y `aria-describedby` conectados al error de React Hook Form. [7]
+- [x] Estilos base: tipografía, colores, `:focus-visible` notorio y componentes de formulario accesibles (`<label htmlFor>`, `aria-invalid`, `aria-describedby`). [7]
+- [x] `styles/tokens.css` con la paleta A del prototipo + componente `<Icon>` (SVG inline, `aria-hidden`, `currentColor`) + favicon; nada de emojis en UI ni manual. [7]
+- [x] Componentes de estado reutilizables: `Loading` (`aria-busy`), `ErrorState` (con **Reintentar**), `EmptyState`. [6]
+- [x] Sistema de avisos (toasts) con `aria-live`. [3]
 
 **Listo cuando:** la app navega entre las tres secciones solo con teclado.
 

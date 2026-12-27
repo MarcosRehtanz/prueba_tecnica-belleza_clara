@@ -1,0 +1,31 @@
+/* Paleta A "Ciruela" — decisiones de identidad en docs/prototipo-ui.html */
+:root {
+  /* superficies */
+  --bg: #faf7f5;
+  --surface: #ffffff;
+  --border: #e6ddd8;
+
+  /* texto */
+  --text: #241c1f;
+  --muted: #6b5f63;
+
+  /* acción principal (blanco sobre primary = 7.9:1) */
+  --primary: #8a2f5b;
+  --primary-hover: #6e2548;
+  --primary-contrast: #ffffff;
+
+  /* estados de cita */
+  --ok-bg: #e4f2e9;
+  --ok: #1e6b45;
+  --warn-bg: #fbf3e0;
+  --warn: #946300;
+  --bad-bg: #fbe9e9;
+  --bad: #a32a2a;
+
+  /* foco accesible [7] */
+  --focus-ring: #8a2f5b;
+
+  /* forma */
+  --radius: 10px;
+  --radius-sm: 8px;
+}
