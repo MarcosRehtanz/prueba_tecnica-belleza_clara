@@ -19,6 +19,7 @@ playwright/.cache/
 # Datos locales de la API
 *.sqlite
 *.db
+apps/api/data/db.json
 
 # Entorno
 .env

@@ -22,6 +22,8 @@ export default tseslint.config(
       globals: { ...globals.node, ...globals.browser },
     },
     rules: {
+      // Permite prefijar con _ parámetros obligatorios por firma (req/res/next en Express).
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       // Núcleo obligatorio: sin `any` ni `@ts-ignore`.
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/ban-ts-comment": [

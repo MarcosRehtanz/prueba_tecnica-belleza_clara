@@ -41,21 +41,21 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
-## F2 · `apps/api` — servidor
+## F2 · `apps/api` — servidor ✅
 
-- [ ] Express + TypeScript, `dev` con recarga en caliente, puerto `3001`.
-- [ ] `GET /api/health`.
-- [ ] Persistencia en archivo JSON detrás de una interfaz `Store` con datos iniciales: servicios, empleadas y ~20 citas variadas.
-- [ ] Middleware `validate(schema)` que usa los esquemas de `shared` y responde `400` con el formato estándar. [2]
-- [ ] Servicios: `GET` y `POST /api/services`.
-- [ ] Empleadas: `GET` y `POST /api/employees`.
-- [ ] Citas:
-  - [ ] `GET /api/appointments` con búsqueda (`q` por clienta), filtros por estado y empleada, paginación y `summary` (ingresos de completadas). [4]
-  - [ ] `POST /api/appointments`: verifica que existan el servicio y la empleada, y guarda `priceSnapshot`.
-  - [ ] `PATCH /api/appointments/:id/status`: transiciones válidas solo desde `pending`; `404` si no existe.
-  - [ ] `?simulateError=true` devuelve `500` en el `PATCH`. [3]
-- [ ] Manejador de errores centralizado (sin filtrar trazas al cliente).
-- [ ] Tests de integración de los endpoints (validación `400`, filtros, `summary`, transiciones).
+- [x] Express + TypeScript, `dev` con recarga en caliente, puerto `3001`.
+- [x] `GET /api/health`.
+- [x] Persistencia en archivo JSON detrás de una interfaz `Store` con datos iniciales: servicios, empleadas y ~20 citas variadas.
+- [x] Middleware `validate(schema)` que usa los esquemas de `shared` y responde `400` con el formato estándar. [2]
+- [x] Servicios: `GET` y `POST /api/services`.
+- [x] Empleadas: `GET` y `POST /api/employees`.
+- [x] Citas:
+  - [x] `GET /api/appointments` con búsqueda (`q` por clienta), filtros por estado y empleada, paginación y `summary` (ingresos de completadas). [4]
+  - [x] `POST /api/appointments`: verifica que existan el servicio y la empleada, y guarda `priceSnapshot`.
+  - [x] `PATCH /api/appointments/:id/status`: transiciones válidas solo desde `pending`; `404` si no existe.
+  - [x] `?simulateError=true` devuelve `500` en el `PATCH`. [3]
+- [x] Manejador de errores centralizado (sin filtrar trazas al cliente).
+- [x] Tests de integración de los endpoints (validación `400`, filtros, `summary`, transiciones).
 
 **Listo cuando:** un `curl` con un cuerpo inválido recibe el mismo mensaje que mostraría el formulario. [2]
 
@@ -189,6 +189,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 | Tests de `shared` y `api` | Vitest | Mismo runner en todo el monorepo y buena integración con Vite |
 | Lint | ESLint 10 + `eslint-plugin-jsx-a11y` (peer forzado a `^10`) | ESLint 9 ya es EOL; las reglas del plugin corren limpias en 10 (PR upstream #1081 abierto). Accesibilidad chequeada en cada JSX [7] |
 | Reglas de negocio | Tabla "Reglas de campos y listado" en PLAN_TECNICO §3 | Acuerdadas el 26/12 antes de F1; `packages/shared` las codifica una sola vez para cliente y API |
+| Datos iniciales | **Faker.js como devDependency** de `apps/api`: un script genera `seed.json` comiteado (con `faker.seed()`); el store runtime solo lo lee y expande offsets de fecha contra su "ahora" | Faker no pisa prod ni dist; el seed es revisable en diff; los offsets mantienen la demo viva siempre y E2E determinista |
 | Identidad visual | Paleta A "Ciruela" en `tokens.css` + tipografía de sistema + íconos SVG inline (sin emojis) + wordmark | Contrastes AA para [7]; cero dependencia de fuentes; tema = reemplazar tokens; prototipo en `docs/prototipo-ui.html` |
 | Tablas | `<table>` nativo con el estado en la URL; **sin TanStack Table** | [4] fija filtros/paginación en la URL: la librería es headless, duplica estado y no ahorra markup ni accesibilidad |
 
