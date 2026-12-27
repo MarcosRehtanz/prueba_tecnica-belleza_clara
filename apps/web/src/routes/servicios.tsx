@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createServiceSchema, type CreateServiceInput, type Service } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { Field } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
+import { MoneyInput } from "../components/MoneyInput.js";
+import { formatMoney } from "../utils/money.js";
 import { EmptyState, ErrorState, Loading } from "../components/states.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
@@ -63,7 +65,7 @@ export function ServiciosPage() {
                 <tr key={s.id}>
                   <td>{s.name}</td>
                   <td>{s.durationMin} min</td>
-                  <td className={styles.num}>$ {s.price.toLocaleString("es-AR")}</td>
+                  <td className={styles.num}>{formatMoney(s.price)}</td>
                   <td>
                     <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
                       Editar
@@ -147,7 +149,19 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (list: 
         </Field>
         <Field label="Precio" error={form.formState.errors.price?.message}>
           {({ id, describedBy, invalid }) => (
-            <input id={id} type="number" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("price", { valueAsNumber: true })} />
+            <Controller
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <MoneyInput
+                  id={id}
+                  value={field.value}
+                  invalid={invalid}
+                  describedBy={describedBy}
+                  onValueChange={(v) => field.onChange(v)}
+                />
+              )}
+            />
           )}
         </Field>
         <div className={styles.actions}>

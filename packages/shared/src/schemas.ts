@@ -47,8 +47,9 @@ export const serviceSchema = z.object({
     .min(5, "La duración mínima es de 5 minutos")
     .max(480, "La duración máxima es de 480 minutos (8 horas)"),
   price: z
-    .number({ error: "El precio debe ser un número" })
-    .min(0, "El precio no puede ser negativo"),
+    .number({ error: "Ingresá un precio válido (ej. 1.000,50)" })
+    .min(0, "El precio no puede ser negativo")
+    .refine((n) => Number.isInteger(n * 100), "El precio admite hasta 2 decimales"),
 });
 
 export const createServiceSchema = serviceSchema.omit({ id: true });
