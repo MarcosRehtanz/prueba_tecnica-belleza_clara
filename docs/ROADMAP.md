@@ -24,7 +24,7 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
-## F1 · `packages/shared` — contratos
+## F1 · `packages/shared` — contratos ✅
 
 - [x] Paquete `@belleza-clara/shared` con `typecheck` y exportaciones para `api` y `web`.
 - [x] Esquemas Zod con mensajes en español: [2]
