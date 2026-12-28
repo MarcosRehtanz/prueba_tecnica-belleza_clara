@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   SERVICE_CATEGORY_LABELS,
   createAppointmentSchema,
@@ -18,6 +18,8 @@ import { MoneyInput } from "../components/MoneyInput.js";
 import { ErrorState, Skeleton } from "../components/states.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
+import { agendaBackSearch } from "../utils/nav.js";
+import { AgendaBackLink } from "../components/calendar/AgendaBackLink.js";
 import styles from "./Agenda.module.css";
 
 const routeApi = getRouteApi("/agenda/nueva");
@@ -48,6 +50,8 @@ function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues
 
 export function AgendaNuevaPage() {
   const navigate = routeApi.useNavigate();
+  // state.from: href de la agenda de origen (con filtros+vista) [4].
+  const historyState = useRouterState({ select: (rs) => rs.location.state });
   const precarga = routeApi.useSearch();
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
@@ -112,7 +116,7 @@ export function AgendaNuevaPage() {
     try {
       await apiFetch("/api/appointments", { method: "POST", body: input });
       notify("success", "Cita creada.");
-      void navigate({ to: "/agenda" });
+      void navigate({ to: "/agenda", search: agendaBackSearch(historyState) as never });
     } catch (error) {
       if (error instanceof ApiError) {
         for (const issue of error.issues) {
@@ -156,7 +160,7 @@ export function AgendaNuevaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Nueva cita</h1>
-        <Link to="/agenda" search={{}} className={styles.clear}>Volver a la agenda</Link>
+        <AgendaBackLink className={styles.clear} state={historyState}>Volver a la agenda</AgendaBackLink>
       </div>
 
       {loading && <Skeleton rows={5} />}
@@ -250,7 +254,7 @@ export function AgendaNuevaPage() {
           </fieldset>
 
           <div className={styles.actions}>
-            <Link to="/agenda" search={{}} className={styles.cancelBtn}>Cancelar</Link>
+            <AgendaBackLink className={styles.cancelBtn} state={historyState}>Cancelar</AgendaBackLink>
             <button type="submit" className={styles.submit} disabled={submitting}>Crear cita</button>
           </div>
         </form>

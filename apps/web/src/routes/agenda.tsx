@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
@@ -17,6 +17,7 @@ import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
+import { rememberAgendaLocation } from "../utils/nav.js";
 import {
   AGENDA_VIEW_LABELS,
   buildRangeQuery,
@@ -90,6 +91,12 @@ export function AgendaPage() {
   // mostrado (hoy si la URL no trae fecha).
   const view: AgendaView = search.view ?? "semana";
   const anchor = search.fecha ?? todayKey();
+  // Ubicación actual completa (path + query): se pasa como `state` a las rutas
+  // hermanas para que "Volver" restaure los filtros y la vista exacta.
+  const currentLocation = useRouterState({ select: (rs) => rs.location.href });
+  // Última agenda vista (con filtros y view): fallback de "Volver" cuando la ficha
+  // o el alta se abrieron directo por URL sin state.from. [4]
+  useEffect(() => { rememberAgendaLocation(currentLocation); }, [currentLocation]);
 
   // Para Día/Semana/Mes consultamos el RANGO completo (una sola request por vista):
   // semana = lunes→domingo del ancla; mes = grilla completa; día = ese día.
@@ -180,7 +187,7 @@ export function AgendaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Agenda</h1>
-        <Link to="/agenda/nueva" className={styles.submit}>
+        <Link to="/agenda/nueva" search={{}} state={{ from: currentLocation }} className={styles.submit}>
           <Icon name="crear" /> Nueva cita
         </Link>
       </div>
@@ -317,7 +324,7 @@ export function AgendaPage() {
             {filtersActive ? (
               <button type="button" className={styles.clear} onClick={() => void navigate({ search: () => ({}) })}>Limpiar filtros</button>
             ) : (
-              <Link to="/agenda/nueva" className={styles.submit}>Crear la primera cita</Link>
+              <Link to="/agenda/nueva" search={{}} state={{ from: currentLocation }} className={styles.submit}>Crear la primera cita</Link>
             )}
           </EmptyState>
         )}

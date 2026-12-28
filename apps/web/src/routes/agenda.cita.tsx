@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   APPOINTMENT_STATUS_LABELS,
   SERVICE_CATEGORY_LABELS,
   type AppointmentStatus,
 } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
+import { AgendaBackLink } from "../components/calendar/AgendaBackLink.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
+import { agendaBackSearch } from "../utils/nav.js";
 import styles from "./Agenda.module.css";
 import cal from "../components/calendar/Calendar.module.css";
 
@@ -34,6 +36,7 @@ interface FichaAppointment {
 export function AgendaCitaPage() {
   const { id } = routeApi.useParams();
   const navigate = routeApi.useNavigate();
+  const historyState = useRouterState({ select: (rs) => rs.location.state });
   const { notify } = useToast();
   const [data, setData] = useState<FichaAppointment | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
@@ -60,7 +63,7 @@ export function AgendaCitaPage() {
         body: { status: next },
       });
       notify("success", `Cita marcada como ${APPOINTMENT_STATUS_LABELS[next]}.`);
-      void navigate({ to: "/agenda" });
+      void navigate({ to: "/agenda", search: agendaBackSearch(historyState) as never });
     } catch (error) {
       setData({ ...data, status: previous }); // reversión
       notify(
@@ -80,7 +83,7 @@ export function AgendaCitaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Cita · {data.clientName}</h1>
-        <Link to="/agenda" search={{}} className={styles.clear}>Volver a la agenda</Link>
+        <AgendaBackLink className={styles.clear} state={historyState}>Volver a la agenda</AgendaBackLink>
       </div>
 
       <section className={cal.monthCell} aria-label="Detalle de la cita" style={{ maxWidth: 520 }}>

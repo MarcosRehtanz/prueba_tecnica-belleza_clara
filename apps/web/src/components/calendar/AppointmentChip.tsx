@@ -12,6 +12,7 @@ export function AppointmentChip({ appointment }: { appointment: ListedAppointmen
     <Link
       to="/agenda/cita/$id"
       params={{ id: appointment.id }}
+      state={{ from: window.location.pathname + window.location.search }}
       className={`${styles.chip} ${styles[appointment.status]}`}
       aria-label={`Cita ${hour}, ${appointment.clientName}, ${appointment.serviceName}, ${estadoLabel}`}
     >

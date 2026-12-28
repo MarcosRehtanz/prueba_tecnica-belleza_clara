@@ -109,7 +109,7 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
                     role="gridcell"
                     className={styles.slotCell}
                     aria-label={`Crear cita el ${day} a las ${slot}`}
-                    onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot } })}
+                    onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot }, state: { from: window.location.pathname + window.location.search } })}
                   />
                 );
               }
@@ -120,6 +120,7 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
                       key={a.id}
                       to="/agenda/cita/$id"
                       params={{ id: a.id }}
+                      state={{ from: window.location.pathname + window.location.search }}
                       className={`${styles.eventBlock} ${styles[a.status] ?? ""}`}
                       aria-label={`Cita ${slot}, ${a.clientName}, ${a.serviceName}`}
                     >
