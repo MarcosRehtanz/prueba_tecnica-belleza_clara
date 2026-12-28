@@ -260,6 +260,15 @@
   white-space: nowrap;
 }
 
+/* el alta es más larga que la pantalla: scrollea DENTRO del contenido,
+   nunca la página (sidebar y filtros quedan fijos) */
+.formScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
 /* formulario /agenda/nueva */
 .form {
   display: flex;

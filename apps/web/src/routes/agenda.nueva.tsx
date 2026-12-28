@@ -167,6 +167,7 @@ export function AgendaNuevaPage() {
       {failed && <ErrorState message="No pudimos cargar servicios o empleadas." onRetry={() => { services.retry(); employees.retry(); }} />}
 
       {!loading && !failed && (
+        <div className={styles.formScroll}>
         <form className={styles.form} onSubmit={form.handleSubmit(onValid)} noValidate>
           <RequiredNote />
           <fieldset className={styles.fieldset}>
@@ -258,6 +259,7 @@ export function AgendaNuevaPage() {
             <button type="submit" className={styles.submit} disabled={submitting}>Crear cita</button>
           </div>
         </form>
+        </div>
       )}
 
       {confirmOpen && pendingInput.current && (
