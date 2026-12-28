@@ -43,3 +43,36 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.closeX {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.closeX:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* en full, el encabezado queda fijo arriba del scroll */
+.full .headRow {
+  position: sticky;
+  top: -24px;
+  background: var(--surface);
+  z-index: 2;
+  padding-top: 4px;
+}

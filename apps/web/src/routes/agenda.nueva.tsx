@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import {
   SERVICE_CATEGORY_LABELS,
   createAppointmentSchema,
@@ -10,6 +10,7 @@ import {
   type Service,
 } from "@belleza-clara/shared";
 import { z } from "zod";
+import { ClientSearch } from "../components/ClientSearch.js";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
@@ -76,6 +77,7 @@ function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues
  * agenda. `onCreated` avisa al llamador para cerrar/refrescar sin navegar.
  */
 export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga?: { fecha?: string; hora?: string }; onCreated?: () => void; onCancel?: () => void }) {
+  const navigate = useNavigate();
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
   const services = useCatalog<Service>("/api/services");
@@ -83,11 +85,11 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
   const clients = useCatalog<ClientOption>("/api/clients");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // "" = elegir existente; "__nueva__" = escribir nombre/teléfono nuevos.
-  const [clientMode, setClientMode] = useState("");
+  // "" sin selección; id = clienta existente elegida del buscador.
+  const [selectedClientId, setSelectedClientId] = useState("");
 
-  // Modo actual del bloque clienta: existente o nueva.
-  const isNewClient = clientMode === "__nueva__";
+  // Con el buscador: si no hay clienta elegida y la usuaria escribió nombre/teléfono, es alta nueva.
+  const isNewClient = !selectedClientId;
 
   // El formulario divide fecha+hora en dos controles; se compone a `dateTime`
   // y se valida contra EL MISMO schema compartido [2] (mismos mensajes que la API).
@@ -107,8 +109,9 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
         })
         .superRefine((values, ctx) => {
           const dateTime = `${values.fecha}T${values.hora}`;
-          const payload = values.clientId && values.clientId !== "__nueva__"
-            ? { ...values, dateTime, clientId: values.clientId, clientName: undefined, clientPhone: undefined }
+          // clienta existente: manda el id; sin id, se validan nombre+teléfono (alta nueva).
+          const payload = values.clientId
+            ? { ...values, dateTime, clientName: undefined, clientPhone: undefined }
             : { ...values, dateTime, clientId: undefined };
           const parsed = createAppointmentSchema.safeParse(payload);
           if (!parsed.success) {
@@ -171,7 +174,7 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
 
   /** Regla de interacción: submit hábil solo por botón → modal confirmar → escribe. */
   function onValid(values: FormValues) {
-    const existing = values.clientId && values.clientId !== "__nueva__" ? values.clientId : undefined;
+    const existing = values.clientId || undefined;
     const input: CreateAppointmentInput = {
       ...(existing ? { clientId: existing } : {}),
       clientName: values.clientName || undefined,
@@ -201,28 +204,21 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
           <RequiredNote />
           <fieldset className={styles.fieldset}>
             <legend>Clienta</legend>
-            {/* Seleccionar una existente o escribir los datos de una nueva (alta a demanda) */}
-            <Field label="Clienta registrada" error={undefined}>
-              {({ id, describedBy, invalid }) => (
-                <select
-                  id={id}
-                  aria-invalid={invalid}
-                  aria-describedby={describedBy}
-                  value={clientMode}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setClientMode(v);
-                    form.setValue("clientId", v === "__nueva__" ? "" : v);
-                  }}
-                >
-                  <option value="">Elegí una clienta…</option>
-                  {clients.items.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>
-                  ))}
-                  <option value="__nueva__">➕ Nueva clienta (se creará al guardar)</option>
-                </select>
-              )}
-            </Field>
+            {/* Buscador con sugerencias mientras tipea + opción de alta a demanda [7] */}
+            <label htmlFor="client-search" className={styles.filterLabel}>Buscar clienta</label>
+            <ClientSearch
+              clients={clients.items}
+              loading={clients.status === "loading"}
+              value={selectedClientId}
+              onChange={(client) => {
+                setSelectedClientId(client?.id ?? "");
+                form.setValue("clientId", client?.id ?? "");
+                if (client) {
+                  form.setValue("clientName", client.name);
+                  form.setValue("clientPhone", client.phone);
+                }
+              }}
+            />
             {isNewClient && (
               <>
                 <Field label="Nombre" required error={form.formState.errors.clientName?.message}>
@@ -237,7 +233,7 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
                 </Field>
               </>
             )}
-            {!isNewClient && !clientMode && <p className={styles.hint}>O seleccioná “Nueva clienta” para darla de alta en el mismo flujo.</p>}
+            {isNewClient && <p className={styles.hint}>Sin coincidencias: elegí “+ Nueva clienta” en la lista y se crea al guardar.</p>}
           </fieldset>
 
           <fieldset className={styles.fieldset}>
@@ -310,7 +306,16 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
           </fieldset>
 
           <div className={styles.actions}>
-            {!onCreated && <button type="button" className={styles.cancelBtn} onClick={onCancel ?? (() => undefined)}>Cancelar</button>}
+            <button
+          type="button"
+          className={styles.cancelBtn}
+          onClick={() => {
+            if (onCancel) onCancel();
+            else void navigate({ to: "/agenda", search: {} as never });
+          }}
+        >
+          Cancelar
+        </button>
             <button type="submit" className={styles.submit} disabled={submitting}>Crear cita</button>
           </div>
         </form>

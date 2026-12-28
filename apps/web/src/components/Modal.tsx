@@ -38,7 +38,12 @@ export function Modal({ title, children, onClose, size = "normal" }: ModalProps)
       {/* Botón de fondo: cerrar con clic fuera del panel, accesible por teclado nativo. */}
       <button type="button" className={styles.backdrop} aria-label="Cerrar" onClick={onClose} tabIndex={-1} />
       <div ref={panelRef} className={`${styles.panel} ${size === "full" ? styles.full : ""}`} role="dialog" aria-modal="true" aria-label={title}>
-        <h2 id="modal-title" className={styles.title}>{title}</h2>
+        <div className={styles.headRow}>
+          <h2 id="modal-title" className={styles.title}>{title}</h2>
+          <button type="button" className={styles.closeX} onClick={onClose} aria-label="Cerrar">
+            ×
+          </button>
+        </div>
         {children}
       </div>
     </>
