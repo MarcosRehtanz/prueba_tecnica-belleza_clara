@@ -86,14 +86,19 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
     res.status(201).json(store.addExpense(req.body as CreateExpenseInput));
   });
 
-  // Resumen de caja (ingresos completadas - gastos). Filtro opcional por fecha exacta.
+  // Resumen de caja (ingresos completadas - gastos). Filtros opcionales: fecha exacta o período desde/hasta.
   router.get("/cash/summary", (req, res) => {
-    const fecha = typeof req.query.fecha === "string" ? req.query.fecha : undefined;
+    const fecha = typeof req.query.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.fecha) ? req.query.fecha : undefined;
+    const desde = typeof req.query.desde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.desde) ? req.query.desde : undefined;
+    const hasta = typeof req.query.hasta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.hasta) ? req.query.hasta : undefined;
     let appts = store.listAppointments().filter((a) => a.status === "completed");
     let expenses = store.listExpenses();
     if (fecha) {
       appts = appts.filter((a) => a.dateTime.startsWith(fecha));
       expenses = expenses.filter((e) => e.date === fecha);
+    } else {
+      if (desde) { appts = appts.filter((a) => a.dateTime.slice(0, 10) >= desde); expenses = expenses.filter((e) => e.date >= desde); }
+      if (hasta) { appts = appts.filter((a) => a.dateTime.slice(0, 10) <= hasta); expenses = expenses.filter((e) => e.date <= hasta); }
     }
     const income = appts.reduce((acc, a) => acc + a.precioCobrado, 0);
     const expenseTotal = expenses.reduce((acc, e) => acc + e.amount, 0);

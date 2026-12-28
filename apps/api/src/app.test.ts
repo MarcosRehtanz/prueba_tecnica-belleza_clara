@@ -231,4 +231,11 @@ describe("Gastos y caja", () => {
     const empty = await agent.get("/api/cash/summary?fecha=2000-01-01").expect(200);
     expect(empty.body).toEqual({ income: 0, expenses: 0, balance: 0 });
   });
+
+  it("resumen de caja filtra por período desde/hasta", async () => {
+    const res = await agent.get("/api/cash/summary?desde=2026-12-01&hasta=2026-12-01").expect(200);
+    expect(res.body.expenses).toBeGreaterThanOrEqual(5000);
+    const none = await agent.get("/api/cash/summary?desde=2000-01-01&hasta=2000-01-02").expect(200);
+    expect(none.body).toEqual({ income: 0, expenses: 0, balance: 0 });
+  });
 });
