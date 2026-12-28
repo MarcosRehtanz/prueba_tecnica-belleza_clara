@@ -109,6 +109,7 @@ prueba_tecnica-belleza_clara/
 1. **Consulta primero.** La pantalla muestra el listado por defecto; no abre ningún formulario vacío al entrar.
 2. **Habilitar para escribir.** Agregar, editar o borrar siempre empieza con un **botón** explícito (*Nuevo…*, *Editar*, *Eliminar*) que revela el formulario o dispara la acción. Nunca hay campos editables sueltos esperando escritura.
 3. **Confirmación modal.** Toda escritura se confirma con un **modal** antes de enviar. En acciones optimistas (cambio de estado de cita, punto [3]) el orden es: clic → modal → confirmar → recién ahí update optimista + `PATCH`. El criterio "instantáneo tras confirmar" se mantiene, y el modal incluye el interruptor *"Simular fallo"* para demostrar la reversión.
+4. **Campos obligatorios visibles.** Todo formulario declara qué campos son requeridos: leyenda *"Los campos marcados con * son obligatorios"* arriba y asterisco rojo en cada etiqueta obligatoria (`Field required`). El asterisco es decorativo (`aria-hidden`) y se anuncia "obligatorio" a lectores de pantalla; no depende solo del color [7]. En citas, todos los campos son obligatorios salvo **notas**.
 
 ### 1. TypeScript estricto en cliente y servidor (sin `any` ni `@ts-ignore`)
 

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createServiceSchema, type CreateServiceInput, type Service } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
-import { Field } from "../components/Field.js";
+import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { MoneyInput } from "../components/MoneyInput.js";
 import { formatMoney } from "../utils/money.js";
@@ -108,17 +108,18 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
   return (
     <Modal title={initial ? "Editar servicio" : "Nuevo servicio"} onClose={() => onClose(null)}>
       <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <Field label="Nombre" error={form.formState.errors.name?.message}>
+        <RequiredNote />
+        <Field label="Nombre" required error={form.formState.errors.name?.message}>
           {({ id, describedBy, invalid }) => (
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
           )}
         </Field>
-        <Field label="Duración (minutos)" error={form.formState.errors.durationMin?.message}>
+        <Field label="Duración (minutos)" required error={form.formState.errors.durationMin?.message}>
           {({ id, describedBy, invalid }) => (
             <input id={id} type="number" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("durationMin", { valueAsNumber: true })} />
           )}
         </Field>
-        <Field label="Precio" error={form.formState.errors.price?.message}>
+        <Field label="Precio" required error={form.formState.errors.price?.message}>
           {({ id, describedBy, invalid }) => (
             <Controller
               control={form.control}

@@ -15,3 +15,24 @@
   color: var(--bad);
   font-size: 13px;
 }
+
+.requiredMark {
+  color: var(--bad);
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.requiredNote {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

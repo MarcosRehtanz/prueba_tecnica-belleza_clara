@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createEmployeeSchema, type CreateEmployeeInput, type Employee } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
-import { Field } from "../components/Field.js";
+import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { EmptyState, ErrorState, Loading } from "../components/states.js";
 import { Icon } from "../components/Icon.js";
@@ -95,12 +95,13 @@ function EmployeeForm({ initial, onClose }: { initial?: Employee; onClose: (save
   return (
     <Modal title={initial ? "Editar empleada" : "Nueva empleada"} onClose={() => onClose(null)}>
       <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <Field label="Nombre" error={form.formState.errors.name?.message}>
+        <RequiredNote />
+        <Field label="Nombre" required error={form.formState.errors.name?.message}>
           {({ id, describedBy, invalid }) => (
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
           )}
         </Field>
-        <Field label="Especialidad" error={form.formState.errors.specialty?.message}>
+        <Field label="Especialidad" required error={form.formState.errors.specialty?.message}>
           {({ id, describedBy, invalid }) => (
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("specialty")} />
           )}
