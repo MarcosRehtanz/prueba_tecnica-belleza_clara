@@ -4,13 +4,19 @@ import {
   appointmentSchema,
   appointmentStatusSchema,
   appointmentSummarySchema,
+  cashSummarySchema,
+  clientSchema,
   createAppointmentSchema,
+  createClientSchema,
   createEmployeeSchema,
+  createExpenseSchema,
   createServiceSchema,
   employeeSchema,
+  expenseSchema,
   pagedAppointmentsSchema,
   serviceCategorySchema,
   serviceSchema,
+  updateClientSchema,
   updateEmployeeSchema,
   updateServiceSchema,
   updateStatusSchema,
@@ -20,9 +26,18 @@ export type Service = z.infer<typeof serviceSchema>;
 export type CreateServiceInput = z.input<typeof createServiceSchema>;
 export type UpdateServiceInput = z.input<typeof updateServiceSchema>;
 export type ServiceCategory = z.infer<typeof serviceCategorySchema>;
+
 export type Employee = z.infer<typeof employeeSchema>;
 export type CreateEmployeeInput = z.input<typeof createEmployeeSchema>;
 export type UpdateEmployeeInput = z.input<typeof updateEmployeeSchema>;
+
+export type Client = z.infer<typeof clientSchema>;
+export type CreateClientInput = z.input<typeof createClientSchema>;
+export type UpdateClientInput = z.input<typeof updateClientSchema>;
+
+export type Expense = z.infer<typeof expenseSchema>;
+export type CreateExpenseInput = z.input<typeof createExpenseSchema>;
+
 export type Appointment = z.infer<typeof appointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
@@ -34,3 +49,5 @@ export type AppointmentFiltersInput = z.input<typeof appointmentFiltersSchema>;
 export type AppointmentSummary = z.infer<typeof appointmentSummarySchema>;
 /** Envoltorio paginado de la lista de citas. */
 export type PagedAppointments = z.infer<typeof pagedAppointmentsSchema>;
+
+export type CashSummary = z.infer<typeof cashSummarySchema>;

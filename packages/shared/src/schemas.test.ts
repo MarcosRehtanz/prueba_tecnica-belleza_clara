@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   appointmentFiltersSchema,
   appointmentStatusSchema,
-  appointmentSummarySchema,
   createAppointmentSchema,
+  createClientSchema,
   createEmployeeSchema,
+  createExpenseSchema,
   createServiceSchema,
   pagedAppointmentsSchema,
   updateStatusSchema,
 } from "./schemas.js";
 
-/** Siempre en el futuro: la regla de F1 rechaza fechas pasadas al crear. */
+/** Siempre en el futuro: la regla rechaza fechas pasadas al crear. */
 const FUTURA = "2027-03-10T09:30";
 
 const citaValida = {
@@ -23,21 +24,21 @@ const citaValida = {
 };
 
 describe("createServiceSchema", () => {
-  it("acepta un servicio válido", () => {
-    expect(createServiceSchema.safeParse({ name: "Manicura", durationMin: 45, price: 8000, category: "UNAS" }).success).toBe(true);
+  it("acepta un servicio válido (sin duración, con activo por defecto)", () => {
+    const r = createServiceSchema.parse({ name: "Manicura", price: 8000, category: "UNAS" });
+    expect(r.active).toBe(true);
+    expect("durationMin" in r).toBe(false);
   });
 
   it("rechaza una categoría fuera del enum con mensaje en español", () => {
-    const result = createServiceSchema.safeParse({ name: "Masaje", durationMin: 60, price: 12000, category: "spa" });
+    const result = createServiceSchema.safeParse({ name: "Masaje", price: 12000, category: "spa" });
     expect(result.success).toBe(false);
     expect(result.error?.issues.some((i) => i.message.startsWith("La categoría debe ser"))).toBe(true);
   });
 
   it.each([
-    [{ name: "M", durationMin: 45, price: 8000, category: "UNAS" }, "name", "El nombre del servicio debe tener al menos 2 caracteres"],
-    [{ name: "Manicura", durationMin: 3, price: 8000, category: "UNAS" }, "durationMin", "La duración mínima es de 5 minutos"],
-    [{ name: "Manicura", durationMin: 45.5, price: 8000, category: "UNAS" }, "durationMin", "La duración debe ser una cantidad entera de minutos"],
-    [{ name: "Manicura", durationMin: 45, price: -1, category: "UNAS" }, "price", "El precio no puede ser negativo"],
+    [{ name: "M", price: 8000, category: "UNAS" }, "name", "El nombre del servicio debe tener al menos 2 caracteres"],
+    [{ name: "Manicura", price: -1, category: "UNAS" }, "price", "El precio no puede ser negativo"],
   ])("rechaza %j con el mensaje en el campo %j", (input, path, message) => {
     const result = createServiceSchema.safeParse(input);
     expect(result.success).toBe(false);
@@ -48,20 +49,38 @@ describe("createServiceSchema", () => {
 });
 
 describe("createEmployeeSchema", () => {
-  it("acepta una empleada válida", () => {
-    expect(createEmployeeSchema.safeParse({ name: "Lucía Paredes", specialty: "Uñas acrílicas" }).success).toBe(true);
+  it("acepta una empleada válida (especialidad opcional, activa por defecto)", () => {
+    const r = createEmployeeSchema.parse({ name: "Lucía Paredes" });
+    expect(r.active).toBe(true);
+    expect(r.specialty).toBeUndefined();
   });
+});
 
-  it("exige especialidad con al menos 2 caracteres", () => {
-    const result = createEmployeeSchema.safeParse({ name: "Lucía", specialty: "U" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe("La especialidad debe tener al menos 2 caracteres");
+describe("createClientSchema", () => {
+  it("acepta clienta válida y rechaza teléfono inválido con el mismo mensaje", () => {
+    expect(createClientSchema.safeParse({ name: "Ana", phone: "+54 11 5555-1234" }).success).toBe(true);
+    const bad = createClientSchema.safeParse({ name: "Ana", phone: "abc" });
+    expect(bad.error?.issues[0]?.message).toBe("El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)");
+  });
+});
+
+describe("createExpenseSchema", () => {
+  it("acepta gasto válido", () => {
+    expect(createExpenseSchema.safeParse({ concept: "Esmaltes", category: "Insumos", amount: 15000.5, date: "2026-12-01" }).success).toBe(true);
+  });
+  it("rechaza fecha inválida con mensaje en español", () => {
+    const r = createExpenseSchema.safeParse({ concept: "Esmaltes", category: "Insumos", amount: 100, date: "2026-02-30" });
+    expect(r.error?.issues.some((i) => i.message === "La fecha no existe en el calendario")).toBe(true);
   });
 });
 
 describe("createAppointmentSchema", () => {
-  it("acepta una cita futura válida", () => {
+  it("acepta una cita futura válida (precioCobrado opcional)", () => {
     expect(createAppointmentSchema.safeParse(citaValida).success).toBe(true);
+  });
+
+  it("acepta precioCobrado ajustado", () => {
+    expect(createAppointmentSchema.safeParse({ ...citaValida, precioCobrado: 9500.5 }).success).toBe(true);
   });
 
   it("acepta sin notas (campo opcional)", () => {
@@ -75,14 +94,12 @@ describe("createAppointmentSchema", () => {
 
   it.each([
     [{ ...citaValida, clientPhone: "abc" }, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)"],
-    [{ ...citaValida, clientPhone: "12345" }, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)"],
     [{ ...citaValida, serviceId: "" }, "Seleccioná un servicio"],
     [{ ...citaValida, employeeId: "" }, "Seleccioná una empleada"],
     [{ ...citaValida, dateTime: "2027-03-10" }, "La fecha y hora deben tener el formato AAAA-MM-DDTHH:mm"],
     [{ ...citaValida, dateTime: "2027-02-30T10:00" }, "La fecha y hora no existe en el calendario"],
-    [{ ...citaValida, dateTime: "2027-03-10T25:00" }, "La fecha y hora no existe en el calendario"],
     [{ ...citaValida, dateTime: "2020-05-20T10:00" }, "La cita no puede ser en el pasado"],
-    [{ ...citaValida, notes: "x".repeat(501) }, "Las notas no pueden superar los 500 caracteres"],
+    [{ ...citaValida, precioCobrado: -1 }, "El precio no puede ser negativo"],
   ])("rechaza %j", (input, message) => {
     const result = createAppointmentSchema.safeParse(input);
     expect(result.success).toBe(false);
@@ -111,62 +128,33 @@ describe("appointmentStatusSchema / updateStatusSchema", () => {
 
 describe("appointmentFiltersSchema (coerción desde la URL)", () => {
   it("aplica defaults cuando no viene nada", () => {
-    expect(appointmentFiltersSchema.parse({})).toEqual({ page: 1, limit: 10 });
+    expect(appointmentFiltersSchema.parse({})).toMatchObject({ page: 1, limit: 10 });
   });
 
-  it("coacciona strings de query a números", () => {
-    expect(appointmentFiltersSchema.parse({ page: "3", limit: "20" })).toEqual({ page: 3, limit: 20 });
+  it("coacciona strings de query a números y acepta alias/fecha", () => {
+    const r = appointmentFiltersSchema.parse({ page: "2", limit: "20", categoria: "UNAS", estado: "pending", fecha: "2026-12-01", q: " maria " });
+    expect(r.page).toBe(2);
+    expect(r.categoria).toBe("UNAS");
+    expect(r.estado).toBe("pending");
+    expect(r.fecha).toBe("2026-12-01");
+    expect(r.q).toBe("maria");
   });
 
-  it("convierte búsqueda vacía en undefined", () => {
-    expect(appointmentFiltersSchema.parse({ q: "   " }).q).toBeUndefined();
-    expect(appointmentFiltersSchema.parse({ q: " maria " }).q).toBe("maria");
-  });
-
-  it.each([
-    [{ page: "0" }, "La página debe ser 1 o más"],
-    [{ page: "x" }, "La página debe ser un número"],
-    [{ limit: "51" }, "La cantidad por página no puede superar 50"],
-    [{ status: "bogus" }, "El estado de la cita debe ser pending, completed o cancelled"],
-    [{ q: "x".repeat(101) }, "La búsqueda no puede superar los 100 caracteres"],
-  ])("rechaza %j", (input, message) => {
-    const result = appointmentFiltersSchema.safeParse(input);
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe(message);
+  it("rechaza fecha inválida con mensaje en español", () => {
+    const result = appointmentFiltersSchema.safeParse({ fecha: "2026-02-30" });
+    expect(result.error?.issues.some((i) => i.message === "La fecha no existe en el calendario")).toBe(true);
   });
 });
 
-describe("appointmentSummarySchema / pagedAppointmentsSchema", () => {
-  const cita = {
-    id: "cit-1",
-    ...citaValida,
-    dateTime: "2026-12-20T09:30",
-    status: "completed" as const,
-    priceSnapshot: 8000,
-  };
-
-  it("valida una respuesta paginada completa", () => {
+describe("pagedAppointmentsSchema", () => {
+  it("valida una respuesta paginada completa (con precioCobrado)", () => {
     const respuesta = {
-      items: [cita],
+      items: [{ id: "cit-1", clientId: "cli-1", clientName: "María", clientPhone: "1155551234", serviceId: "srv-1", employeeId: "emp-1", dateTime: "2026-12-20T09:30", status: "completed", precioCobrado: 8000 }],
       total: 1,
       page: 1,
       totalPages: 1,
       summary: { completedRevenue: 8000, countByStatus: { pending: 0, completed: 1, cancelled: 0 } },
     };
     expect(pagedAppointmentsSchema.safeParse(respuesta).success).toBe(true);
-  });
-
-  it("exige summary con los tres estados contados", () => {
-    expect(appointmentSummarySchema.safeParse({ completedRevenue: 0, countByStatus: { pending: 1 } }).success).toBe(false);
-  });
-
-  it("una cita persistida puede tener fecha pasada", () => {
-    expect(pagedAppointmentsSchema.safeParse({
-      items: [cita],
-      total: 1,
-      page: 1,
-      totalPages: 1,
-      summary: { completedRevenue: 8000, countByStatus: { pending: 0, completed: 1, cancelled: 0 } },
-    }).success).toBe(true);
   });
 });

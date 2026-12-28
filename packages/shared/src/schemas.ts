@@ -8,6 +8,8 @@ export const TARGET_STATUSES = ["completed", "cancelled"] as const;
 
 /** Formato que emite `<input type="datetime-local">`: `AAAA-MM-DDTHH:mm`, sin segundos ni zona. */
 export const DATETIME_LOCAL_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/** Fecha calendario `AAAA-MM-DD` (filtro por día). */
+export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * `V8` desborda fechas inexistentes (`2027-02-30` lo toma como 2 de marzo),
@@ -24,14 +26,33 @@ function existeEnElCalendario(valor: string): boolean {
   return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
 }
 
+function existeFecha(valor: string): boolean {
+  const anio = Number(valor.slice(0, 4));
+  const mes = Number(valor.slice(5, 7));
+  const dia = Number(valor.slice(8, 10));
+  const fecha = new Date(anio, mes - 1, dia);
+  return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
+}
+
 /** `AAAA-MM-DDTHH:mm` y fecha real (rechaza, por ejemplo, 2027-02-30T10:00 o 25:00). */
 const dateTimeLocalSchema = z
   .string()
   .regex(DATETIME_LOCAL_PATTERN, "La fecha y hora deben tener el formato AAAA-MM-DDTHH:mm")
   .refine(existeEnElCalendario, "La fecha y hora no existe en el calendario");
 
+/** Fecha real `AAAA-MM-DD`. */
+const dateSchema = z
+  .string()
+  .regex(DATE_PATTERN, "La fecha debe tener el formato AAAA-MM-DD")
+  .refine(existeFecha, "La fecha no existe en el calendario");
+
 /** Teléfono: 6 a 20 caracteres; dígitos con espacios/guiones y un `+` inicial opcional. */
 const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{4,18}[0-9]$/;
+
+const moneySchema = z
+  .number({ error: "Ingresá un monto válido (ej. 1.000,50)" })
+  .min(0, "El monto no puede ser negativo")
+  .refine((n) => Number.isInteger(n * 100), "El monto admite hasta 2 decimales");
 
 // ------------------------------------------------------------------ servicios
 
@@ -59,19 +80,14 @@ export const serviceSchema = z.object({
     .string()
     .min(2, "El nombre del servicio debe tener al menos 2 caracteres")
     .max(60, "El nombre del servicio no puede superar los 60 caracteres"),
-  durationMin: z
-    .number({ error: "La duración debe expresarse en minutos" })
-    .int("La duración debe ser una cantidad entera de minutos")
-    .min(5, "La duración mínima es de 5 minutos")
-    .max(480, "La duración máxima es de 480 minutos (8 horas)"),
   price: z
     .number({ error: "Ingresá un precio válido (ej. 1.000,50)" })
     .min(0, "El precio no puede ser negativo")
     .refine((n) => Number.isInteger(n * 100), "El precio admite hasta 2 decimales"),
+  active: z.boolean({ error: "Indicá si el servicio está activo" }).default(true),
 });
 
 export const createServiceSchema = serviceSchema.omit({ id: true });
-
 /** Edición de servicio: los mismos campos sin `id` (viaja en la URL). */
 export const updateServiceSchema = createServiceSchema;
 
@@ -85,14 +101,49 @@ export const employeeSchema = z.object({
     .max(60, "El nombre de la empleada no puede superar los 60 caracteres"),
   specialty: z
     .string()
-    .min(2, "La especialidad debe tener al menos 2 caracteres")
-    .max(60, "La especialidad no puede superar los 60 caracteres"),
+    .max(60, "La especialidad no puede superar los 60 caracteres")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  active: z.boolean({ error: "Indicá si la empleada está activa" }).default(true),
 });
 
 export const createEmployeeSchema = employeeSchema.omit({ id: true });
-
 /** Edición de empleada: los mismos campos sin `id` (viaja en la URL). */
 export const updateEmployeeSchema = createEmployeeSchema;
+
+// ------------------------------------------------------------------- clientas
+
+export const clientSchema = z.object({
+  id: z.string().min(1),
+  name: z
+    .string()
+    .min(2, "El nombre de la clienta debe tener al menos 2 caracteres")
+    .max(80, "El nombre de la clienta no puede superar los 80 caracteres"),
+  phone: z
+    .string()
+    .regex(PHONE_PATTERN, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)"),
+});
+
+export const createClientSchema = clientSchema.omit({ id: true });
+export const updateClientSchema = createClientSchema;
+
+// --------------------------------------------------------------------- gastos
+
+export const expenseSchema = z.object({
+  id: z.string().min(1),
+  concept: z
+    .string()
+    .min(2, "El concepto debe tener al menos 2 caracteres")
+    .max(120, "El concepto no puede superar los 120 caracteres"),
+  category: z
+    .string()
+    .min(2, "La categoría del gasto debe tener al menos 2 caracteres")
+    .max(60, "La categoría del gasto no puede superar los 60 caracteres"),
+  amount: moneySchema,
+  date: dateSchema,
+});
+
+export const createExpenseSchema = expenseSchema.omit({ id: true });
 
 // -------------------------------------------------------------------- citas
 
@@ -106,9 +157,10 @@ export const updateStatusSchema = z.object({
   }),
 });
 
-/** Cita tal como la devuelve la API (incluye citas pasadas). */
+/** Cita tal como la devuelve la API. */
 export const appointmentSchema = z.object({
   id: z.string().min(1),
+  clientId: z.string().min(1),
   clientName: z
     .string()
     .min(2, "El nombre de la clienta debe tener al menos 2 caracteres")
@@ -120,10 +172,16 @@ export const appointmentSchema = z.object({
   employeeId: z.string().min(1, "Seleccioná una empleada"),
   dateTime: dateTimeLocalSchema,
   status: appointmentStatusSchema,
-  priceSnapshot: z
-    .number({ error: "El precio snapshot debe ser un número" })
-    .min(0, "El precio snapshot no puede ser negativo"),
-  notes: z.string().max(500, "Las notas no pueden superar los 500 caracteres").optional(),
+  /** Precio cobrado en ESTA cita (snapshot ajustable). No cambia si el catálogo cambia. */
+  precioCobrado: z
+    .number({ error: "Ingresá un precio válido (ej. 1.000,50)" })
+    .min(0, "El precio no puede ser negativo")
+    .refine((n) => Number.isInteger(n * 100), "El precio admite hasta 2 decimales"),
+  notes: z
+    .string()
+    .max(500, "Las notas no pueden superar los 500 caracteres")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined)),
 });
 
 /** Fecha/hora al crear: además de válida, no puede ser pasada (60 s de tolerancia). */
@@ -132,10 +190,33 @@ const newAppointmentDateTimeSchema = dateTimeLocalSchema.refine(
   "La cita no puede ser en el pasado",
 );
 
-/** Cuerpo de `POST /api/appointments` = lo que envía el formulario. */
-export const createAppointmentSchema = appointmentSchema
-  .omit({ id: true, status: true, priceSnapshot: true, dateTime: true })
-  .extend({ dateTime: newAppointmentDateTimeSchema });
+/**
+ * Cuerpo de `POST /api/appointments`.
+ * La clienta se crea/actualiza a demanda por nombre+teléfono.
+ * `precioCobrado` es opcional: si no viene, la API usa el precio actual del servicio.
+ */
+export const createAppointmentSchema = z.object({
+  clientName: z
+    .string()
+    .min(2, "El nombre de la clienta debe tener al menos 2 caracteres")
+    .max(80, "El nombre de la clienta no puede superar los 80 caracteres"),
+  clientPhone: z
+    .string()
+    .regex(PHONE_PATTERN, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)"),
+  serviceId: z.string().min(1, "Seleccioná un servicio"),
+  employeeId: z.string().min(1, "Seleccioná una empleada"),
+  dateTime: newAppointmentDateTimeSchema,
+  precioCobrado: z
+    .number({ error: "Ingresá un precio válido (ej. 1.000,50)" })
+    .min(0, "El precio no puede ser negativo")
+    .refine((n) => Number.isInteger(n * 100), "El precio admite hasta 2 decimales")
+    .optional(),
+  notes: z
+    .string()
+    .max(500, "Las notas no pueden superar los 500 caracteres")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+});
 
 // ------------------------------------------------- filtros y respuesta paginada
 
@@ -147,8 +228,18 @@ export const appointmentFiltersSchema = z.object({
     .optional()
     .transform((value) => (value ? value : undefined)),
   status: appointmentStatusSchema.optional(),
+  /** alias legible en URL */
+  estado: appointmentStatusSchema.optional(),
   employeeId: z.string().min(1, "Seleccioná una empleada").optional(),
   category: serviceCategorySchema.optional(),
+  /** alias legible en URL */
+  categoria: serviceCategorySchema.optional(),
+  /** día exacto AAAA-MM-DD */
+  fecha: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined))
+    .pipe(dateSchema.optional()),
   page: z
     .coerce.number({ error: "La página debe ser un número" })
     .int("La página debe ser un número entero")
@@ -175,4 +266,12 @@ export const pagedAppointmentsSchema = z.object({
   page: z.number().int().min(1, "La página debe ser 1 o más"),
   totalPages: z.number().int().min(0, "La cantidad de páginas no puede ser negativa"),
   summary: appointmentSummarySchema,
+});
+
+// ------------------------------------------------------------------- caja
+
+export const cashSummarySchema = z.object({
+  income: z.number().min(0),
+  expenses: z.number().min(0),
+  balance: z.number(),
 });

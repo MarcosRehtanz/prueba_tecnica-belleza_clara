@@ -1,41 +1,25 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Appointment, Employee, Service } from "@belleza-clara/shared";
+import type { Appointment, Client, Employee, Expense, Service } from "@belleza-clara/shared";
 
-/** Datos tal como los guarda `seed.json`: las fechas van en offsets de días/horas
- *  contra "ahora" para que la demo siempre esté viva sin perder determinismo. */
-interface SeedService {
-  id: string;
-  name: string;
-  durationMin: number;
-  price: number;
-  category: Service["category"];
-}
-interface SeedEmployee {
-  id: string;
-  name: string;
-  specialty: string;
-}
+/** Datos tal como los guarda `seed.json`: fechas en offsets de días contra "ahora". */
+interface SeedService { id: string; name: string; price: number; category: Service["category"]; active: boolean }
+interface SeedEmployee { id: string; name: string; specialty?: string; active: boolean }
+interface SeedClient { id: string; name: string; phone: string }
+interface SeedExpense { id: string; concept: string; category: string; amount: number; dayOffset: number }
 interface SeedAppointment {
-  id: string;
-  clientName: string;
-  clientPhone: string;
-  serviceId: string;
-  employeeId: string;
-  /** Días (relativos a hoy) + hora local; `null` no se usa aquí. */
-  dayOffset: number;
-  hour: number;
-  status: Appointment["status"];
-  notes?: string;
+  id: string; clientId: string; clientName: string; clientPhone: string; serviceId: string; employeeId: string;
+  dayOffset: number; hour: number; status: Appointment["status"]; precioCobrado: number; notes?: string;
 }
 interface SeedFile {
   services: SeedService[];
   employees: SeedEmployee[];
+  clients: SeedClient[];
   appointments: SeedAppointment[];
+  expenses: SeedExpense[];
 }
 
-/** Persistencia en memoria con volcado a JSON en disco (escritura atómica). */
 export interface Store {
   listServices(): Service[];
   getService(id: string): Service | undefined;
@@ -43,31 +27,43 @@ export interface Store {
   updateService(id: string, input: Omit<Service, "id">): Service | undefined;
   listEmployees(): Employee[];
   getEmployee(id: string): Employee | undefined;
-  addEmployee(input: Omit<Employee, "id">): Employee;
-  updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined;
+  addEmployee(input: { name: string; specialty?: string; active: boolean }): Employee;
+  updateEmployee(id: string, input: { name: string; specialty?: string; active: boolean }): Employee | undefined;
+  listClients(): Client[];
+  getClient(id: string): Client | undefined;
+  upsertClient(input: Omit<Client, "id">): Client;
+  listExpenses(): Expense[];
+  addExpense(input: Omit<Expense, "id">): Expense;
   listAppointments(): Appointment[];
   getAppointment(id: string): Appointment | undefined;
-  addAppointment(
-    input: Omit<Appointment, "id" | "status" | "priceSnapshot"> & {
-      priceSnapshot: number;
-    },
-  ): Appointment;
+  addAppointment(input: Omit<Appointment, "id" | "status">): Appointment;
   updateAppointmentStatus(id: string, status: Appointment["status"]): Appointment | undefined;
 }
 
 const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
-/** `AAAA-MM-DDTHH:mm` local desplazado `dayOffset` días desde hoy. */
 function expandDateTime(now: Date, dayOffset: number, hour: number): string {
   const d = new Date(now);
   d.setDate(d.getDate() + dayOffset);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:00`;
 }
+function expandDate(now: Date, dayOffset: number): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() + dayOffset);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function normPhone(phone: string): string {
+  return phone.replace(/[\s-]/g, "");
+}
 
 export class JsonStore implements Store {
   private services: Service[] = [];
   private employees: Employee[] = [];
+  private clients: Client[] = [];
+  private expenses: Expense[] = [];
   private appointments: Appointment[] = [];
 
   constructor(
@@ -77,18 +73,17 @@ export class JsonStore implements Store {
     if (!this.load()) this.bootstrap();
   }
 
-  /** Lee `db.json`; devuelve false si no existe o está corrupto (para re-sembrar). */
   private load(): boolean {
     try {
       const raw = readFileSync(this.filePath, "utf8");
       const data = JSON.parse(raw) as {
-        services: Service[];
-        employees: Employee[];
-        appointments: Appointment[];
+        services: Service[]; employees: Employee[]; clients: Client[]; expenses: Expense[]; appointments: Appointment[];
       };
-      if (!Array.isArray(data.services) || !Array.isArray(data.appointments) || !Array.isArray(data.employees)) return false;
+      if (![data.services, data.employees, data.clients, data.expenses, data.appointments].every(Array.isArray)) return false;
       this.services = data.services;
       this.employees = data.employees;
+      this.clients = data.clients;
+      this.expenses = data.expenses;
       this.appointments = data.appointments;
       return true;
     } catch {
@@ -96,93 +91,101 @@ export class JsonStore implements Store {
     }
   }
 
-  /** Crea el estado inicial materializando el seed contra la fecha actual. */
   private bootstrap(): void {
     const seed = JSON.parse(readFileSync(this.seedPath, "utf8")) as SeedFile;
     const now = new Date();
     this.services = seed.services.map((s) => ({ ...s }));
-    this.employees = seed.employees.map((e) => ({ ...e }));
+    this.employees = seed.employees.map((e) => ({ id: e.id, name: e.name, specialty: e.specialty, active: e.active }));
+    this.clients = seed.clients.map((c) => ({ ...c }));
+    this.expenses = seed.expenses.map((e) => ({ id: e.id, concept: e.concept, category: e.category, amount: e.amount, date: expandDate(now, e.dayOffset) }));
     this.appointments = seed.appointments.map((a) => {
       const dateTime = expandDateTime(now, a.dayOffset, a.hour);
       if (!DATETIME_PATTERN.test(dateTime)) throw new Error(`dateTime generado inválido: ${dateTime}`);
-      const service = this.services.find((s) => s.id === a.serviceId);
-      if (!service) throw new Error(`El seed referencia un servicio inexistente: ${a.serviceId}`);
       return {
         id: a.id,
+        clientId: a.clientId,
         clientName: a.clientName,
         clientPhone: a.clientPhone,
         serviceId: a.serviceId,
         employeeId: a.employeeId,
         dateTime,
         status: a.status,
-        priceSnapshot: service.price,
+        precioCobrado: a.precioCobrado,
         notes: a.notes,
       };
     });
     this.persist();
   }
 
-  /** Escritura atómica: escribe un temporal y lo mueve por encima del destino. */
   private persist(): void {
     mkdirSync(dirname(this.filePath), { recursive: true });
     const tmp = join(dirname(this.filePath), `.db.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify({ services: this.services, employees: this.employees, appointments: this.appointments }, null, 2));
+    writeFileSync(tmp, JSON.stringify({ services: this.services, employees: this.employees, clients: this.clients, expenses: this.expenses, appointments: this.appointments }, null, 2));
     renameSync(tmp, this.filePath);
   }
 
-  listServices(): Service[] {
-    return [...this.services];
-  }
-  getService(id: string): Service | undefined {
-    return this.services.find((s) => s.id === id);
-  }
+  listServices(): Service[] { return [...this.services]; }
+  getService(id: string): Service | undefined { return this.services.find((s) => s.id === id); }
   addService(input: Omit<Service, "id">): Service {
-    const service: Service = { id: `srv-${randomUUID().slice(0, 8)}`, ...input };
+    const service: Service = { id: `srv-${randomUUID().slice(0, 8)}`, ...input, active: input.active ?? true };
     this.services.push(service);
     this.persist();
     return service;
   }
-
   updateService(id: string, input: Omit<Service, "id">): Service | undefined {
     const index = this.services.findIndex((s) => s.id === id);
     if (index === -1) return undefined;
-    const updated: Service = { id, ...input };
+    const updated: Service = { id, ...input, active: input.active ?? true };
     this.services[index] = updated;
     this.persist();
     return updated;
   }
 
-  listEmployees(): Employee[] {
-    return [...this.employees];
-  }
-  getEmployee(id: string): Employee | undefined {
-    return this.employees.find((e) => e.id === id);
-  }
-  addEmployee(input: Omit<Employee, "id">): Employee {
-    const employee: Employee = { id: `emp-${randomUUID().slice(0, 8)}`, ...input };
+  listEmployees(): Employee[] { return [...this.employees]; }
+  getEmployee(id: string): Employee | undefined { return this.employees.find((e) => e.id === id); }
+  addEmployee(input: { name: string; specialty?: string; active: boolean }): Employee {
+    const employee: Employee = { id: `emp-${randomUUID().slice(0, 8)}`, name: input.name, specialty: input.specialty, active: input.active };
     this.employees.push(employee);
     this.persist();
     return employee;
   }
-
-  updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined {
+  updateEmployee(id: string, input: { name: string; specialty?: string; active: boolean }): Employee | undefined {
     const index = this.employees.findIndex((e) => e.id === id);
     if (index === -1) return undefined;
-    const updated: Employee = { id, ...input };
+    const updated: Employee = { id, name: input.name, specialty: input.specialty, active: input.active };
     this.employees[index] = updated;
     this.persist();
     return updated;
   }
 
-  listAppointments(): Appointment[] {
-    return [...this.appointments];
+  listClients(): Client[] { return [...this.clients]; }
+  getClient(id: string): Client | undefined { return this.clients.find((c) => c.id === id); }
+  /** Crea o actualiza por teléfono normalizado (flujo "clienta a demanda"). */
+  upsertClient(input: Omit<Client, "id">): Client {
+    const existing = this.clients.find((c) => normPhone(c.phone) === normPhone(input.phone));
+    if (existing) {
+      existing.name = input.name;
+      existing.phone = input.phone;
+      this.persist();
+      return existing;
+    }
+    const client: Client = { id: `cli-${randomUUID().slice(0, 8)}`, ...input };
+    this.clients.push(client);
+    this.persist();
+    return client;
   }
-  getAppointment(id: string): Appointment | undefined {
-    return this.appointments.find((a) => a.id === id);
+
+  listExpenses(): Expense[] { return [...this.expenses]; }
+  addExpense(input: Omit<Expense, "id">): Expense {
+    const expense: Expense = { id: `exp-${randomUUID().slice(0, 8)}`, ...input };
+    this.expenses.push(expense);
+    this.persist();
+    return expense;
   }
-  addAppointment(
-    input: Omit<Appointment, "id" | "status" | "priceSnapshot"> & { priceSnapshot: number },
-  ): Appointment {
+
+  listAppointments(): Appointment[] { return [...this.appointments]; }
+  getAppointment(id: string): Appointment | undefined { return this.appointments.find((a) => a.id === id); }
+  addAppointment(input: Omit<Appointment, "id" | "status">): Appointment {
     const appointment: Appointment = { id: `apt-${randomUUID().slice(0, 8)}`, status: "pending", ...input };
     this.appointments.push(appointment);
     this.persist();

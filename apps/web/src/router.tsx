@@ -1,19 +1,21 @@
-import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
 import { RootLayout } from "./routes/__root.js";
 import { AgendaPage } from "./routes/agenda.js";
 import { ServiciosPage } from "./routes/servicios.js";
 import { EmpleadasPage } from "./routes/empleadas.js";
-import { redirect } from "@tanstack/react-router";
+import { ClientasPage } from "./routes/clientas.js";
+import { CajaPage } from "./routes/caja.js";
 
-// routeTree escrito a mano (code-based): sin paso de generación, menos magia.
 const rootRoute = createRootRoute({ component: RootLayout });
 
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", beforeLoad: () => { throw redirect({ to: "/agenda" }); } });
 const agendaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/agenda", component: AgendaPage });
 const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage });
 const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage });
+const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage });
+const cajaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/caja", component: CajaPage });
 
-const routeTree = rootRoute.addChildren([indexRoute, agendaRoute, serviciosRoute, empleadasRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, agendaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute]);
 
 export const router = createRouter({ routeTree });
 

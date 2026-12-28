@@ -13,7 +13,6 @@ import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import styles from "./Servicios.module.css";
 
-/** Qué edita el modal abierto: cerrado, uno nuevo, o un servicio existente. */
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
 
 export function ServiciosPage() {
@@ -24,7 +23,6 @@ export function ServiciosPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Servicios</h1>
-        {/* Regla 2: agregar empieza con un botón que habilita el formulario. */}
         <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>
           <Icon name="crear" /> Nuevo servicio
         </button>
@@ -32,23 +30,27 @@ export function ServiciosPage() {
 
       <section aria-label="Listado de servicios">
         {status === "loading" && <Loading message="Cargando servicios…" />}
-        {status === "error" && (
-          <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />
-        )}
+        {status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />}
         {status === "ok" && services.length === 0 && <EmptyState title="Todavía no hay servicios cargados." />}
         {status === "ok" && services.length > 0 && (
           <table className={styles.table}>
             <caption className={styles.srOnly}>Servicios del estudio</caption>
             <thead>
-              <tr><th scope="col">Servicio</th><th scope="col">Categoría</th><th scope="col">Duración</th><th scope="col" className={styles.num}>Precio</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
+              <tr>
+                <th scope="col">Servicio</th>
+                <th scope="col">Categoría</th>
+                <th scope="col" className={styles.num}>Precio</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+              </tr>
             </thead>
             <tbody>
               {services.map((s) => (
                 <tr key={s.id}>
                   <td>{s.name}</td>
                   <td><span className={styles.badge}>{SERVICE_CATEGORY_LABELS[s.category]}</span></td>
-                  <td>{s.durationMin} min</td>
                   <td className={styles.num}>{formatMoney(s.price)}</td>
+                  <td>{s.active ? "Activo" : "Inactivo"}</td>
                   <td>
                     <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
                       Editar
@@ -74,17 +76,13 @@ export function ServiciosPage() {
   );
 }
 
-/**
- * Formulario en modal (regla 3: confirmar antes de escribir). Devuelve la fila
- * guardada al cerrar con éxito, o null si se cancela. El reset ocurre al desmontar.
- */
 function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved: Service | null) => void }) {
   const { notify } = useToast();
   const form = useForm<CreateServiceInput>({
     resolver: zodResolver(createServiceSchema),
     defaultValues: initial
-      ? { name: initial.name, durationMin: initial.durationMin, price: initial.price, category: initial.category }
-      : { name: "", durationMin: 30, price: 0, category: "UNAS" },
+      ? { name: initial.name, price: initial.price, category: initial.category, active: initial.active }
+      : { name: "", price: 0, category: "UNAS", active: true },
   });
 
   async function onSubmit(input: CreateServiceInput) {
@@ -96,9 +94,7 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
       onClose(saved);
     } catch (error) {
       if (error instanceof ApiError) {
-        for (const issue of error.issues) {
-          form.setError(issue.path as keyof CreateServiceInput, { message: issue.message });
-        }
+        for (const issue of error.issues) form.setError(issue.path as keyof CreateServiceInput, { message: issue.message });
         notify("error", error.message);
       } else {
         notify("error", "No se pudo guardar el servicio.");
@@ -115,24 +111,13 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
           )}
         </Field>
-        <Field label="Duración (minutos)" required error={form.formState.errors.durationMin?.message}>
-          {({ id, describedBy, invalid }) => (
-            <input id={id} type="number" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("durationMin", { valueAsNumber: true })} />
-          )}
-        </Field>
         <Field label="Precio" required error={form.formState.errors.price?.message}>
           {({ id, describedBy, invalid }) => (
             <Controller
               control={form.control}
               name="price"
               render={({ field }) => (
-                <MoneyInput
-                  id={id}
-                  value={field.value}
-                  invalid={invalid}
-                  describedBy={describedBy}
-                  onValueChange={(v) => field.onChange(v)}
-                />
+                <MoneyInput id={id} value={field.value} invalid={invalid} describedBy={describedBy} onValueChange={(v) => field.onChange(v)} />
               )}
             />
           )}
@@ -146,6 +131,9 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
             </select>
           )}
         </Field>
+        <label className={styles.checkRow}>
+          <input type="checkbox" {...form.register("active")} /> Servicio activo
+        </label>
         <div className={styles.actions}>
           <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
           <button type="submit" className={styles.submit}>{initial ? "Guardar cambios" : "Agregar"}</button>

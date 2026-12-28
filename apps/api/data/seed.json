@@ -3,307 +3,448 @@
     {
       "id": "srv-1",
       "name": "Corte de damas",
-      "durationMin": 40,
       "price": 9000,
-      "category": "PELO"
+      "category": "PELO",
+      "active": true
     },
     {
       "id": "srv-2",
       "name": "Tinte global",
-      "durationMin": 120,
       "price": 35000,
-      "category": "PELO"
+      "category": "PELO",
+      "active": true
     },
     {
       "id": "srv-3",
       "name": "Manicura clásica",
-      "durationMin": 45,
       "price": 8000,
-      "category": "UNAS"
+      "category": "UNAS",
+      "active": true
     },
     {
       "id": "srv-4",
       "name": "Uñas acrílicas",
-      "durationMin": 90,
       "price": 24000,
-      "category": "UNAS"
+      "category": "UNAS",
+      "active": true
     },
     {
       "id": "srv-5",
       "name": "Limpieza facial profunda",
-      "durationMin": 60,
       "price": 18000,
-      "category": "FACIALES"
+      "category": "FACIALES",
+      "active": true
     },
     {
       "id": "srv-6",
       "name": "Depilación con cera (piernas)",
-      "durationMin": 30,
       "price": 6500,
-      "category": "DEPILACION"
+      "category": "DEPILACION",
+      "active": true
     },
     {
       "id": "srv-7",
       "name": "Maquillaje social",
-      "durationMin": 50,
       "price": 15000,
-      "category": "MAQUILLAJE"
+      "category": "MAQUILLAJE",
+      "active": true
     },
     {
       "id": "srv-8",
       "name": "Masaje descontracturante",
-      "durationMin": 60,
       "price": 14000,
-      "category": "CORPORAL"
+      "category": "CORPORAL",
+      "active": false
     }
   ],
   "employees": [
     {
       "id": "emp-1",
       "name": "Lucía Paredes",
-      "specialty": "Maquillaje"
+      "specialty": "Uñas acrílicas",
+      "active": true
     },
     {
       "id": "emp-2",
       "name": "Sofía Ríos",
-      "specialty": "Depilación"
+      "specialty": "Maquillaje y faciales",
+      "active": true
     },
     {
       "id": "emp-3",
       "name": "Valentina Gómez",
-      "specialty": "Uñas acrílicas"
+      "specialty": "Depilación y cabello",
+      "active": true
+    }
+  ],
+  "clients": [
+    {
+      "id": "cli-1",
+      "name": "Rocío Gómez",
+      "phone": "+54 12 550-4194"
+    },
+    {
+      "id": "cli-2",
+      "name": "Paola González",
+      "phone": "+54 15 943-9561"
+    },
+    {
+      "id": "cli-3",
+      "name": "Ana Paredes",
+      "phone": "+54 17 712-6820"
+    },
+    {
+      "id": "cli-4",
+      "name": "Luciana Herrera",
+      "phone": "+54 22 645-8506"
+    },
+    {
+      "id": "cli-5",
+      "name": "Julieta González",
+      "phone": "+54 16 250-6729"
+    },
+    {
+      "id": "cli-6",
+      "name": "Camila Fernández",
+      "phone": "+54 15 961-4709"
+    },
+    {
+      "id": "cli-7",
+      "name": "Camila Herrera",
+      "phone": "+54 13 576-4085"
+    },
+    {
+      "id": "cli-8",
+      "name": "Paola Gómez",
+      "phone": "+54 14 264-7402"
+    },
+    {
+      "id": "cli-9",
+      "name": "Ana Herrera",
+      "phone": "+54 19 997-9271"
+    },
+    {
+      "id": "cli-10",
+      "name": "Paola Ríos",
+      "phone": "+54 21 492-1377"
     }
   ],
   "appointments": [
     {
       "id": "apt-seed-01",
-      "clientName": "Daniela Ledesma",
-      "clientPhone": "+54 27 184-3183",
-      "serviceId": "srv-8",
-      "employeeId": "emp-3",
+      "clientId": "cli-2",
+      "clientName": "Paola González",
+      "clientPhone": "+54 15 943-9561",
+      "serviceId": "srv-5",
+      "employeeId": "emp-2",
       "dayOffset": -1,
-      "hour": 11,
+      "hour": 14,
       "status": "cancelled",
-      "notes": "sponte sit sulum"
+      "precioCobrado": 18000,
+      "notes": "ara suadeo voluptas demergo ocer"
     },
     {
       "id": "apt-seed-02",
-      "clientName": "Paola Ríos",
-      "clientPhone": "+54 22 850-3824",
-      "serviceId": "srv-1",
-      "employeeId": "emp-1",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-2",
+      "employeeId": "emp-2",
       "dayOffset": -2,
-      "hour": 10,
-      "status": "completed"
+      "hour": 11,
+      "status": "completed",
+      "precioCobrado": 35000
     },
     {
       "id": "apt-seed-03",
-      "clientName": "Camila Fernández",
-      "clientPhone": "+54 15 961-4709",
-      "serviceId": "srv-5",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
+      "serviceId": "srv-6",
       "employeeId": "emp-3",
       "dayOffset": -3,
-      "hour": 10,
-      "status": "completed"
+      "hour": 15,
+      "status": "completed",
+      "precioCobrado": 6500
     },
     {
       "id": "apt-seed-04",
-      "clientName": "Julieta Herrera",
-      "clientPhone": "+54 23 282-2646",
-      "serviceId": "srv-6",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-3",
       "employeeId": "emp-1",
       "dayOffset": -4,
-      "hour": 17,
+      "hour": 12,
       "status": "completed",
-      "notes": "verto ut in magni debilito adhuc"
+      "precioCobrado": 8000
     },
     {
       "id": "apt-seed-05",
-      "clientName": "Carla Gómez",
-      "clientPhone": "+54 19 638-3008",
-      "serviceId": "srv-7",
-      "employeeId": "emp-1",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
+      "serviceId": "srv-4",
+      "employeeId": "emp-3",
       "dayOffset": -5,
-      "hour": 15,
-      "status": "cancelled"
+      "hour": 12,
+      "status": "cancelled",
+      "precioCobrado": 24000,
+      "notes": "cupressus curtus quod delinquo"
     },
     {
       "id": "apt-seed-06",
-      "clientName": "Florencia Ríos",
-      "clientPhone": "+54 16 293-4777",
-      "serviceId": "srv-2",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-1",
       "employeeId": "emp-3",
       "dayOffset": -6,
-      "hour": 11,
-      "status": "completed"
+      "hour": 13,
+      "status": "completed",
+      "precioCobrado": 9000,
+      "notes": "aperte solitudo deorsum abscido varietas"
     },
     {
       "id": "apt-seed-07",
-      "clientName": "Camila Gómez",
-      "clientPhone": "+54 24 189-4379",
-      "serviceId": "srv-2",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-5",
       "employeeId": "emp-1",
       "dayOffset": -7,
-      "hour": 14,
-      "status": "completed"
+      "hour": 9,
+      "status": "completed",
+      "precioCobrado": 18000,
+      "notes": "possimus arbor vergo varietas caste benigne"
     },
     {
       "id": "apt-seed-08",
-      "clientName": "Daniela Vidal",
-      "clientPhone": "+54 17 357-5769",
-      "serviceId": "srv-4",
-      "employeeId": "emp-2",
+      "clientId": "cli-10",
+      "clientName": "Paola Ríos",
+      "clientPhone": "+54 21 492-1377",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
       "dayOffset": -8,
-      "hour": 15,
+      "hour": 10,
       "status": "completed",
-      "notes": "angelus trucido demoror"
+      "precioCobrado": 8000,
+      "notes": "deficio vis attollo tero"
     },
     {
       "id": "apt-seed-09",
-      "clientName": "Julieta Gómez",
-      "clientPhone": "+54 13 687-5361",
-      "serviceId": "srv-1",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-5",
       "employeeId": "emp-3",
       "dayOffset": -9,
-      "hour": 9,
-      "status": "cancelled"
+      "hour": 16,
+      "status": "cancelled",
+      "precioCobrado": 18000
     },
     {
       "id": "apt-seed-10",
+      "clientId": "cli-5",
       "clientName": "Julieta González",
-      "clientPhone": "+54 11 990-6536",
-      "serviceId": "srv-2",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-5",
       "employeeId": "emp-3",
       "dayOffset": -10,
-      "hour": 17,
+      "hour": 9,
       "status": "completed",
-      "notes": "voveo creber alter"
+      "precioCobrado": 18000,
+      "notes": "carmen termes voluptatum pauper summopere concido"
     },
     {
       "id": "apt-seed-11",
-      "clientName": "Carla Paredes",
-      "clientPhone": "+54 20 509-9595",
-      "serviceId": "srv-2",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
+      "serviceId": "srv-3",
       "employeeId": "emp-3",
       "dayOffset": 1,
-      "hour": 9,
-      "status": "pending"
+      "hour": 13,
+      "status": "pending",
+      "precioCobrado": 8000,
+      "notes": "suggero assumenda"
     },
     {
       "id": "apt-seed-12",
-      "clientName": "Luciana Sosa",
-      "clientPhone": "+54 21 545-6655",
-      "serviceId": "srv-7",
+      "clientId": "cli-2",
+      "clientName": "Paola González",
+      "clientPhone": "+54 15 943-9561",
+      "serviceId": "srv-2",
       "employeeId": "emp-1",
       "dayOffset": 2,
-      "hour": 12,
-      "status": "pending"
+      "hour": 11,
+      "status": "pending",
+      "precioCobrado": 35000,
+      "notes": "nemo utique vicissitudo ascit cena"
     },
     {
       "id": "apt-seed-13",
-      "clientName": "Ana Sosa",
-      "clientPhone": "+54 29 642-7428",
-      "serviceId": "srv-3",
-      "employeeId": "emp-3",
+      "clientId": "cli-5",
+      "clientName": "Julieta González",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-2",
+      "employeeId": "emp-2",
       "dayOffset": 3,
-      "hour": 12,
-      "status": "pending"
+      "hour": 15,
+      "status": "pending",
+      "precioCobrado": 35000,
+      "notes": "voluptatem thermae tremo"
     },
     {
       "id": "apt-seed-14",
-      "clientName": "Florencia Duarte",
-      "clientPhone": "+54 12 737-2535",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
       "serviceId": "srv-1",
       "employeeId": "emp-1",
       "dayOffset": 4,
-      "hour": 12,
+      "hour": 10,
       "status": "pending",
-      "notes": "speculum nemo utique"
+      "precioCobrado": 9000
     },
     {
       "id": "apt-seed-15",
-      "clientName": "Rocío Fernández",
-      "clientPhone": "+54 16 496-3506",
-      "serviceId": "srv-4",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-7",
       "employeeId": "emp-2",
       "dayOffset": 5,
-      "hour": 9,
+      "hour": 14,
       "status": "pending",
-      "notes": "thermae tremo adeo aestas caute amicitia"
+      "precioCobrado": 15000,
+      "notes": "adinventitias curiositas maiores vester video"
     },
     {
       "id": "apt-seed-16",
-      "clientName": "Paola Ledesma",
-      "clientPhone": "+54 29 600-6290",
-      "serviceId": "srv-2",
-      "employeeId": "emp-3",
+      "clientId": "cli-5",
+      "clientName": "Julieta González",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-7",
+      "employeeId": "emp-2",
       "dayOffset": 6,
-      "hour": 9,
+      "hour": 11,
       "status": "pending",
-      "notes": "vester video deripio venio"
+      "precioCobrado": 15000,
+      "notes": "suus doloribus thesaurus solio tubineus tremo"
     },
     {
       "id": "apt-seed-17",
-      "clientName": "Florencia Duarte",
-      "clientPhone": "+54 14 947-7580",
-      "serviceId": "srv-5",
-      "employeeId": "emp-3",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
+      "serviceId": "srv-4",
+      "employeeId": "emp-1",
       "dayOffset": 7,
-      "hour": 15,
-      "status": "pending"
+      "hour": 12,
+      "status": "pending",
+      "precioCobrado": 24000,
+      "notes": "tum thymum"
     },
     {
       "id": "apt-seed-18",
-      "clientName": "Paola Duarte",
-      "clientPhone": "+54 21 396-3775",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
       "serviceId": "srv-1",
       "employeeId": "emp-1",
       "dayOffset": 8,
-      "hour": 17,
-      "status": "pending"
+      "hour": 11,
+      "status": "pending",
+      "precioCobrado": 9000,
+      "notes": "aro clibanus antepono canonicus aetas"
     },
     {
       "id": "apt-seed-19",
-      "clientName": "Paola González",
-      "clientPhone": "+54 11 323-1812",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
       "serviceId": "srv-6",
       "employeeId": "emp-1",
       "dayOffset": 9,
-      "hour": 11,
+      "hour": 9,
       "status": "pending",
-      "notes": "aetas claro tendo"
+      "precioCobrado": 6500,
+      "notes": "solutio minus tabgo confido"
     },
     {
       "id": "apt-seed-20",
-      "clientName": "María González",
-      "clientPhone": "+54 15 626-6937",
-      "serviceId": "srv-5",
-      "employeeId": "emp-3",
+      "clientId": "cli-8",
+      "clientName": "Paola Gómez",
+      "clientPhone": "+54 14 264-7402",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
       "dayOffset": 10,
-      "hour": 12,
-      "status": "pending"
+      "hour": 9,
+      "status": "pending",
+      "precioCobrado": 8000,
+      "notes": "creber tepesco stabilis comprehendo cubo"
     },
     {
       "id": "apt-seed-21",
-      "clientName": "Julieta Duarte",
-      "clientPhone": "+54 11 504-8057",
-      "serviceId": "srv-4",
-      "employeeId": "emp-3",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-7",
+      "employeeId": "emp-2",
       "dayOffset": 11,
-      "hour": 15,
+      "hour": 10,
       "status": "pending",
-      "notes": "commodo usque nihil assumenda"
+      "precioCobrado": 15000
     },
     {
       "id": "apt-seed-22",
-      "clientName": "Rocío Vidal",
-      "clientPhone": "+54 15 617-3103",
-      "serviceId": "srv-8",
+      "clientId": "cli-10",
+      "clientName": "Paola Ríos",
+      "clientPhone": "+54 21 492-1377",
+      "serviceId": "srv-2",
       "employeeId": "emp-2",
       "dayOffset": 12,
-      "hour": 16,
+      "hour": 11,
       "status": "pending",
-      "notes": "decretum ratione statua"
+      "precioCobrado": 35000
+    }
+  ],
+  "expenses": [
+    {
+      "id": "exp-1",
+      "concept": "Esmaltes y top coat",
+      "category": "Insumos uñas",
+      "amount": 18500,
+      "dayOffset": -8
+    },
+    {
+      "id": "exp-2",
+      "concept": "Crema facial hidratante",
+      "category": "Insumos faciales",
+      "amount": 12300,
+      "dayOffset": -5
+    },
+    {
+      "id": "exp-3",
+      "concept": "Cera depilatoria",
+      "category": "Insumos depilación",
+      "amount": 7600,
+      "dayOffset": -2
+    },
+    {
+      "id": "exp-4",
+      "concept": "Limpieza del local",
+      "category": "Servicios",
+      "amount": 9000,
+      "dayOffset": -1
+    },
+    {
+      "id": "exp-5",
+      "concept": "Algodón y descartables",
+      "category": "Insumos generales",
+      "amount": 4200,
+      "dayOffset": 0
     }
   ]
 }

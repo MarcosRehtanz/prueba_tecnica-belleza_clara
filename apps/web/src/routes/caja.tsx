@@ -1,0 +1,130 @@
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createExpenseSchema, type CreateExpenseInput, type Expense } from "@belleza-clara/shared";
+import { ApiError, apiFetch } from "../api/client.js";
+import { Field, RequiredNote } from "../components/Field.js";
+import { Modal } from "../components/Modal.js";
+import { MoneyInput } from "../components/MoneyInput.js";
+import { formatMoney } from "../utils/money.js";
+import { EmptyState, ErrorState, Loading } from "../components/states.js";
+import { Icon } from "../components/Icon.js";
+import { useToast } from "../components/Toast.js";
+import { Controller } from "react-hook-form";
+import styles from "./Servicios.module.css";
+
+interface CashSummary { income: number; expenses: number; balance: number }
+
+export function CajaPage() {
+  const { notify } = useToast();
+  const [summary, setSummary] = useState<CashSummary | null>(null);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [open, setOpen] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const c = new AbortController();
+    setStatus("loading");
+    Promise.all([
+      apiFetch<CashSummary>("/api/cash/summary", { signal: c.signal }),
+      apiFetch<Expense[]>("/api/expenses", { signal: c.signal }),
+    ])
+      .then(([s, e]) => { setSummary(s); setExpenses(e); setStatus("ok"); })
+      .catch((err) => { if ((err as Error).name !== "AbortError") setStatus("error"); });
+    return () => c.abort();
+  }, [reload]);
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.header}>
+        <h1>Caja</h1>
+        <button type="button" className={styles.submit} onClick={() => setOpen(true)}><Icon name="crear" /> Registrar gasto</button>
+      </div>
+
+      {status === "loading" && <Loading message="Cargando caja…" />}
+      {status === "error" && <ErrorState message="No pudimos cargar la caja." onRetry={() => setReload((k) => k + 1)} />}
+      {status === "ok" && summary && (
+        <>
+          <section aria-label="Resumen de caja" style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+            <div><strong>Ingresos (completadas):</strong> {formatMoney(summary.income)}</div>
+            <div><strong>Gastos:</strong> {formatMoney(summary.expenses)}</div>
+            <div><strong>Balance neto:</strong> {formatMoney(summary.balance)}</div>
+          </section>
+
+          <section aria-label="Listado de gastos">
+            {expenses.length === 0 ? <EmptyState title="Todavía no hay gastos registrados." /> : (
+              <table className={styles.table}>
+                <caption className={styles.srOnly}>Gastos</caption>
+                <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col" className={styles.num}>Monto</th></tr></thead>
+                <tbody>
+                  {expenses.map((e) => (
+                    <tr key={e.id}><td>{e.date}</td><td>{e.concept}</td><td>{e.category}</td><td className={styles.num}>{formatMoney(e.amount)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </>
+      )}
+
+      {open && (
+        <ExpenseForm
+          onClose={(saved) => {
+            setOpen(false);
+            if (saved) { notify("success", "Gasto registrado."); setReload((k) => k + 1); }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ExpenseForm({ onClose }: { onClose: (saved: Expense | null) => void }) {
+  const { notify } = useToast();
+  const today = new Date().toISOString().slice(0, 10);
+  const form = useForm<CreateExpenseInput>({
+    resolver: zodResolver(createExpenseSchema),
+    defaultValues: { concept: "", category: "Insumos", amount: 0, date: today },
+  });
+
+  async function onSubmit(input: CreateExpenseInput) {
+    try {
+      const saved = await apiFetch<Expense>("/api/expenses", { method: "POST", body: input });
+      onClose(saved);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        for (const issue of error.issues) form.setError(issue.path as keyof CreateExpenseInput, { message: issue.message });
+        notify("error", error.message);
+      } else notify("error", "No se pudo guardar el gasto.");
+    }
+  }
+
+  return (
+    <Modal title="Registrar gasto" onClose={() => onClose(null)}>
+      <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <RequiredNote />
+        <Field label="Concepto" required error={form.formState.errors.concept?.message}>
+          {({ id, describedBy, invalid }) => <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("concept")} />}
+        </Field>
+        <Field label="Categoría" required error={form.formState.errors.category?.message}>
+          {({ id, describedBy, invalid }) => <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("category")} />}
+        </Field>
+        <Field label="Monto" required error={form.formState.errors.amount?.message}>
+          {({ id, describedBy, invalid }) => (
+            <Controller control={form.control} name="amount" render={({ field }) => (
+              <MoneyInput id={id} value={field.value} invalid={invalid} describedBy={describedBy} onValueChange={(v) => field.onChange(v)} />
+            )} />
+          )}
+        </Field>
+        <Field label="Fecha" required error={form.formState.errors.date?.message}>
+          {({ id, describedBy, invalid }) => <input id={id} type="date" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("date")} />}
+        </Field>
+        <div className={styles.actions}>
+          <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
+          <button type="submit" className={styles.submit}>Guardar</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

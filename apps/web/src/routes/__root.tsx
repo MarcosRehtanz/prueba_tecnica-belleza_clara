@@ -15,6 +15,8 @@ export function RootLayout() {
             <li><NavTab to="/agenda">Agenda</NavTab></li>
             <li><NavTab to="/servicios">Servicios</NavTab></li>
             <li><NavTab to="/empleadas">Empleadas</NavTab></li>
+            <li><NavTab to="/clientas">Clientas</NavTab></li>
+            <li><NavTab to="/caja">Caja</NavTab></li>
           </ul>
         </nav>
       </header>
@@ -26,7 +28,7 @@ export function RootLayout() {
 }
 
 /** Link de pestaña que marca el estado activo con aria-current [7]. */
-function NavTab({ to, children }: { to: "/agenda" | "/servicios" | "/empleadas"; children: React.ReactNode }) {
+function NavTab({ to, children }: { to: "/agenda" | "/servicios" | "/empleadas" | "/clientas" | "/caja"; children: React.ReactNode }) {
   return (
     <Link to={to} activeProps={{ "aria-current": "page", className: styles.active }}>
       {children}

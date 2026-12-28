@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Store } from "./store.js";
 import { validate } from "./middleware/validate.js";
 import type { z } from "zod";
-import type { AppointmentFilters, CreateAppointmentInput, CreateEmployeeInput, CreateServiceInput, UpdateEmployeeInput, UpdateServiceInput } from "@belleza-clara/shared";
+import type { AppointmentFilters, CreateAppointmentInput, CreateEmployeeInput, CreateExpenseInput, CreateServiceInput, UpdateEmployeeInput, UpdateServiceInput } from "@belleza-clara/shared";
 
 /** Errores de dominio → código HTTP + cuerpo estándar (el handler central responde). */
 export class HttpError extends Error {
@@ -18,6 +18,8 @@ interface CatalogSchemas {
   updateService: Schema;
   createEmployee: Schema;
   updateEmployee: Schema;
+  createClient: Schema;
+  createExpense: Schema;
 }
 
 export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
@@ -26,10 +28,12 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
   // Servicios
   router.get("/services", (_req, res) => res.json(store.listServices()));
   router.post("/services", validate(schemas.createService), (req, res) => {
-    res.status(201).json(store.addService(req.body as CreateServiceInput));
+    const b = req.body as CreateServiceInput;
+    res.status(201).json(store.addService({ ...b, active: b.active ?? true }));
   });
   router.put("/services/:id", validate(schemas.updateService), (req, res) => {
-    const updated = store.updateService(String(req.params.id), req.body as UpdateServiceInput);
+    const b = req.body as UpdateServiceInput;
+    const updated = store.updateService(String(req.params.id), { ...b, active: b.active ?? true });
     if (!updated) throw new HttpError(404, "El servicio no existe.");
     res.json(updated);
   });
@@ -37,12 +41,54 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
   // Empleadas
   router.get("/employees", (_req, res) => res.json(store.listEmployees()));
   router.post("/employees", validate(schemas.createEmployee), (req, res) => {
-    res.status(201).json(store.addEmployee(req.body as CreateEmployeeInput));
+    const b = req.body as CreateEmployeeInput;
+    res.status(201).json(store.addEmployee({ name: b.name, specialty: b.specialty, active: b.active ?? true }));
   });
   router.put("/employees/:id", validate(schemas.updateEmployee), (req, res) => {
-    const updated = store.updateEmployee(String(req.params.id), req.body as UpdateEmployeeInput);
+    const b = req.body as UpdateEmployeeInput;
+    const updated = store.updateEmployee(String(req.params.id), { name: b.name, specialty: b.specialty, active: b.active ?? true });
     if (!updated) throw new HttpError(404, "La empleada no existe.");
     res.json(updated);
+  });
+
+  // Clientas (alimentadas por citas; también listables/editables)
+  router.get("/clients", (_req, res) => {
+    const appointments = store.listAppointments();
+    const items = store.listClients().map((c) => {
+      const mine = appointments.filter((a) => a.clientId === c.id);
+      const completed = mine.filter((a) => a.status === "completed");
+      const last = [...mine].sort((a, b) => b.dateTime.localeCompare(a.dateTime))[0];
+      return {
+        ...c,
+        appointmentsCount: mine.length,
+        lastVisit: last?.dateTime,
+        totalCompleted: completed.reduce((acc, a) => acc + a.precioCobrado, 0),
+      };
+    });
+    res.json(items);
+  });
+
+  // Gastos / insumos
+  router.get("/expenses", (_req, res) => {
+    const items = [...store.listExpenses()].sort((a, b) => b.date.localeCompare(a.date));
+    res.json(items);
+  });
+  router.post("/expenses", validate(schemas.createExpense), (req, res) => {
+    res.status(201).json(store.addExpense(req.body as CreateExpenseInput));
+  });
+
+  // Resumen de caja (ingresos completadas - gastos). Filtro opcional por fecha exacta.
+  router.get("/cash/summary", (req, res) => {
+    const fecha = typeof req.query.fecha === "string" ? req.query.fecha : undefined;
+    let appts = store.listAppointments().filter((a) => a.status === "completed");
+    let expenses = store.listExpenses();
+    if (fecha) {
+      appts = appts.filter((a) => a.dateTime.startsWith(fecha));
+      expenses = expenses.filter((e) => e.date === fecha);
+    }
+    const income = appts.reduce((acc, a) => acc + a.precioCobrado, 0);
+    const expenseTotal = expenses.reduce((acc, e) => acc + e.amount, 0);
+    res.json({ income, expenses: expenseTotal, balance: income - expenseTotal });
   });
 
   return router;
@@ -58,15 +104,20 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
   const router = Router();
 
   router.get("/appointments", validate(schemas.filters, "query"), (req, res) => {
-    const { q, status, employeeId, category, page, limit } = req.query as unknown as AppointmentFilters;
+    const { q, status, estado, employeeId, category, categoria, fecha, page, limit } = req.query as unknown as AppointmentFilters;
+    const statusFilter = status ?? estado;
+    const categoryFilter = category ?? categoria;
 
     let items = store.listAppointments();
-    if (q) items = items.filter((a) => a.clientName.toLowerCase().includes(q.toLowerCase()));
-    if (status) items = items.filter((a) => a.status === status);
+    if (q) {
+      const needle = q.toLowerCase();
+      items = items.filter((a) => a.clientName.toLowerCase().includes(needle) || a.clientPhone.toLowerCase().includes(needle));
+    }
+    if (statusFilter) items = items.filter((a) => a.status === statusFilter);
     if (employeeId) items = items.filter((a) => a.employeeId === employeeId);
-    // La categoría vive en el servicio de la cita: se filtra cruzando serviceId.
-    if (category) {
-      const idsOfCategory = new Set(store.listServices().filter((s) => s.category === category).map((s) => s.id));
+    if (fecha) items = items.filter((a) => a.dateTime.startsWith(fecha));
+    if (categoryFilter) {
+      const idsOfCategory = new Set(store.listServices().filter((s) => s.category === categoryFilter).map((s) => s.id));
       items = items.filter((a) => idsOfCategory.has(a.serviceId));
     }
 
@@ -76,7 +127,7 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     // summary sobre el conjunto FILTRADO (no sobre todas las citas).
     const completed = items.filter((a) => a.status === "completed");
     const summary = {
-      completedRevenue: completed.reduce((acc, a) => acc + a.priceSnapshot, 0),
+      completedRevenue: completed.reduce((acc, a) => acc + a.precioCobrado, 0),
       countByStatus: {
         pending: items.filter((a) => a.status === "pending").length,
         completed: completed.length,
@@ -95,9 +146,24 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     const input = req.body as CreateAppointmentInput;
     const service = store.getService(input.serviceId);
     if (!service) throw new HttpError(422, "El servicio seleccionado no existe.", [{ path: "serviceId", message: "El servicio seleccionado no existe." }]);
+    if (!service.active) throw new HttpError(422, "El servicio seleccionado no está activo.", [{ path: "serviceId", message: "El servicio seleccionado no está activo." }]);
     const employee = store.getEmployee(input.employeeId);
     if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
-    const created = store.addAppointment({ ...input, priceSnapshot: service.price });
+    if (!employee.active) throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
+
+    // Clienta a demanda: crea o actualiza por teléfono.
+    const client = store.upsertClient({ name: input.clientName, phone: input.clientPhone });
+    const precioCobrado = input.precioCobrado ?? service.price;
+    const created = store.addAppointment({
+      clientId: client.id,
+      clientName: input.clientName,
+      clientPhone: input.clientPhone,
+      serviceId: input.serviceId,
+      employeeId: input.employeeId,
+      dateTime: input.dateTime,
+      precioCobrado,
+      notes: input.notes,
+    });
     res.status(201).json(created);
   });
 

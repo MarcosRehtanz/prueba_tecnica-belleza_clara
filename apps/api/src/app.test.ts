@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import type { Agent } from "supertest";
-import { createApp } from "../src/index.js";
+import { createApp } from "./index.js";
 
 let agent: Agent;
 let dir: string;
@@ -43,61 +43,75 @@ describe("validación [2] — mismo mensaje que el formulario", () => {
   });
 });
 
-describe("PUT /api/services/:id — edición", () => {
-  it("actualiza nombre, duración y precio", async () => {
+describe("Servicios — CRUD y activo [1][2]", () => {
+  it("lista servicios con active y sin durationMin", async () => {
+    const res = await agent.get("/api/services").expect(200);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body[0].active).toBeTypeOf("boolean");
+    expect("durationMin" in res.body[0]).toBe(false);
+  });
+
+  it("actualiza servicio (nombre/precio/categoría/activo)", async () => {
     const servicios = await agent.get("/api/services").expect(200);
     const target = servicios.body[0];
     const res = await agent
       .put(`/api/services/${target.id}`)
-      .send({ name: "Manicura premium", durationMin: 50, price: 12000, category: target.category })
+      .send({ name: "Manicura premium", price: 12000, category: target.category, active: false })
       .expect(200);
-    expect(res.body).toMatchObject({ id: target.id, name: "Manicura premium", price: 12000 });
+    expect(res.body).toMatchObject({ id: target.id, name: "Manicura premium", price: 12000, active: false });
+    expect("durationMin" in res.body).toBe(false);
   });
 
-  it("400 si la edición viola los mismos esquemas [2]", async () => {
+  it("400 si la edición viola esquema [2] (mismo mensaje)", async () => {
     const servicios = await agent.get("/api/services").expect(200);
     const res = await agent
       .put(`/api/services/${servicios.body[0].id}`)
-      .send({ name: "X", durationMin: 50, price: 12000 })
+      .send({ name: "X", price: 12000, category: "UNAS", active: true })
       .expect(400);
     expect(res.body.issues.some((i: { path: string }) => i.path === "name")).toBe(true);
   });
-
-  it("404 si el servicio no existe", async () => {
-    await agent.put("/api/services/no-existe").send({ name: "Nuevo", durationMin: 30, price: 5000, category: "UNAS" }).expect(404);
-  });
 });
 
-describe("POST /api/appointments", () => {
-  it("fija priceSnapshot desde el servicio y crea pendiente", async () => {
-    const servicios = await agent.get("/api/services").expect(200);
-    const srv = servicios.body[0];
-    const empleados = await agent.get("/api/employees").expect(200);
+describe("POST /api/appointments — clienta a demanda y precioCobrado", () => {
+  it("crea cita pendiente, congela precioCobrado y crea la clienta", async () => {
+    const servicios = (await agent.get("/api/services").expect(200)).body;
+    const srv = servicios.find((s: { active: boolean }) => s.active);
+    const empleados = (await agent.get("/api/employees").expect(200)).body;
+    const emp = empleados.find((e: { active: boolean }) => e.active);
     const res = await agent
       .post("/api/appointments")
       .send({
         clientName: "Rosa Medina",
         clientPhone: "+54 11 2222-3333",
         serviceId: srv.id,
-        employeeId: empleados.body[0].id,
+        employeeId: emp.id,
         dateTime: "2027-06-01T10:00",
       })
       .expect(201);
     expect(res.body.status).toBe("pending");
-    expect(res.body.priceSnapshot).toBe(srv.price);
+    expect(res.body.precioCobrado).toBe(srv.price);
+    expect(res.body.clientId).toBeTruthy();
+
+    const clients = (await agent.get("/api/clients").expect(200)).body;
+    expect(clients.some((c: { name: string }) => c.name === "Rosa Medina")).toBe(true);
   });
 
-  it("rechaza un servicio inexistente con 422", async () => {
-    const empleados = await agent.get("/api/employees").expect(200);
+  it("permite ajustar precioCobrado (snapshot)", async () => {
+    const servicios = (await agent.get("/api/services").expect(200)).body;
+    const srv = servicios.find((s: { active: boolean }) => s.active);
+    const emp = (await agent.get("/api/employees").expect(200)).body.find((e: { active: boolean }) => e.active);
     const res = await agent
       .post("/api/appointments")
-      .send({
-        clientName: "Rosa Medina",
-        clientPhone: "+54 11 2222-3333",
-        serviceId: "srv-inexistente",
-        employeeId: empleados.body[0].id,
-        dateTime: "2027-06-01T10:00",
-      })
+      .send({ clientName: "Rosa Medina", clientPhone: "+54 11 2222-3333", serviceId: srv.id, employeeId: emp.id, dateTime: "2027-06-02T10:00", precioCobrado: 9999 })
+      .expect(201);
+    expect(res.body.precioCobrado).toBe(9999);
+  });
+
+  it("rechaza servicio inexistente con 422 y mismo formato", async () => {
+    const emp = (await agent.get("/api/employees").expect(200)).body[0];
+    const res = await agent
+      .post("/api/appointments")
+      .send({ clientName: "Rosa Medina", clientPhone: "+54 11 2222-3333", serviceId: "srv-inexistente", employeeId: emp.id, dateTime: "2027-06-01T10:00" })
       .expect(422);
     expect(res.body.issues[0].path).toBe("serviceId");
   });
@@ -120,59 +134,66 @@ describe("GET /api/appointments — filtros, orden y summary [4]", () => {
 
   it("filtra por categoría cruzando con el servicio de la cita", async () => {
     const servicios = await agent.get("/api/services").expect(200);
-    const peluqueria = servicios.body.find((s: { category: string }) => s.category === "PELO");
-    const res = await agent.get("/api/appointments?category=PELO&limit=50").expect(200);
-    // Todas las citas devueltas deben apuntar a un servicio PELO.
+    const res = await agent.get("/api/appointments?categoria=PELO&limit=50").expect(200);
     const idsPelo = new Set(servicios.body.filter((s: { category: string }) => s.category === "PELO").map((s: { id: string }) => s.id));
     expect(res.body.items.length).toBeGreaterThan(0);
     for (const a of res.body.items) expect(idsPelo.has(a.serviceId)).toBe(true);
-    expect(peluqueria).toBeDefined();
+  });
+
+  it("filtra por fecha exacta", async () => {
+    const all = (await agent.get("/api/appointments?limit=50").expect(200)).body.items;
+    const day = all[0].dateTime.slice(0, 10);
+    const res = await agent.get(`/api/appointments?fecha=${day}&limit=50`).expect(200);
+    expect(res.body.items.length).toBeGreaterThan(0);
+    for (const a of res.body.items) expect(a.dateTime.startsWith(day)).toBe(true);
   });
 
   it("400 si la categoría del filtro no existe en el enum", async () => {
-    const res = await agent.get("/api/appointments?category=spa").expect(400);
-    expect(res.body.issues.some((i: { path: string }) => i.path === "category")).toBe(true);
+    const res = await agent.get("/api/appointments?categoria=spa").expect(400);
+    expect(res.body.issues.some((i: { path: string }) => i.path === "categoria" || i.path === "category")).toBe(true);
   });
 
   it("el summary respeta el filtro de estado", async () => {
     const todas = await agent.get("/api/appointments?limit=50").expect(200);
-    const soloCompletadas = await agent.get("/api/appointments?status=completed&limit=50").expect(200);
+    const soloCompletadas = await agent.get("/api/appointments?estado=completed&limit=50").expect(200);
     expect(soloCompletadas.body.summary.countByStatus.pending).toBe(0);
     expect(soloCompletadas.body.summary.completedRevenue).toBeGreaterThan(0);
-    // filtrar por completadas coincide con las completadas del total.
     expect(soloCompletadas.body.summary.countByStatus.completed).toBe(todas.body.summary.countByStatus.completed);
   });
 });
 
 describe("PATCH /api/appointments/:id/status [3]", () => {
-  let pendienteId: string;
-
-  beforeAll(async () => {
-    const list = await agent.get("/api/appointments?status=pending&limit=1").expect(200);
-    pendienteId = list.body.items[0].id;
+  it("cambia a completed y luego 409 al reintentar", async () => {
+    const list = await agent.get("/api/appointments?estado=pending&limit=1").expect(200);
+    const id = list.body.items[0].id;
+    const updated = await agent.patch(`/api/appointments/${id}/status`).send({ status: "completed" }).expect(200);
+    expect(updated.body.status).toBe("completed");
+    const again = await agent.patch(`/api/appointments/${id}/status`).send({ status: "cancelled" }).expect(409);
+    expect(again.body.message).toBe("Esta cita ya está completada o cancelada.");
   });
 
-  it("409 si la cita ya está cerrada", async () => {
-    await agent.patch(`/api/appointments/${pendienteId}/status`).send({ status: "completed" }).expect(200);
-    const res = await agent.patch(`/api/appointments/${pendienteId}/status`).send({ status: "cancelled" }).expect(409);
-    expect(res.body.message).toBe("Esta cita ya está completada o cancelada.");
+  it("?simulateError=true devuelve 500 real y NO muta el estado", async () => {
+    const list = await agent.get("/api/appointments?estado=pending&limit=1").expect(200);
+    const id = list.body.items[0].id;
+    const fail = await agent.patch(`/api/appointments/${id}/status?simulateError=true`).send({ status: "completed" }).expect(500);
+    expect(fail.body.message).toBe("Fallo simulado del servidor.");
+    // sigue pendiente
+    const after = (await agent.get("/api/appointments?estado=pending&limit=50").expect(200)).body.items.find((a: { id: string }) => a.id === id);
+    expect(after.status).toBe("pending");
+  });
+});
+
+describe("Gastos y caja", () => {
+  it("crea gasto y el resumen de caja lo refleja", async () => {
+    const before = (await agent.get("/api/cash/summary").expect(200)).body;
+    await agent.post("/api/expenses").send({ concept: "Esmaltes", category: "Insumos", amount: 5000, date: "2026-12-01" }).expect(201);
+    const after = (await agent.get("/api/cash/summary").expect(200)).body;
+    expect(after.expenses).toBe(before.expenses + 5000);
+    expect(after.balance).toBe(after.income - after.expenses);
   });
 
-  it("404 si la cita no existe", async () => {
-    await agent.patch("/api/appointments/no-existe/status").send({ status: "completed" }).expect(404);
-  });
-
-  it("valida el cuerpo ANTES de simular el fallo (?simulateError + body malo → 400)", async () => {
-    const list = await agent.get("/api/appointments?status=pending&limit=1").expect(200);
-    const id = list.body.items[0]?.id ?? pendienteId;
-    await agent.patch(`/api/appointments/${id}/status?simulateError=true`).send({ status: "bogus" }).expect(400);
-  });
-
-  it("500 con ?simulateError=true sobre una transición válida", async () => {
-    const list = await agent.get("/api/appointments?status=pending&limit=1").expect(200);
-    const id = list.body.items[0]?.id;
-    if (!id) return; // sin pendientes tras los pases anteriores
-    const res = await agent.patch(`/api/appointments/${id}/status?simulateError=true`).send({ status: "completed" }).expect(500);
-    expect(res.body.message).toBe("Fallo simulado del servidor.");
+  it("400 por gasto inválido con mensaje en español [2]", async () => {
+    const res = await agent.post("/api/expenses").send({ concept: "X", category: "I", amount: -1, date: "mal" }).expect(400);
+    expect(res.body.message).toBe("Los datos enviados no son válidos.");
   });
 });

@@ -21,7 +21,6 @@ export function EmpleadasPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Empleadas</h1>
-        {/* Regla 2: alta vía botón que habilita el formulario en modal. */}
         <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>
           <Icon name="crear" /> Nueva empleada
         </button>
@@ -35,13 +34,14 @@ export function EmpleadasPage() {
           <table className={styles.table}>
             <caption className={styles.srOnly}>Empleadas del estudio</caption>
             <thead>
-              <tr><th scope="col">Nombre</th><th scope="col">Especialidad</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
+              <tr><th scope="col">Nombre</th><th scope="col">Especialidad</th><th scope="col">Estado</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
             </thead>
             <tbody>
               {items.map((e) => (
                 <tr key={e.id}>
                   <td>{e.name}</td>
-                  <td>{e.specialty}</td>
+                  <td>{e.specialty ?? "—"}</td>
+                  <td>{e.active ? "Activa" : "Inactiva"}</td>
                   <td>
                     <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", employee: e })}>
                       Editar
@@ -67,12 +67,11 @@ export function EmpleadasPage() {
   );
 }
 
-/** Formulario en modal (regla 3): confirmar antes de escribir. */
 function EmployeeForm({ initial, onClose }: { initial?: Employee; onClose: (saved: Employee | null) => void }) {
   const { notify } = useToast();
   const form = useForm<CreateEmployeeInput>({
     resolver: zodResolver(createEmployeeSchema),
-    defaultValues: initial ? { name: initial.name, specialty: initial.specialty } : { name: "", specialty: "" },
+    defaultValues: initial ? { name: initial.name, specialty: initial.specialty ?? "", active: initial.active } : { name: "", specialty: "", active: true },
   });
 
   async function onSubmit(input: CreateEmployeeInput) {
@@ -101,11 +100,14 @@ function EmployeeForm({ initial, onClose }: { initial?: Employee; onClose: (save
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />
           )}
         </Field>
-        <Field label="Especialidad" required error={form.formState.errors.specialty?.message}>
+        <Field label="Especialidad (opcional)" error={form.formState.errors.specialty?.message}>
           {({ id, describedBy, invalid }) => (
             <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("specialty")} />
           )}
         </Field>
+        <label className={styles.checkRow}>
+          <input type="checkbox" {...form.register("active")} /> Empleada activa
+        </label>
         <div className={styles.actions}>
           <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
           <button type="submit" className={styles.submit}>{initial ? "Guardar cambios" : "Agregar"}</button>
