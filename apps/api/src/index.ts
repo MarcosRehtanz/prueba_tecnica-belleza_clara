@@ -10,6 +10,7 @@ import {
   createServiceSchema,
   updateClientSchema,
   updateEmployeeSchema,
+  updateExpenseSchema,
   updateServiceSchema,
   updateStatusSchema,
 } from "@belleza-clara/shared";
@@ -37,6 +38,7 @@ export function createApp(opts?: { dbPath?: string; seedPath?: string }) {
     createClient: createClientSchema,
     updateClient: updateClientSchema,
     createExpense: createExpenseSchema,
+    updateExpense: updateExpenseSchema,
   }));
   app.use("/api", appointmentsRouter(store, { filters: appointmentFiltersSchema, create: createAppointmentSchema, updateStatus: updateStatusSchema }));
 

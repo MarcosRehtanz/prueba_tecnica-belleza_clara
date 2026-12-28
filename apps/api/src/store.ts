@@ -35,7 +35,9 @@ export interface Store {
   updateClient(id: string, input: Omit<Client, "id">): Client | undefined;
   upsertClient(input: Omit<Client, "id">): Client;
   listExpenses(): Expense[];
+  getExpense(id: string): Expense | undefined;
   addExpense(input: Omit<Expense, "id">): Expense;
+  updateExpense(id: string, input: Omit<Expense, "id">): Expense | undefined;
   listAppointments(): Appointment[];
   getAppointment(id: string): Appointment | undefined;
   addAppointment(input: Omit<Appointment, "id" | "status">): Appointment;
@@ -99,7 +101,7 @@ export class JsonStore implements Store {
     this.services = seed.services.map((s) => ({ ...s }));
     this.employees = seed.employees.map((e) => ({ id: e.id, name: e.name, specialty: e.specialty, active: e.active }));
     this.clients = seed.clients.map((c) => ({ ...c }));
-    this.expenses = seed.expenses.map((e) => ({ id: e.id, concept: e.concept, category: e.category, amount: e.amount, date: expandDate(now, e.dayOffset) }));
+    this.expenses = seed.expenses.map((e) => ({ id: e.id, concept: e.concept, category: e.category, amount: e.amount, date: expandDate(now, e.dayOffset), active: true }));
     this.appointments = seed.appointments.map((a) => {
       const dateTime = expandDateTime(now, a.dayOffset, a.hour);
       if (!DATETIME_PATTERN.test(dateTime)) throw new Error(`dateTime generado inválido: ${dateTime}`);
@@ -200,11 +202,20 @@ export class JsonStore implements Store {
   }
 
   listExpenses(): Expense[] { return [...this.expenses]; }
+  getExpense(id: string): Expense | undefined { return this.expenses.find((e) => e.id === id); }
   addExpense(input: Omit<Expense, "id">): Expense {
-    const expense: Expense = { id: `exp-${randomUUID().slice(0, 8)}`, ...input };
+    const expense: Expense = { id: `exp-${randomUUID().slice(0, 8)}`, ...input, active: input.active ?? true };
     this.expenses.push(expense);
     this.persist();
     return expense;
+  }
+  updateExpense(id: string, input: Omit<Expense, "id">): Expense | undefined {
+    const index = this.expenses.findIndex((e) => e.id === id);
+    if (index === -1) return undefined;
+    const updated: Expense = { id, ...input };
+    this.expenses[index] = updated;
+    this.persist();
+    return updated;
   }
 
   listAppointments(): Appointment[] { return [...this.appointments]; }

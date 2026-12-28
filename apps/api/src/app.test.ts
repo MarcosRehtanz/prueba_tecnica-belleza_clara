@@ -290,6 +290,23 @@ describe("Gastos y caja", () => {
     expect(empty.body).toEqual({ income: 0, expenses: 0, balance: 0 });
   });
 
+  it("edita un gasto y la caja refleja el cambio", async () => {
+    const created = (await agent.post("/api/expenses").send({ concept: "Descartables", category: "Insumos", amount: 2000, date: "2026-12-02" }).expect(201)).body;
+    await agent.put(`/api/expenses/${created.id}`).send({ concept: "Descartables", category: "Insumos", amount: 3500, date: "2026-12-02" }).expect(200);
+    const res = await agent.get("/api/cash/summary?fecha=2026-12-02").expect(200);
+    expect(res.body.expenses).toBe(3500);
+  });
+
+  it("DELETE es lógico: el gasto deja de contar pero sigue listado inactivo", async () => {
+    const created = (await agent.post("/api/expenses").send({ concept: "Cera", category: "Insumos", amount: 1500, date: "2026-12-03" }).expect(201)).body;
+    await agent.delete(`/api/expenses/${created.id}`).expect(200);
+    const list = (await agent.get("/api/expenses").expect(200)).body;
+    const gone = list.find((x: { id: string }) => x.id === created.id);
+    expect(gone.active).toBe(false);
+    const caja = await agent.get("/api/cash/summary?fecha=2026-12-03").expect(200);
+    expect(caja.body.expenses).toBe(0); // no cuenta
+  });
+
   it("resumen de caja filtra por período desde/hasta", async () => {
     const res = await agent.get("/api/cash/summary?desde=2026-12-01&hasta=2026-12-01").expect(200);
     expect(res.body.expenses).toBeGreaterThanOrEqual(5000);

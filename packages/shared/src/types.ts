@@ -20,6 +20,7 @@ import {
   serviceSchema,
   updateClientSchema,
   updateEmployeeSchema,
+  updateExpenseSchema,
   updateServiceSchema,
   updateStatusSchema,
 } from "./schemas.js";
@@ -39,6 +40,7 @@ export type UpdateClientInput = z.input<typeof updateClientSchema>;
 
 export type Expense = z.infer<typeof expenseSchema>;
 export type CreateExpenseInput = z.input<typeof createExpenseSchema>;
+export type UpdateExpenseInput = z.input<typeof updateExpenseSchema>;
 
 export type Appointment = z.infer<typeof appointmentSchema>;
 /** Fila de la lista de agenda con nombres de servicio/empleada anotados por la API. */

@@ -330,7 +330,7 @@ export function AgendaPage() {
       {data && (
         <section className={styles.summary} aria-label="Resumen de caja">
           <div className={styles.summaryCard}>
-            <span className={styles.summaryLabel}>Ingresos (completadas)</span>
+            <span className={styles.summaryLabel}>Ingresos (completadas por fecha de cita)</span>
             <strong>{formatMoney(data.summary.completedRevenue)}</strong>
           </div>
           {APPOINTMENT_STATUSES.map((st) => (

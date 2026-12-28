@@ -14,6 +14,8 @@ import { Controller } from "react-hook-form";
 import styles from "./Servicios.module.css";
 
 interface CashSummary { income: number; expenses: number; balance: number }
+type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; expense: Expense };
+type Deleting = Expense | null;
 
 const PAGE_SIZE = 8;
 
@@ -22,7 +24,8 @@ export function CajaPage() {
   const [summary, setSummary] = useState<CashSummary | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
-  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Deleting>(null);
+  const [editing, setEditing] = useState<Editing>({ mode: "closed" });
   const [reload, setReload] = useState(0);
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
@@ -45,7 +48,7 @@ export function CajaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Caja</h1>
-        <button type="button" className={styles.submit} onClick={() => setOpen(true)}><Icon name="crear" /> Registrar gasto</button>
+        <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}><Icon name="crear" /> Registrar gasto</button>
       </div>
 
       {status === "loading" && <Skeleton rows={4} />}
@@ -53,23 +56,36 @@ export function CajaPage() {
       {status === "ok" && summary && (
         <>
           <section aria-label="Resumen de caja" style={{ display: "flex", gap: 16, marginBottom: 8, flexWrap: "wrap", flexShrink: 0 }}>
-            <div><strong>Ingresos (completadas):</strong> {formatMoney(summary.income)}</div>
+            <div><strong>Ingresos (completadas, por fecha de cita):</strong> {formatMoney(summary.income)}</div>
             <div><strong>Gastos:</strong> {formatMoney(summary.expenses)}</div>
             <div><strong>Balance neto:</strong> {formatMoney(summary.balance)}</div>
           </section>
 
           <section className={styles.tableSection} aria-label="Listado de gastos">
             {expenses.length === 0 ? <EmptyState title="Todavía no hay gastos registrados.">
-                  <button type="button" className={styles.submit} onClick={() => setOpen(true)}>Registrar el primer gasto</button>
+                  <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>Registrar el primer gasto</button>
                 </EmptyState> : (
               <>
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <caption className={styles.srOnly}>Gastos</caption>
-                    <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col" className={styles.num}>Monto</th></tr></thead>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col" className={styles.num}>Monto</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr></thead>
                     <tbody>
                       {pageItems.map((e) => (
-                        <tr key={e.id}><td>{e.date}</td><td>{e.concept}</td><td>{e.category}</td><td className={styles.num}>{formatMoney(e.amount)}</td></tr>
+                        <tr key={e.id} style={e.active === false ? { opacity: 0.45 } : undefined}>
+                          <td>{e.date}</td>
+                          <td>{e.concept}{e.active === false ? " · eliminado" : ""}</td>
+                          <td>{e.category}</td>
+                          <td className={styles.num}>{formatMoney(e.amount)}</td>
+                          <td>
+                            {e.active !== false && (
+                              <div className={styles.rowActions ?? ""} style={{ display: "flex", gap: 8 }}>
+                                <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", expense: e })}>Editar</button>
+                                <button type="button" className={styles.edit} onClick={() => setDeleting(e)}>Eliminar</button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
                       ))}
                     </tbody>
                   </table>
@@ -85,29 +101,60 @@ export function CajaPage() {
         </>
       )}
 
-      {open && (
+      {editing.mode !== "closed" && (
         <ExpenseForm
+          initial={editing.mode === "edit" ? editing.expense : undefined}
           onClose={(saved) => {
-            setOpen(false);
-            if (saved) { notify("success", "Gasto registrado."); setReload((k) => k + 1); }
+            setEditing({ mode: "closed" });
+            if (saved) { notify("success", editing.mode === "edit" ? "Gasto actualizado." : "Gasto registrado."); setReload((k) => k + 1); }
           }}
         />
+      )}
+
+      {/* Confirmación ANTES de escribir: baja lógica (deja de contar en caja) */}
+      {deleting && (
+        <Modal title="Eliminar gasto" onClose={() => setDeleting(null)}>
+          <p>¿Eliminar “{deleting.concept}” de {formatMoney(deleting.amount)}? Deja de contar en la caja pero queda registrado.</p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.cancelBtn} onClick={() => setDeleting(null)}>Volver</button>
+            <button
+              type="button"
+              className={styles.submit}
+              onClick={async () => {
+                try {
+                  await apiFetch(`/api/expenses/${deleting.id}`, { method: "DELETE" });
+                  notify("success", "Gasto eliminado de la caja.");
+                  setDeleting(null);
+                  setReload((k) => k + 1);
+                } catch (error) {
+                  notify("error", error instanceof ApiError ? error.message : "No se pudo eliminar el gasto.");
+                }
+              }}
+            >
+              Confirmar
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );
 }
 
-function ExpenseForm({ onClose }: { onClose: (saved: Expense | null) => void }) {
+function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: (saved: Expense | null) => void }) {
   const { notify } = useToast();
   const today = new Date().toISOString().slice(0, 10);
   const form = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
-    defaultValues: { concept: "", category: "Insumos", amount: 0, date: today },
+    defaultValues: initial
+      ? { concept: initial.concept, category: initial.category, amount: initial.amount, date: initial.date }
+      : { concept: "", category: "Insumos", amount: 0, date: today },
   });
 
   async function onSubmit(input: CreateExpenseInput) {
     try {
-      const saved = await apiFetch<Expense>("/api/expenses", { method: "POST", body: input });
+      const saved = initial
+        ? await apiFetch<Expense>(`/api/expenses/${initial.id}`, { method: "PUT", body: input })
+        : await apiFetch<Expense>("/api/expenses", { method: "POST", body: input });
       onClose(saved);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -118,7 +165,7 @@ function ExpenseForm({ onClose }: { onClose: (saved: Expense | null) => void }) 
   }
 
   return (
-    <Modal title="Registrar gasto" onClose={() => onClose(null)}>
+    <Modal title={initial ? "Editar gasto" : "Registrar gasto"} onClose={() => onClose(null)}>
       <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <RequiredNote />
         <Field label="Concepto" required error={form.formState.errors.concept?.message}>

@@ -148,9 +148,12 @@ export const expenseSchema = z.object({
     .max(60, "La categoría del gasto no puede superar los 60 caracteres"),
   amount: moneySchema,
   date: dateSchema,
+  /** Borrado lógico: un gasto inactivo queda registrado pero NO cuenta en caja. */
+  active: z.boolean({ error: "Indicá si el gasto está activo" }).default(true),
 });
 
 export const createExpenseSchema = expenseSchema.omit({ id: true });
+export const updateExpenseSchema = createExpenseSchema;
 
 // -------------------------------------------------------------------- citas
 
