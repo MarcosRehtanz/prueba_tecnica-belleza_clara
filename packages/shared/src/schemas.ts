@@ -202,15 +202,20 @@ const newAppointmentDateTimeSchema = dateTimeLocalSchema.refine(
  * La clienta se crea/actualiza a demanda por nombre+teléfono.
  * `precioCobrado` es opcional: si no viene, la API usa el precio actual del servicio.
  */
-export const createAppointmentSchema = z.object({
-  clientName: z
-    .string()
-    .min(2, "El nombre de la clienta debe tener al menos 2 caracteres")
-    .max(80, "El nombre de la clienta no puede superar los 80 caracteres"),
-  clientPhone: z
-    .string()
-    .regex(PHONE_PATTERN, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)"),
-  serviceId: z.string().min(1, "Seleccioná un servicio"),
+export const createAppointmentSchema = z
+  .object({
+    /** Clienta existente: si viene, manda sobre nombre/teléfono del formulario. */
+    clientId: z.string().min(1).optional(),
+    clientName: z
+      .string()
+      .min(2, "El nombre de la clienta debe tener al menos 2 caracteres")
+      .max(80, "El nombre de la clienta no puede superar los 80 caracteres")
+      .optional(),
+    clientPhone: z
+      .string()
+      .regex(PHONE_PATTERN, "El teléfono debe tener entre 6 y 20 caracteres (dígitos, espacios, guiones y un + inicial opcional)")
+      .optional(),
+    serviceId: z.string().min(1, "Seleccioná un servicio"),
   employeeId: z.string().min(1, "Seleccioná una empleada"),
   dateTime: newAppointmentDateTimeSchema,
   precioCobrado: z
@@ -223,7 +228,17 @@ export const createAppointmentSchema = z.object({
     .max(500, "Las notas no pueden superar los 500 caracteres")
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : undefined)),
-});
+  })
+  .superRefine((data, ctx) => {
+    if (data.clientId) return; // clienta existente: nombre/teléfono se resuelven en la API
+    if (!data.clientName || !data.clientPhone) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["clientName"],
+        message: "Elegí una clienta existente o escribí nombre y teléfono para crearla",
+      });
+    }
+  });
 
 // ------------------------------------------------- filtros y respuesta paginada
 

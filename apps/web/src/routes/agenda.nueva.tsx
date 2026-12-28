@@ -44,7 +44,11 @@ function mapIssueToFields(path: string): Array<keyof FormValues> {
   return ISSUE_FIELD_MAP[path] ?? ["clientName"];
 }
 
+interface ClientOption { id: string; name: string; phone: string }
+
 interface FormValues {
+  /** "" = clienta nueva (se elige en la UI); cualquier otro valor es un id existente. */
+  clientId: string;
   clientName: string;
   clientPhone: string;
   serviceId: string;
@@ -77,8 +81,14 @@ export function AgendaNuevaPage() {
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
   const services = useCatalog<Service>("/api/services");
   const employees = useCatalog<Employee>("/api/employees");
+  const clients = useCatalog<ClientOption>("/api/clients");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // "" = elegir existente; "__nueva__" = escribir nombre/teléfono nuevos.
+  const [clientMode, setClientMode] = useState("");
+
+  // Modo actual del bloque clienta: existente o nueva.
+  const isNewClient = clientMode === "__nueva__";
 
   // El formulario divide fecha+hora en dos controles; se compone a `dateTime`
   // y se valida contra EL MISMO schema compartido [2] (mismos mensajes que la API).
@@ -86,6 +96,7 @@ export function AgendaNuevaPage() {
     () =>
       z
         .object({
+          clientId: z.string().optional(),
           clientName: createAppointmentSchema.shape.clientName,
           clientPhone: createAppointmentSchema.shape.clientPhone,
           serviceId: createAppointmentSchema.shape.serviceId,
@@ -97,7 +108,10 @@ export function AgendaNuevaPage() {
         })
         .superRefine((values, ctx) => {
           const dateTime = `${values.fecha}T${values.hora}`;
-          const parsed = createAppointmentSchema.safeParse({ ...values, dateTime });
+          const payload = values.clientId && values.clientId !== "__nueva__"
+            ? { ...values, dateTime, clientId: values.clientId, clientName: undefined, clientPhone: undefined }
+            : { ...values, dateTime, clientId: undefined };
+          const parsed = createAppointmentSchema.safeParse(payload);
           if (!parsed.success) {
             for (const issue of parsed.error.issues) {
               if (issue.path[0] === "dateTime") {
@@ -117,7 +131,7 @@ export function AgendaNuevaPage() {
   const form = useForm<FormValues>({
     // biome-ignore lint: resolver tipado por el esquema compuesto
     resolver: zodResolver(composedSchema) as never,
-    defaultValues: { clientName: "", clientPhone: "", serviceId: "", employeeId: "", ...defaults(precarga), precioCobrado: 0, notes: "" },
+    defaultValues: { clientId: "", clientName: "", clientPhone: "", serviceId: "", employeeId: "", ...defaults(precarga), precioCobrado: 0, notes: "" },
   });
 
   // Solo activos (regla de negocio): los inactivos no se pueden elegir para citas nuevas.
@@ -158,8 +172,11 @@ export function AgendaNuevaPage() {
 
   /** Regla de interacción: submit hábil solo por botón → modal confirmar → escribe. */
   function onValid(values: FormValues) {
+    const existing = values.clientId && values.clientId !== "__nueva__" ? values.clientId : undefined;
     const input: CreateAppointmentInput = {
-      clientName: values.clientName,
+      ...(existing ? { clientId: existing } : {}),
+      clientName: values.clientName || undefined,
+      // nota: para clienta nueva van nombre+teléfono escritos por la usuaria
       clientPhone: values.clientPhone,
       serviceId: values.serviceId,
       employeeId: values.employeeId,
@@ -190,17 +207,43 @@ export function AgendaNuevaPage() {
           <RequiredNote />
           <fieldset className={styles.fieldset}>
             <legend>Clienta</legend>
-            <p className={styles.hint}>Si el teléfono no existe, se crea la clienta automáticamente.</p>
-            <Field label="Nombre" required error={form.formState.errors.clientName?.message}>
+            {/* Seleccionar una existente o escribir los datos de una nueva (alta a demanda) */}
+            <Field label="Clienta registrada" error={undefined}>
               {({ id, describedBy, invalid }) => (
-                <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("clientName")} />
+                <select
+                  id={id}
+                  aria-invalid={invalid}
+                  aria-describedby={describedBy}
+                  value={clientMode}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setClientMode(v);
+                    form.setValue("clientId", v === "__nueva__" ? "" : v);
+                  }}
+                >
+                  <option value="">Elegí una clienta…</option>
+                  {clients.items.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>
+                  ))}
+                  <option value="__nueva__">➕ Nueva clienta (se creará al guardar)</option>
+                </select>
               )}
             </Field>
-            <Field label="Teléfono" required error={form.formState.errors.clientPhone?.message}>
-              {({ id, describedBy, invalid }) => (
-                <input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder="+54 11 5555-1234" {...form.register("clientPhone")} />
-              )}
-            </Field>
+            {isNewClient && (
+              <>
+                <Field label="Nombre" required error={form.formState.errors.clientName?.message}>
+                  {({ id, describedBy, invalid }) => (
+                    <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("clientName")} />
+                  )}
+                </Field>
+                <Field label="Teléfono" required error={form.formState.errors.clientPhone?.message}>
+                  {({ id, describedBy, invalid }) => (
+                    <input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder="+54 11 5555-1234" {...form.register("clientPhone")} />
+                  )}
+                </Field>
+              </>
+            )}
+            {!isNewClient && !clientMode && <p className={styles.hint}>O seleccioná “Nueva clienta” para darla de alta en el mismo flujo.</p>}
           </fieldset>
 
           <fieldset className={styles.fieldset}>

@@ -107,6 +107,32 @@ describe("POST /api/appointments — clienta a demanda y precioCobrado", () => {
     expect(res.body.precioCobrado).toBe(9999);
   });
 
+  it("usa la clienta existente cuando llega clientId (sin crear duplicada)", async () => {
+    const clients = (await agent.get("/api/clients").expect(200)).body;
+    const existing = clients[0];
+    const srv = (await agent.get("/api/services").expect(200)).body.find((x: { active: boolean }) => x.active);
+    const emp = (await agent.get("/api/employees").expect(200)).body.find((x: { active: boolean }) => x.active);
+    const before = clients.length;
+    const res = await agent
+      .post("/api/appointments")
+      .send({ clientId: existing.id, serviceId: srv.id, employeeId: emp.id, dateTime: "2027-06-05T10:00" })
+      .expect(201);
+    expect(res.body.clientId).toBe(existing.id);
+    expect(res.body.clientName).toBe(existing.name);
+    const after = (await agent.get("/api/clients").expect(200)).body;
+    expect(after.length).toBe(before); // no se creó ninguna nueva
+  });
+
+  it("rechaza clientId inexistente con 422", async () => {
+    const srv = (await agent.get("/api/services").expect(200)).body.find((x: { active: boolean }) => x.active);
+    const emp = (await agent.get("/api/employees").expect(200)).body.find((x: { active: boolean }) => x.active);
+    const res = await agent
+      .post("/api/appointments")
+      .send({ clientId: "cli-no-existe", serviceId: srv.id, employeeId: emp.id, dateTime: "2027-06-06T10:00" })
+      .expect(422);
+    expect(res.body.issues[0].path).toBe("clientId");
+  });
+
   it("rechaza servicio inexistente con 422 y mismo formato", async () => {
     const emp = (await agent.get("/api/employees").expect(200)).body[0];
     const res = await agent

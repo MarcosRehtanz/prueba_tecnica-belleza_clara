@@ -189,13 +189,23 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
     if (!employee.active) throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
 
-    // Clienta a demanda: crea o actualiza por teléfono.
-    const client = store.upsertClient({ name: input.clientName, phone: input.clientPhone });
+    // Clienta: si eligió una existente se usa tal cual; si no, se crea/actualiza a demanda por teléfono.
+    let client;
+    if (input.clientId) {
+      const existing = store.getClient(input.clientId);
+      if (!existing) throw new HttpError(422, "La clienta seleccionada no existe.", [{ path: "clientId", message: "La clienta seleccionada no existe." }]);
+      client = existing;
+    } else {
+      if (!input.clientName || !input.clientPhone) {
+        throw new HttpError(400, "Los datos enviados no son válidos.", [{ path: "clientName", message: "Elegí una clienta existente o escribí nombre y teléfono para crearla" }]);
+      }
+      client = store.upsertClient({ name: input.clientName, phone: input.clientPhone });
+    }
     const precioCobrado = input.precioCobrado ?? service.price;
     const created = store.addAppointment({
       clientId: client.id,
-      clientName: input.clientName,
-      clientPhone: input.clientPhone,
+      clientName: client.name,
+      clientPhone: client.phone,
       serviceId: input.serviceId,
       employeeId: input.employeeId,
       dateTime: input.dateTime,

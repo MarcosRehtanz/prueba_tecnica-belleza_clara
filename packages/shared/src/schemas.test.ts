@@ -87,6 +87,18 @@ describe("createAppointmentSchema", () => {
     expect(createAppointmentSchema.safeParse({ ...citaValida, notes: undefined }).success).toBe(true);
   });
 
+  it("acepta solo clientId (clienta existente elegida del listado)", () => {
+    const { clientName: _n, clientPhone: _t, ...resto } = citaValida;
+    expect(createAppointmentSchema.safeParse({ ...resto, clientId: "cli-1" }).success).toBe(true);
+  });
+
+  it("rechaza sin clientId ni nombre/teléfono con mensaje claro", () => {
+    const { clientName: _n, clientPhone: _t, ...resto } = citaValida;
+    const r = createAppointmentSchema.safeParse(resto);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.some((i) => i.message.startsWith("Elegí una clienta existente"))).toBe(true);
+  });
+
   it("mantiene el mensaje exacto del núcleo obligatorio", () => {
     const result = createAppointmentSchema.safeParse({ ...citaValida, clientName: "M" });
     expect(result.error?.issues[0]?.message).toBe("El nombre de la clienta debe tener al menos 2 caracteres");
