@@ -274,13 +274,12 @@
 }
 
 .formScroll {
-  /* altura dura desde el viewport: garantiza barra cuando no entra nada;
-     nunca deja hueco porque .form ocupa 100% del scroller y las acciones se
-     anclan a su pie (margin-top:auto) */
-  height: calc(100dvh - 172px); /* header de la vista (~52) + paddings de main (~56) + margen */
+  /* orgánico: hereda el alto que le deja el flex de la página, sin calc().
+     Si el formulario no entra, su barra aparece pegada al borde derecho del área. */
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 4px;
   display: flex;
 }
 

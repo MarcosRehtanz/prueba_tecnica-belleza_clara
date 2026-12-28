@@ -1,12 +1,14 @@
 .app {
-  display: flex;
-  min-height: 100vh;
+  /* grilla de dos columnas anclada al viewport: cada zona gestiona su scroll */
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .sidebar {
-  width: 220px;
-  flex-shrink: 0;
   align-self: stretch;
+  min-height: 0;
   background: var(--surface);
   border-right: 1px solid var(--border);
   padding: 20px 14px;
@@ -59,11 +61,12 @@
 }
 
 .main {
-  flex: 1;
-  min-width: 0;
+  /* celda derecha: alto restante del viewport con padding mínimo; si el contenido
+     no entra, scrollea el propio main — sin alturas calculadas a mano */
   min-height: 0;
-  padding: 28px 32px;
-  overflow: auto;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
 }
