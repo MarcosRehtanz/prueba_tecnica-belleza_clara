@@ -1,6 +1,6 @@
 # Belleza Clara — Manual para la dueña del estudio
 
-Todo se maneja desde el navegador. No hace falta saber nada de computación más allá de escribir y hacer clic. Los botones tienen `*` cuando el dato es obligatorio, y **nada se guarda sin que confirmes** en la ventan "Confirmar".
+Todo se maneja desde el navegador. No hace falta saber nada de computación más allá de escribir y hacer clic. Los botones tienen `*` cuando el dato es obligatorio, y **nada se guarda sin que confirmes** en la ventana "Confirmar".
 
 Para empezar: pedile a quien te instaló el sistema que corra `pnpm dev` y abrí `http://localhost:5173`.
 
