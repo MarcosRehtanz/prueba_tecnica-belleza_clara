@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { Fragment, type JSX } from "react";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import type { AgendaView, ListedAppointment } from "@belleza-clara/shared";
 import { EmptyState, ErrorState, Skeleton } from "../states.js";
@@ -87,58 +87,50 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
       <div
         className={styles.timeGrid}
         role="grid"
-        style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(96px, 1fr))` }}
+        aria-rowcount={SLOTS.length + 1}
+        style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(96px, 1fr))`, gridTemplateRows: `46px repeat(${SLOTS.length}, ${SLOT_PX}px)` }}
       >
-        {/* columna de horas */}
-        <div className={styles.timeCol} aria-hidden="true">
-          <div className={styles.dayHead} />
-          {SLOTS.map((slot, i) => (
-            <div key={slot} className={styles.slotLabel} style={{ height: SLOT_PX }}>
-              {i % 2 === 0 ? slot : ""}
-            </div>
-          ))}
-        </div>
-        {days.map((day) => {
-          const appts = grouped.get(day) ?? [];
-          return (
-            <div key={day} className={`${day === today ? styles.isToday : ""}`}>
-              <div className={styles.dayHead}>
-                {dayName(day)} <span className={styles.dayNum}>{Number(day.slice(8, 10))}</span>
-              </div>
-              <div className={styles.dayBody} style={{ height: SLOTS.length * SLOT_PX }} role="rowgroup">
-                {SLOTS.map((slot) => (
+        <div className={styles.timeCorner} aria-hidden="true" />
+        {days.map((day) => (
+          <div key={`h-${day}`} className={`${styles.dayHead} ${day === today ? styles.isToday : ""}`} role="columnheader">
+            {dayName(day)} <span className={styles.dayNum}>{Number(day.slice(8, 10))}</span>
+          </div>
+        ))}
+        {SLOTS.map((slot, row) => (
+          <Fragment key={slot}>
+            <div className={styles.slotLabel} aria-hidden="true">{slot}</div>
+            {days.map((day) => {
+              const appts = (grouped.get(day) ?? []).filter((a) => slotFor(a.dateTime.slice(11, 16), SLOTS) === row);
+              if (appts.length === 0) {
+                return (
                   <button
-                    key={slot}
+                    key={`${day}-${slot}`}
                     type="button"
                     role="gridcell"
                     className={styles.slotCell}
-                    style={{ height: SLOT_PX }}
                     aria-label={`Crear cita el ${day} a las ${slot}`}
                     onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot } })}
                   />
-                ))}
-                {appts.map((a) => {
-                  const idx = slotFor(a.dateTime.slice(11, 16), SLOTS);
-                  // colisiones: desplaza levemente cada cita que cae en el mismo slot
-                  const sameSlot = appts.filter((x) => slotFor(x.dateTime.slice(11, 16), SLOTS) === idx);
-                  const dup = sameSlot.indexOf(a);
-                  return (
+                );
+              }
+              return (
+                <div key={`${day}-${slot}`} className={styles.dayCell} role="gridcell" aria-label={`${day} ${slot}: ${appts.length} cita${appts.length === 1 ? "" : "s"}`}>
+                  {appts.map((a) => (
                     <Link
                       key={a.id}
                       to="/agenda/cita/$id"
                       params={{ id: a.id }}
                       className={`${styles.eventBlock} ${styles[a.status] ?? ""}`}
-                      style={{ top: idx * SLOT_PX + 1, left: 4 + dup * 6, right: Math.max(4, 4 - dup * 6) }}
-                      aria-label={`Cita ${a.dateTime.slice(11, 16)}, ${a.clientName}, ${a.serviceName}`}
+                      aria-label={`Cita ${slot}, ${a.clientName}, ${a.serviceName}`}
                     >
-                      {a.dateTime.slice(11, 16)} · {a.clientName}
+                      {slot} · {a.clientName}
                     </Link>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+                  ))}
+                </div>
+              );
+            })}
+          </Fragment>
+        ))}
       </div>
       {data.items.length === 0 && <p className={styles.emptyPeriod}>No hay citas en este período.</p>}
     </section>

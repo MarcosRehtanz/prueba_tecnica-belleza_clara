@@ -77,6 +77,7 @@ prueba_tecnica-belleza_clara/
 
 | Ítem | Regla |
 |---|---|
+| Horario del calendario | Fijo 9:00–20:00 en franjas de 30 min (`daySlots()` en `apps/web/src/utils/calendar.ts`). La dueña no puede ampliar apertura/cierre todavía — decisión tomada en F4b; parametrizarlo queda registrado como pendiente (configuración del estudio) |
 | Categoría de servicio | Enum cerrado `PELO, UNAS, FACIALES, DEPILACION, MAQUILLAJE, CORPORAL` (etiquetas en español). Obligatoria al crear/editar. Filtrable en la agenda vía el servicio de cada cita |
 | Nombre de clienta | 2–80 caracteres; error: *"El nombre de la clienta debe tener al menos 2 caracteres"* |
 | Teléfono | 6–20 caracteres; solo dígitos, espacios, `+` y `-` |
