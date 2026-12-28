@@ -24,6 +24,26 @@ import styles from "./Agenda.module.css";
 
 const routeApi = getRouteApi("/agenda/nueva");
 
+/**
+ * El formulario divide `dateTime` en dos controles (`fecha`+`hora`) [F6], así que
+ * los issues de la API no siempre coinciden 1:1 con los nombres de campo de RHF.
+ * Este mapa traduce cada path posible a sus controles reales; cualquier path
+ * desconocido cae en `clientName` para que el error NUNCA quede invisible.
+ */
+const ISSUE_FIELD_MAP: Record<string, Array<keyof FormValues>> = {
+  dateTime: ["fecha", "hora"],
+  clientName: ["clientName"],
+  clientPhone: ["clientPhone"],
+  serviceId: ["serviceId"],
+  employeeId: ["employeeId"],
+  precioCobrado: ["precioCobrado"],
+  notes: ["notes"],
+};
+
+function mapIssueToFields(path: string): Array<keyof FormValues> {
+  return ISSUE_FIELD_MAP[path] ?? ["clientName"];
+}
+
 interface FormValues {
   clientName: string;
   clientPhone: string;
@@ -120,15 +140,13 @@ export function AgendaNuevaPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         for (const issue of error.issues) {
-          if (issue.path === "dateTime") {
-            // espejo del error compuesto en ambos controles
-            form.setError("fecha", { message: issue.message });
-            form.setError("hora", { message: issue.message });
-          } else {
-            form.setError(issue.path as keyof FormValues, { message: issue.message });
+          for (const field of mapIssueToFields(issue.path)) {
+            form.setError(field, { message: issue.message });
           }
         }
-        notify("error", error.message);
+        // Si algún issue no mapeó a ningún control, mostrar su mensaje en el aviso.
+        const firstMessage = error.issues[0]?.message ?? error.message;
+        notify("error", error.issues.length ? firstMessage : error.message);
       } else {
         notify("error", "No se pudo crear la cita.");
       }
