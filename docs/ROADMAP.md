@@ -108,43 +108,43 @@ dedicada** (`/agenda/cita/$id`).
 
 ---
 
-## F5 · Agenda: listado, filtros y búsqueda
+## F5 · Agenda: listado, filtros y búsqueda ✅ (implementado en `de43e06`; los employeeId del plan original se reemplazaron por categoria+fecha)
 
-- [ ] Hook `useAppointmentFilters`: `q`, `status`, `employeeId` y `page` como search params tipados de TanStack Router, validados en la ruta con `validateSearch` + `appointmentFiltersSchema`. [4]
-- [ ] Cambiar un filtro vuelve a la página 1; **Atrás** y **Adelante** restauran el estado anterior. [4]
-- [ ] Hook `useAppointments`: cancela la request anterior con `AbortController` en cada cambio y descarta el `AbortError`. [5]
-- [ ] Campo de búsqueda con espera corta (debounce) para no disparar una request por tecla.
-- [ ] Tabla de citas (clienta + teléfono secundario, servicio, empleada, fecha/hora en formato local, estado, precio) con paginación accesible.
-- [ ] Tarjetas de resumen de caja (ingresos de completadas, cantidad por estado).
+- [x] Filtros `q`, `estado`, `categoria`, `fecha` y `page` como search params tipados, validados en la ruta con `validateSearch` + schema compartido (`agendaSearchSchema`). [4]
+- [x] Cambiar un filtro resetea `page`; atrás/adelante restauran la vista exacta (test e2e). [4]
+- [x] `useAgendaQuery`: AbortController + secuencia monótona anti-respuestas-fuera-de-orden. [5]
+- [x] Búsqueda debounceada (idle/rAF) que escribe la URL recién al asentarse.
+- [x] Tabla con clienta+teléfono, servicio/empleada anotados por la API, fecha/hora local, estado, precioCobrado y paginación accesible.
+- [x] Tarjetas de resumen sobre el conjunto filtrado (se mueven con el optimista).
 - [ ] Estados: [6]
-  - [ ] carga (skeleton con `aria-busy`);
-  - [ ] error con **Reintentar**;
-  - [ ] vacío sin datos: *"Todavía no hay citas cargadas"*;
-  - [ ] vacío por filtro: *"No encontramos citas para ese filtro"* + **Limpiar filtros**.
+  - [x] carga (skeleton solo sin datos en pantalla; `aria-busy` informativ durante refetch);
+  - [x] error con **Reintentar**;
+  - [x] vacío sin datos con acción "Crear la primera cita";
+  - [x] vacío por filtro + **Limpiar filtros**;
 
-**Listo cuando:** pegar una URL con filtros en otra pestaña muestra exactamente el mismo listado.
+**Listo cuando:** pegar una URL con filtros en otra pestaña muestra exactamente el mismo listado. ✔ verificado por e2e
 
 ---
 
-## F6 · Agenda: crear cita
+## F6 · Agenda: crear cita ✅ (modal full-screen desde F4b/post-fixes; deep link /agenda/nueva conservado)
 
-- [ ] Formulario: clienta, teléfono, servicio, empleada, fecha/hora y notas. [7]
-- [ ] Validación con `zodResolver(createAppointmentSchema)`; errores por campo y foco en el primer campo inválido (`shouldFocusError`). [2] [7]
-- [ ] Errores `400` del servidor cargados en los mismos campos con `setError`. [2]
-- [ ] Precio y duración del servicio elegido visibles antes de confirmar.
-- [ ] Al guardar: aviso de éxito y la cita aparece en el listado.
+- [x] Buscador de clientas con sugerencias (existente o "+ Nueva clienta"), servicio/empleada solo activos, fecha+hora, notas. [7]
+- [x] `zodResolver` sobre el schema compuesto que delega en `createAppointmentSchema` (mismos mensajes que la API). [2] [7]
+- [x] `ISSUE_FIELD_MAP` espeja issues de la API a los controles reales (dateTime → fecha/hora). [2]
+- [x] Precio precargado del servicio, editable como snapshot `precioCobrado`; sin duración (decisión de producto).
+- [x] Toast de éxito, modal cerrado y ambas vistas (lista/calendario) refrescadas.
 
 **Listo cuando:** se puede crear una cita de punta a punta sin usar el mouse. [7]
 
 ---
 
-## F7 · Agenda: cambio de estado optimista
+## F7 · Agenda: cambio de estado optimista ✅
 
-- [ ] Acciones **Completar** y **Cancelar** como `<button>` en cada cita pendiente. [7]
-- [ ] Al hacer clic, la fila y el resumen de caja cambian al instante. [3]
-- [ ] Si el servidor falla, se restaura la cita y el resumen previos y se muestra un aviso de error claro. [3]
-- [ ] Botón deshabilitado mientras la request está en curso (evita dobles clics).
-- [ ] Interruptor **"Simular fallo de servidor"** al **pie de la pantalla Agenda** (discreto, fuera del flujo de la dueña) que agrega `?simulateError=true`. [3]
+- [x] Botones por fila pendiente y en la ficha de cita. [7]
+- [x] Click → modal confirmar → optimista simultáneo de fila + summary (lista y calendario). [3]
+- [x] Reversión total (snapshot) + toast "se revirtió", probada e2e con simulación y real. [3]
+- [~] El modal de confirmación se cierra al confirmar (no hay doble dispatch); `disabled` explícito queda menor — la API responde 409 ante re-intento.
+- [x] Toggle al pie de Agenda, persistido en localStorage, dispara `?simulateError=true` (500 real, store intacto). [3]
 
 **Listo cuando:** con el interruptor activo, completar una cita la muestra completada un instante, vuelve a pendiente y aparece el aviso.
 
@@ -185,12 +185,13 @@ dedicada** (`/agenda/cita/$id`).
 
 ---
 
-## F10 · Cierre
+## F10 · Cierre 🚧 (verificación final corrida 28/12/2026)
 
-- [ ] `pnpm lint`, `pnpm typecheck` y `pnpm test:e2e` en verde.
-- [ ] Clon limpio + `pnpm install` + `pnpm dev` funciona a la primera.
-- [ ] Sin `any`, `@ts-ignore`, `console.log` sueltos ni código muerto.
-- [ ] Historial de commits legible, un commit por cambio.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (32+30+18) y `pnpm test:e2e` (6) en verde.
+- [~] `pnpm install && pnpm dev` desde cero verificado en esta máquina (db.json borrado → seed materializado); clon fresco en otra PC queda para el evaluador.
+- [x] Sin `any`/`@ts-ignore`/`@ts-expect-error` (reglas ESLint lo garantizan); sin console.log sueltos (solo el arranque de la API).
+- [x] Historial: 27 commits descriptivos del MVP (fase + fix), sin squash.
+- [ ] Entrega final revisada por una persona (vos): README, MANUAL, capturas, USO_DE_IA.
 - [ ] Acceso al repositorio para el equipo evaluador.
 
 ---
