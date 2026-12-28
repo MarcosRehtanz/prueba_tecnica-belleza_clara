@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getRouteApi, useRouterState } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import {
   SERVICE_CATEGORY_LABELS,
   createAppointmentSchema,
@@ -50,8 +50,8 @@ function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues
 
 export function AgendaNuevaPage() {
   const navigate = routeApi.useNavigate();
-  // state.from: href de la agenda de origen (con filtros+vista) [4].
-  const historyState = useRouterState({ select: (rs) => rs.location.state });
+  // `from`: filtros de la agenda de origen viajan en el search [4].
+  const { from } = routeApi.useSearch();
   const precarga = routeApi.useSearch();
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
@@ -116,7 +116,7 @@ export function AgendaNuevaPage() {
     try {
       await apiFetch("/api/appointments", { method: "POST", body: input });
       notify("success", "Cita creada.");
-      void navigate({ to: "/agenda", search: agendaBackSearch(historyState) as never });
+      void navigate({ to: "/agenda", search: agendaBackSearch(from) as never });
     } catch (error) {
       if (error instanceof ApiError) {
         for (const issue of error.issues) {
@@ -160,7 +160,7 @@ export function AgendaNuevaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Nueva cita</h1>
-        <AgendaBackLink className={styles.clear} state={historyState}>Volver a la agenda</AgendaBackLink>
+        <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>
       </div>
 
       {loading && <Skeleton rows={5} />}
@@ -254,7 +254,7 @@ export function AgendaNuevaPage() {
           </fieldset>
 
           <div className={styles.actions}>
-            <AgendaBackLink className={styles.cancelBtn} state={historyState}>Cancelar</AgendaBackLink>
+            <AgendaBackLink className={styles.cancelBtn} from={from}>Cancelar</AgendaBackLink>
             <button type="submit" className={styles.submit} disabled={submitting}>Crear cita</button>
           </div>
         </form>

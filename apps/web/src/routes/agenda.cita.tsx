@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getRouteApi, useRouterState } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import {
   APPOINTMENT_STATUS_LABELS,
   SERVICE_CATEGORY_LABELS,
@@ -36,7 +36,8 @@ interface FichaAppointment {
 export function AgendaCitaPage() {
   const { id } = routeApi.useParams();
   const navigate = routeApi.useNavigate();
-  const historyState = useRouterState({ select: (rs) => rs.location.state });
+  // `from`: filtros de la agenda de origen viajan en el search [4].
+  const { from } = routeApi.useSearch();
   const { notify } = useToast();
   const [data, setData] = useState<FichaAppointment | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
@@ -63,7 +64,7 @@ export function AgendaCitaPage() {
         body: { status: next },
       });
       notify("success", `Cita marcada como ${APPOINTMENT_STATUS_LABELS[next]}.`);
-      void navigate({ to: "/agenda", search: agendaBackSearch(historyState) as never });
+      void navigate({ to: "/agenda", search: agendaBackSearch(from) as never });
     } catch (error) {
       setData({ ...data, status: previous }); // reversión
       notify(
@@ -83,7 +84,7 @@ export function AgendaCitaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Cita · {data.clientName}</h1>
-        <AgendaBackLink className={styles.clear} state={historyState}>Volver a la agenda</AgendaBackLink>
+        <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>
       </div>
 
       <section className={cal.monthCell} aria-label="Detalle de la cita" style={{ maxWidth: 520 }}>

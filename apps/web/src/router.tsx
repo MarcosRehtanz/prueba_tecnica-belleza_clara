@@ -7,7 +7,7 @@ import { ClientasPage } from "./routes/clientas.js";
 import { CajaPage } from "./routes/caja.js";
 import { AgendaNuevaPage } from "./routes/agenda.nueva.js";
 import { AgendaCitaPage } from "./routes/agenda.cita.js";
-import { agendaNuevaSearchSchema, agendaSearchSchema } from "@belleza-clara/shared";
+import { agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema } from "@belleza-clara/shared";
 
 const rootRoute = createRootRoute({ component: RootLayout });
 
@@ -25,7 +25,12 @@ const agendaNuevaRoute = createRoute({
   component: AgendaNuevaPage,
   validateSearch: (search) => agendaNuevaSearchSchema.parse(search),
 });
-const agendaCitaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/agenda/cita/$id", component: AgendaCitaPage });
+const agendaCitaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/agenda/cita/$id",
+  component: AgendaCitaPage,
+  validateSearch: (search) => agendaCitaSearchSchema.parse(search),
+});
 const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage });
 const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage });
 const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage });

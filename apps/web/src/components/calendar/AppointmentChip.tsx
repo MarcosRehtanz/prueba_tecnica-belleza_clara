@@ -2,9 +2,10 @@ import type { JSX } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ListedAppointment } from "@belleza-clara/shared";
 import styles from "./Calendar.module.css";
+import type { AgendaFromSearch } from "../../utils/nav.js";
 
 /** Chip compacto de cita para las celdas del calendario; enlaza a la ficha [detalle dedicado]. */
-export function AppointmentChip({ appointment }: { appointment: ListedAppointment }): JSX.Element {
+export function AppointmentChip({ appointment, from }: { appointment: ListedAppointment; from?: AgendaFromSearch }): JSX.Element {
   const hour = appointment.dateTime.slice(11, 16);
   const estadoLabel =
     appointment.status === "pending" ? "pendiente" : appointment.status === "completed" ? "completada" : "cancelada";
@@ -12,7 +13,8 @@ export function AppointmentChip({ appointment }: { appointment: ListedAppointmen
     <Link
       to="/agenda/cita/$id"
       params={{ id: appointment.id }}
-      state={{ from: window.location.pathname + window.location.search }}
+      search={from ? { from } : undefined}
+
       className={`${styles.chip} ${styles[appointment.status]}`}
       aria-label={`Cita ${hour}, ${appointment.clientName}, ${appointment.serviceName}, ${estadoLabel}`}
     >

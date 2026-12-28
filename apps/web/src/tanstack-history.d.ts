@@ -1,7 +1,7 @@
 import "@tanstack/react-router";
 
-// Estado de navegación tipado: las páginas hermanas de /agenda reciben `from`
-// (href exacto de la agenda, con filtros y vista) para poder devolver al usuario. [4]
+// Estado de navegación tipado: `from` puede viajar también en history.state si
+// alguna navegación lo necesita (hoy el retorno usa search params [4]).
 declare module "@tanstack/history" {
   interface HistoryState {
     from?: string;

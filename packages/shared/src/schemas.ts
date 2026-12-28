@@ -296,13 +296,29 @@ export const agendaSearchSchema = z.object({
   page: z.coerce.number({ error: "La página debe ser un número" }).int("La página debe ser un número entero").min(1, "La página debe ser 1 o más").optional().catch(undefined),
 });
 
-/** Búsqueda de `/agenda/nueva`: fecha y hora precargadas cuando se entra desde un hueco del calendario. */
+/** Filtros/vista que la página de retorno debe restaurar en /agenda [4]. */
+export const agendaFromSearchSchema = z.object({
+  q: z.string().max(200).optional(),
+  estado: appointmentStatusSchema.optional(),
+  categoria: serviceCategorySchema.optional(),
+  fecha: dateSchema.optional(),
+  view: agendaViewSchema.optional(),
+  page: z.coerce.number().int().min(1).optional(),
+}).optional();
+
+/** Búsqueda de `/agenda/nueva`: fecha y hora precargadas cuando se entra desde un hueco del calendario; `from` = filtros de origen para volver. */
 export const agendaNuevaSearchSchema = z.object({
   fecha: dateSchema.optional(),
   hora: z
     .string()
     .regex(/^\d{2}:\d{2}$/, "La hora debe tener el formato HH:mm")
     .optional(),
+  from: agendaFromSearchSchema,
+});
+
+/** Búsqueda de `/agenda/cita/$id`: lleva los filtros de origen para "Volver". */
+export const agendaCitaSearchSchema = z.object({
+  from: agendaFromSearchSchema,
 });
 
 /** Filtros ya validados/coaccionados desde la URL. */

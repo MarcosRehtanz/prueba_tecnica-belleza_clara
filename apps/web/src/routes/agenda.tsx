@@ -91,11 +91,15 @@ export function AgendaPage() {
   // mostrado (hoy si la URL no trae fecha).
   const view: AgendaView = search.view ?? "semana";
   const anchor = search.fecha ?? todayKey();
-  // Ubicación actual completa (path + query): se pasa como `state` a las rutas
-  // hermanas para que "Volver" restaure los filtros y la vista exacta.
-  const currentLocation = useRouterState({ select: (rs) => rs.location.href });
+  // Filtros actuales como objeto de retorno: viaja en el search (`from`) de las
+  // rutas hermanas para que "Volver" restaure exactamente esta vista. [4]
+  const fromSearch = useMemo(
+    () => ({ q: search.q, estado: search.estado, categoria: search.categoria, fecha: search.fecha, view: search.view, page: search.page }),
+    [search.q, search.estado, search.categoria, search.fecha, search.view, search.page],
+  );
   // Última agenda vista (con filtros y view): fallback de "Volver" cuando la ficha
-  // o el alta se abrieron directo por URL sin state.from. [4]
+  // o el alta se abrieron directo por URL sin `from`. [4]
+  const currentLocation = useRouterState({ select: (rs) => rs.location.href });
   useEffect(() => { rememberAgendaLocation(currentLocation); }, [currentLocation]);
 
   // Para Día/Semana/Mes consultamos el RANGO completo (una sola request por vista):
@@ -187,7 +191,7 @@ export function AgendaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Agenda</h1>
-        <Link to="/agenda/nueva" search={{}} state={{ from: currentLocation }} className={styles.submit}>
+        <Link to="/agenda/nueva" search={{ from: fromSearch }} className={styles.submit}>
           <Icon name="crear" /> Nueva cita
         </Link>
       </div>
@@ -328,7 +332,7 @@ export function AgendaPage() {
       )}
 
       {view !== "lista" ? (
-        <CalendarView view={view} anchor={anchor} state={calendar} />
+        <CalendarView view={view} anchor={anchor} state={calendar} from={fromSearch} />
       ) : (
       <section className={styles.tableSection} aria-label="Listado de citas" aria-busy={status === "loading"}>
         {status === "loading" && <Skeleton rows={6} />}
@@ -338,7 +342,7 @@ export function AgendaPage() {
             {filtersActive ? (
               <button type="button" className={styles.clear} onClick={() => void navigate({ search: () => ({}) })}>Limpiar filtros</button>
             ) : (
-              <Link to="/agenda/nueva" search={{}} state={{ from: currentLocation }} className={styles.submit}>Crear la primera cita</Link>
+              <Link to="/agenda/nueva" search={{ from: fromSearch }} className={styles.submit}>Crear la primera cita</Link>
             )}
           </EmptyState>
         )}

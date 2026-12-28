@@ -4,6 +4,7 @@ import type { AgendaView, ListedAppointment } from "@belleza-clara/shared";
 import { EmptyState, ErrorState, Skeleton } from "../states.js";
 import { AppointmentChip } from "./AppointmentChip.js";
 import type { UseAgendaQueryResult } from "../../hooks/useAgendaQuery.js";
+import type { AgendaFromSearch } from "../../utils/nav.js";
 import { dayName, daySlots, monthGrid, slotFor, todayKey, weekDays } from "../../utils/calendar.js";
 import styles from "./Calendar.module.css";
 
@@ -15,6 +16,8 @@ interface CalendarViewProps {
   view: Exclude<AgendaView, "lista">;
   anchor: string;
   state: UseAgendaQueryResult;
+  /** Filtros de la agenda para que el retorno los restaure [4]. */
+  from?: AgendaFromSearch;
 }
 
 /** Agrupa las citas por día (clave AAAA-MM-DD). */
@@ -31,7 +34,7 @@ function byDay(items: ListedAppointment[]): Map<string, ListedAppointment[]> {
 }
 
 /** Vista calendario Día/Semana/Mes compartiendo la consulta de rango ya cargada. */
-export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.Element {
+export function CalendarView({ view, anchor, state, from }: CalendarViewProps): JSX.Element {
   const navigate = routeApi.useNavigate();
   const { data, status, retry } = state;
   const today = todayKey();
@@ -69,7 +72,7 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
                   {Number(day.slice(8, 10))}
                 </button>
                 {appts.slice(0, 4).map((a) => (
-                  <AppointmentChip key={a.id} appointment={a} />
+                  <AppointmentChip key={a.id} appointment={a} from={from} />
                 ))}
                 {appts.length > 4 && <span className={styles.chipHour}>+{appts.length - 4} más</span>}
               </div>
@@ -109,7 +112,7 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
                     role="gridcell"
                     className={styles.slotCell}
                     aria-label={`Crear cita el ${day} a las ${slot}`}
-                    onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot }, state: { from: window.location.pathname + window.location.search } })}
+                    onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot, from } })}
                   />
                 );
               }
@@ -120,7 +123,7 @@ export function CalendarView({ view, anchor, state }: CalendarViewProps): JSX.El
                       key={a.id}
                       to="/agenda/cita/$id"
                       params={{ id: a.id }}
-                      state={{ from: window.location.pathname + window.location.search }}
+                      search={from ? { from } : undefined}
                       className={`${styles.eventBlock} ${styles[a.status] ?? ""}`}
                       aria-label={`Cita ${slot}, ${a.clientName}, ${a.serviceName}`}
                     >
