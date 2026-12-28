@@ -73,7 +73,7 @@
 .timeGrid {
   display: grid;
   position: relative;
-  min-width: 640px;
+  min-width: min(640px, 100%);
 }
 
 /* encabezado vacío sobre la columna de horas, para que las etiquetas arranquen
@@ -180,8 +180,12 @@
 /* ---------- Mes ---------- */
 .monthGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  min-width: 720px;
+  /* mínimo por columna chico: las siete caben en cualquier ancho sin scroll lateral */
+  grid-template-columns: repeat(7, minmax(96px, 1fr));
+}
+
+.monthGrid > * {
+  min-width: 0;
 }
 
 .weekdayHead {
@@ -200,6 +204,8 @@
 
 .monthCell {
   min-height: 92px;
+  min-width: 0;
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
   border-left: 1px solid var(--border);
   padding: 4px 6px;
@@ -241,6 +247,7 @@
 /* ---------- chips ---------- */
 .chip {
   display: block;
+  max-width: 100%;
   font-size: 11.5px;
   line-height: 1.25;
   border-radius: 5px;
