@@ -108,3 +108,36 @@ describe("useAgendaQuery — respuestas fuera de orden [5]", () => {
     expect(result.current.data?.items[0]?.id).toBe("ok-data");
   });
 });
+
+describe("reversión optimista concurrente [3]", () => {
+  /** Cambio de estado de una cita de $1000: mismo cálculo que la Agenda. */
+  const shift = (from: "pending" | "completed", to: "pending" | "completed") => (sm: PagedAppointments["summary"]) => ({
+    completedRevenue: sm.completedRevenue + (to === "completed" ? 1000 : 0) - (from === "completed" ? 1000 : 0),
+    countByStatus: { ...sm.countByStatus, [from]: sm.countByStatus[from] - 1, [to]: sm.countByStatus[to] + 1 },
+  });
+
+  it("si A falla y B se guarda, revertir A no se lleva puesto el cambio de B", async () => {
+    const initial = { ...page([cita("A"), cita("B")]), summary: { completedRevenue: 0, countByStatus: { pending: 2, completed: 0, cancelled: 0 } } };
+    const { result } = renderHook(() => useAgendaQuery("q", async () => initial));
+    await waitFor(() => expect(result.current.status).toBe("ok"));
+
+    // dos optimistas en vuelo: A y B pasan a completada
+    act(() => result.current.patchOptimistic("A", { status: "completed" }, shift("pending", "completed")));
+    act(() => result.current.patchOptimistic("B", { status: "completed" }, shift("pending", "completed")));
+    expect(result.current.data?.summary.completedRevenue).toBe(2000);
+
+    // falla A: se deshace SOLO A (antes se restauraba una foto previa y se perdía B)
+    act(() => result.current.revertOptimistic("A", "completed", { status: "pending" }, shift("completed", "pending")));
+    expect(result.current.data?.items.find((a) => a.id === "A")?.status).toBe("pending");
+    expect(result.current.data?.items.find((a) => a.id === "B")?.status).toBe("completed");
+    expect(result.current.data?.summary).toEqual({ completedRevenue: 1000, countByStatus: { pending: 1, completed: 1, cancelled: 0 } });
+  });
+
+  it("si la fila ya no está (cambió el filtro), revertir no toca los datos nuevos", async () => {
+    const { result } = renderHook(() => useAgendaQuery("q", async () => page([cita("Z")])));
+    await waitFor(() => expect(result.current.status).toBe("ok"));
+    const before = result.current.data;
+    act(() => result.current.revertOptimistic("A", "completed", { status: "pending" }, shift("completed", "pending")));
+    expect(result.current.data).toBe(before);
+  });
+});

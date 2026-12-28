@@ -9,10 +9,15 @@ import {
   createServiceSchema,
   pagedAppointmentsSchema,
   updateStatusSchema,
+  agendaSearchSchema,
+  hasAtMostTwoDecimals,
+  studioNow,
+  studioToday,
+  expenseCategoryKey,
 } from "./schemas.js";
 
-/** Siempre en el futuro: la regla rechaza fechas pasadas al crear. */
-const FUTURA = "2027-03-10T09:30";
+/** Siempre en el futuro (el año que viene): la regla rechaza fechas pasadas al crear. */
+const FUTURA = `${Number(studioToday().slice(0, 4)) + 1}-03-10T09:30`;
 
 const citaValida = {
   clientName: "María González",
@@ -168,5 +173,78 @@ describe("pagedAppointmentsSchema", () => {
       summary: { completedRevenue: 8000, countByStatus: { pending: 0, completed: 1, cancelled: 0 } },
     };
     expect(pagedAppointmentsSchema.safeParse(respuesta).success).toBe(true);
+  });
+});
+
+describe("montos con 2 decimales (coma flotante)", () => {
+  it.each([19.99, 4.35, 8.2, 1.1, 0.29, 2509.99, 15000.5, 9000])("acepta %s", (n) => {
+    expect(hasAtMostTwoDecimals(n)).toBe(true);
+    expect(createServiceSchema.safeParse({ name: "Corte", category: "PELO", price: n }).success).toBe(true);
+    expect(createExpenseSchema.safeParse({ concept: "Algodón", category: "Insumos", amount: n, date: "2026-12-01" }).success).toBe(true);
+  });
+  it.each([1.234, 0.001, 19.999])("rechaza %s con el mensaje de decimales", (n) => {
+    const r = createServiceSchema.safeParse({ name: "Corte", category: "PELO", price: n });
+    expect(r.error?.issues[0]?.message).toBe("El precio admite hasta 2 decimales");
+  });
+  it("rechaza NaN e Infinity", () => {
+    expect(createExpenseSchema.safeParse({ concept: "Algodón", category: "Insumos", amount: Number.NaN, date: "2026-12-01" }).success).toBe(false);
+    expect(createExpenseSchema.safeParse({ concept: "Algodón", category: "Insumos", amount: Infinity, date: "2026-12-01" }).success).toBe(false);
+  });
+});
+
+describe("teléfono: 6–20 caracteres en total, solo espacios comunes", () => {
+  const phone = (p: string) => createClientSchema.safeParse({ name: "Ana", phone: p }).success;
+  it("cuenta el + dentro del largo", () => {
+    expect(phone("+12345")).toBe(true); // 6
+    expect(phone("+1234567890123456789")).toBe(true); // 20
+    expect(phone("+12345678901234567890")).toBe(false); // 21
+    expect(phone("12345")).toBe(false); // 5
+  });
+  it("rechaza tabs y saltos de línea", () => {
+    expect(phone("123\t456")).toBe(false);
+    expect(phone("123\n456")).toBe(false);
+  });
+});
+
+describe("textos obligatorios se recortan antes de medir", () => {
+  it("rechaza nombres de solo espacios", () => {
+    expect(createClientSchema.safeParse({ name: "   ", phone: "1155551234" }).success).toBe(false);
+    expect(createServiceSchema.safeParse({ name: "  ", category: "PELO", price: 1 }).success).toBe(false);
+    expect(createEmployeeSchema.safeParse({ name: "  " }).success).toBe(false);
+    expect(createExpenseSchema.safeParse({ concept: "  ", category: "Insumos", amount: 1, date: "2026-12-01" }).success).toBe(false);
+  });
+  it("especialidad opcional, pero si viene tiene 2–60 caracteres", () => {
+    expect(createEmployeeSchema.safeParse({ name: "Lucía", specialty: "" }).success).toBe(true);
+    expect(createEmployeeSchema.safeParse({ name: "Lucía", specialty: "U" }).error?.issues[0]?.message).toBe("La especialidad debe tener al menos 2 caracteres");
+  });
+});
+
+describe("zona horaria del estudio", () => {
+  it("convierte un instante UTC a la hora de Buenos Aires (UTC-3)", () => {
+    expect(studioNow(new Date("2026-12-28T13:05:00Z"))).toBe("2026-12-28T10:05");
+    // 01:30 UTC del 29 todavía es 28 en Argentina
+    expect(studioToday(new Date("2026-12-29T01:30:00Z"))).toBe("2026-12-28");
+  });
+});
+
+describe("agendaSearchSchema [4]", () => {
+  it("descarta valores inválidos en vez de romper la pantalla", () => {
+    const r = agendaSearchSchema.parse({ estado: "foo", view: "xx", page: "-3", fecha: "2026-13-01", categoria: "X", q: "ana" });
+    expect(r).toEqual({ q: "ana", estado: undefined, categoria: undefined, fecha: undefined, view: undefined, page: undefined });
+  });
+});
+
+describe("gastos: categoría, rubro y empleada", () => {
+  const base = { concept: "Esmaltes", category: "  Insumos   uñas ", amount: 100, date: "2026-12-01" };
+  it("normaliza la categoría y toma los opcionales vacíos como ausentes", () => {
+    const r = createExpenseSchema.parse({ ...base, serviceCategory: "", employeeId: "" });
+    expect(r).toMatchObject({ category: "Insumos uñas", serviceCategory: undefined, employeeId: undefined });
+  });
+  it("acepta rubro y empleada válidos; rechaza un rubro inexistente", () => {
+    expect(createExpenseSchema.parse({ ...base, serviceCategory: "UNAS", employeeId: "emp-1" })).toMatchObject({ serviceCategory: "UNAS", employeeId: "emp-1" });
+    expect(createExpenseSchema.safeParse({ ...base, serviceCategory: "OTRO" }).success).toBe(false);
+  });
+  it("la clave de categoría ignora mayúsculas y espacios", () => {
+    expect(expenseCategoryKey(" INSUMOS   Uñas")).toBe(expenseCategoryKey("insumos uñas"));
   });
 });

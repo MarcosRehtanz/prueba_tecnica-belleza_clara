@@ -1,4 +1,6 @@
 /** Utilidades de calendario puro (sin DOM): semana lunes-domingo, franjas y grilla mensual. */
+import { studioToday } from "@belleza-clara/shared";
+
 
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -51,8 +53,9 @@ export function monthGrid(key: string): string[] {
 }
 
 /** Hoy en clave local. */
+/** Hoy en la zona horaria del estudio (no la del navegador). */
 export function todayKey(): string {
-  return toDateKey(new Date());
+  return studioToday();
 }
 
 const DAY_NAMES = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
@@ -109,4 +112,24 @@ export function slotFor(time: string, slots: string[]): number {
   let idx = slots.findIndex((slot) => timeToMinutes(slot) > mins);
   if (idx === -1) idx = slots.length;
   return Math.max(0, idx - 1);
+}
+
+/** `2026-12-28` → `28/12/2026` (formato de fecha de toda la app). */
+export function formatDay(key: string): string {
+  const [y, m, d] = key.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** `2027-03-10T09:30` → `10/03/2027 09:30`. */
+export function formatDateTime(value: string): string {
+  return `${formatDay(value)} ${value.slice(11, 16)}`;
+}
+
+/** Distancia en días legible: "hoy", "ayer", "hace 5 días", "mañana", "en 3 días". */
+export function relativeDay(key: string, today: string = todayKey()): string {
+  const diff = Math.round((fromDateKey(key.slice(0, 10)).getTime() - fromDateKey(today).getTime()) / 86_400_000);
+  if (diff === 0) return "hoy";
+  if (diff === -1) return "ayer";
+  if (diff === 1) return "mañana";
+  return diff < 0 ? `hace ${-diff} días` : `en ${diff} días`;
 }

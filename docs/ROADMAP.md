@@ -28,11 +28,11 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 - [x] Paquete `@belleza-clara/shared` con `typecheck` y exportaciones para `api` y `web`.
 - [x] Esquemas Zod con mensajes en español: [2]
-  - [x] `serviceSchema` / `createServiceSchema` (nombre, duración en minutos, precio).
+  - [x] `serviceSchema` / `createServiceSchema` (nombre, categoría, precio, activo; sin duración desde F4).
   - [x] `employeeSchema` / `createEmployeeSchema` (nombre, especialidad).
   - [x] `appointmentSchema` / `createAppointmentSchema` (clienta, teléfono, servicio, empleada, fecha/hora, notas).
   - [x] `appointmentStatusSchema` y `updateStatusSchema`.
-  - [x] `appointmentFiltersSchema` (`q`, `status`, `employeeId`, `page`, `limit`) con valores por defecto y coerción desde strings de la URL. [4]
+  - [x] `appointmentFiltersSchema` (`q`, `estado`, `categoria`, `fecha`, `desde`/`hasta`, `page`, `limit`) con valores por defecto y coerción desde strings de la URL; `agendaSearchSchema` para la URL de la web. [4]
 - [x] Tipos con `z.infer<>` y tipo de respuesta paginada `{ items, total, page, totalPages, summary }`.
 - [x] Formato estándar de error de la API (`{ message, issues }`), compartido por cliente y servidor. [2]
 - [x] Tests unitarios de los esquemas (casos válidos e inválidos, mensajes exactos).
@@ -116,8 +116,8 @@ dedicada** (`/agenda/cita/$id`).
 - [x] Búsqueda debounceada (idle/rAF) que escribe la URL recién al asentarse.
 - [x] Tabla con clienta+teléfono, servicio/empleada anotados por la API, fecha/hora local, estado, precioCobrado y paginación accesible.
 - [x] Tarjetas de resumen sobre el conjunto filtrado (se mueven con el optimista).
-- [ ] Estados: [6]
-  - [x] carga (skeleton solo sin datos en pantalla; `aria-busy` informativ durante refetch);
+- [x] Estados: [6]
+  - [x] carga (skeleton solo sin datos en pantalla; `aria-busy` informativo durante el refetch);
   - [x] error con **Reintentar**;
   - [x] vacío sin datos con acción "Crear la primera cita";
   - [x] vacío por filtro + **Limpiar filtros**;
@@ -167,7 +167,7 @@ dedicada** (`/agenda/cita/$id`).
 
 ## F9 · Documentación ✅
 
-- [ ] `README.md`:
+- [x] `README.md`:
   - [x] comando único de arranque y requisitos; [8]
   - [x] problema, MVP y PosMVP;
   - [x] tabla **punto del núcleo → dónde se demuestra**;
@@ -187,12 +187,90 @@ dedicada** (`/agenda/cita/$id`).
 
 ## F10 · Cierre 🚧 (verificación final corrida 28/12/2026)
 
-- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (32+30+18) y `pnpm test:e2e` (6) en verde.
-- [~] `pnpm install && pnpm dev` desde cero verificado en esta máquina (db.json borrado → seed materializado); clon fresco en otra PC queda para el evaluador.
-- [x] Sin `any`/`@ts-ignore`/`@ts-expect-error` (reglas ESLint lo garantizan); sin console.log sueltos (solo el arranque de la API).
-- [x] Historial: 27 commits descriptivos del MVP (fase + fix), sin squash.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (53+62+21) y `pnpm test:e2e` (9) en verde.
+- [~] `pnpm install && pnpm dev` desde cero verificado en esta máquina (base borrada → esquema + seed); clon fresco en otra PC queda para el evaluador.
+- [x] Sin `any`/`@ts-ignore`/`@ts-expect-error` (reglas ESLint lo garantizan) y sin casts `as never` en rutas; sin console.log sueltos (solo el arranque de la API).
+- [x] Historial: commits descriptivos del MVP (fase + fix), sin squash.
 - [ ] Entrega final revisada por una persona (vos): README, MANUAL, capturas, USO_DE_IA.
 - [ ] Acceso al repositorio para el equipo evaluador.
+
+---
+
+## F11 · Revisión técnica y visual contra las reglas ✅ (28/12/2026)
+
+Revisión completa (código + app en escritorio, tablet y móvil) contra PLAN_TECNICO §3–§4. Corregido:
+
+- [x] Montos de 2 decimales rechazados por coma flotante (`19,99`), en cliente y API; montos vacíos ya no se guardan como $0. [2]
+- [x] Precio cobrado precargado invisible en el formulario (MoneyInput no se re-sincronizaba).
+- [x] Modales: foco atrapado, fondo inerte, pila (Escape cierra solo el de arriba), títulos con `useId`; avisos fuera del fondo inerte. [7]
+- [x] URL con filtros inválidos rompía la pantalla; páginas 404 y de error propias. [4]
+- [x] Resumen de la agenda = lo que se ve (período del calendario o filtro de la lista); `fecha` es ancla en el calendario, no filtro. [3][4]
+- [x] Calendario: recorre todas las páginas del período (antes se cortaba en 50), citas superpuestas visibles, grid ARIA con foco itinerante, estado con ícono. [6][7]
+- [x] Confirmación modal en altas/ediciones de servicios, empleadas, clientas y gastos; baja sin doble envío. [regla 3]
+- [x] Reversión optimista por cambio inverso (sin pisar cambios concurrentes); `409` recarga. [3]
+- [x] API: JSON mal formado → 400; teléfono único (409 en vez de renombrar en silencio); filtros de caja inválidos → 400; sumas redondeadas; memoria re-sincronizada si falla la escritura.
+- [x] Zona horaria del estudio para "hoy"/"ahora" en cliente, API y seed.
+- [x] Layout responsive (barra superior en tablet/móvil), contraste AA en días fuera de mes, gastos eliminados y bordes de campos; fechas `dd/mm/aaaa` en toda la app.
+- [x] E2E aislados de la demo (API/web/datos propios) y sin fechas fijas; capturas del manual regeneradas con datos limpios. [8]
+
+---
+
+## F12 · Base de datos relacional (SQLite) ✅ (28/12/2026)
+
+- [x] Modelo y diagrama entidad-relación (`docs/MODELO_DATOS.md`).
+- [x] Esquema con tablas `STRICT`, claves foráneas `ON DELETE RESTRICT`, teléfono único normalizado, `CHECK` de enums/montos/fechas e índices; migraciones versionadas (`PRAGMA user_version`).
+- [x] `SqliteStore` con `node:sqlite` (Node ≥ 22.13): dinero en centavos, filtrado/paginación/resumen en SQL, búsqueda con tildes, transacción en el alta de cita, cambio de estado atómico.
+- [x] Migración única desde el `db.json` anterior (verificada con datos reales: 136 citas, 15 clientas, 22 gastos, mismos ingresos).
+- [x] Tests de la base: restricciones, rollback, conflicto de estado, centavos, persistencia al reabrir, migración (api 37 → 62).
+- [x] `build` de la API sin tests compilados y `start` (`node dist/index.js`) arrancando de verdad.
+- [x] Generador del seed (`pnpm --filter @belleza-clara/api seed`): teléfonos únicos garantizados y validación contra los esquemas de `shared` antes de escribir (aborta si algo no pasa); sigue siendo determinista (mismo `seed.json`). `scripts/` entra en el typecheck.
+
+---
+
+## F13 · Gastos relacionados ✅ (28/12/2026)
+
+- [x] Migración 2: tabla `expense_categories` (categorías de texto existentes convertidas en filas, variantes de mayúsculas/espacios unificadas); `expenses` reconstruida con `category_id` (FK), `service_category` (rubro, `CHECK`) y `employee_id` (FK opcional), sin perder datos.
+- [x] API: categoría por nombre (busca o crea), `GET /api/expense-categories`, empleada existente y activa al asignarla, `byRubro` en el resumen de caja.
+- [x] Caja: formulario con sugerencias de categoría, rubro y empleada; columnas nuevas; "Ganancia por rubro" desplegable; confirmación con los datos nuevos.
+- [x] Seed: los gastos de insumos tienen rubro y empleada.
+- [x] Tests: migración v1 → v2 con datos, FK de empleada y categoría, unificación de categorías, rubros que cierran con los totales; E2E de gasto con rubro y empleada.
+- [x] De paso: `pnpm test` ya no corre los E2E ni regenera las capturas del manual en silencio; borde de `select`/`textarea` con contraste AA (la regla anterior perdía por especificidad).
+
+---
+
+## F14 · Sistema de diseño v2 y evaluación de UI ✅ (28/12/2026)
+
+- [x] Evaluación con 3 agentes independientes (accesibilidad, consistencia visual, experiencia de uso) sobre 50 capturas y la app viva.
+- [x] Tokens v2: escala tipográfica (6), espaciado base 4, colores semánticos con contraste AA verificado, elevación, capas, alto de controles (44 px en táctil); alias v1 para migrar.
+- [x] Componentes base en `components/ui/` y migración de todas las pantallas; 2 hojas de estilo duplicadas eliminadas; 0 valores sueltos en módulos CSS.
+- [x] Estado de cita con un único `StatusBadge` (antes pendiente era ámbar en la lista y ciruela en el calendario; cancelada, roja o gris).
+- [x] Bugs de layout: selector `nav` global que inflaba las paginaciones en tablet/móvil; números alineados a la izquierda; doble borde; tablas que dejaban bloques blancos.
+- [x] Móvil: tablas como tarjetas con acciones visibles, resumen en una fila con scroll, filtros en dos columnas, avisos a lo ancho.
+- [x] UX: "Simular error" plegado, por pestaña y con franja de aviso global; alta de cita con un solo campo "Clienta" y todos los errores a la vez y en el campo correcto; botonera fija al pie; ficha accesible desde la Lista; Hoy/‹/› que no cambian de lugar.
+- [x] Estados vacío/error con ícono y tono propios; esqueletos con la forma de la pantalla.
+- [x] Regresión visual (`pnpm test:visual`) con fecha fija; catálogo `/estilos`; guía `docs/DISENO.md`.
+- [ ] Propuestas de la evaluación que son funcionalidad nueva, pendientes de decisión: ganancia por período en Caja, aviso de empleada con dos citas a la misma hora, buscador en Clientas, detección de teléfono duplicado antes de confirmar.
+
+---
+
+## F15 · Caja y cuenta, comisiones y análisis ✅ (28/12/2026)
+
+Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box más adelante), % por empleada, un medio de pago por cita; roles siguen en PosMVP.
+
+- [x] Medio de pago al completar: Efectivo → Caja, Transferencia → Cuenta (Efectivo por defecto). `PATCH …/status` exige `paymentMethod` al completar y lo rechaza al cancelar (`updateStatusSchema`); `StatusChangeDialog` en la Agenda y la ficha.
+- [x] La cita congela el medio de pago, el % de comisión de la empleada (al completarla) y el precio de lista (al crearla); lista − cobrado = descuento.
+- [x] Migración 3: `employees.commission_pct`; `appointments.payment_method`, `commission_pct`, `list_price_cents`; `expenses.kind` y `payment_method`; tablas `commission_payments` y `balance_checks`; triggers que impiden medio de pago o comisión en una cita no completada (y su falta en una completada). Datos viejos: completadas → efectivo y comisión 0, precio de lista = el actual del servicio.
+- [x] Empleadas con comisión (entero 0–100, default 0), visible en la tabla y en el formulario.
+- [x] Comisiones: liquidación del período por empleada (redondeo por cita), "A pagar hoy" = toda la comisión generada − todo lo pagado, pagos con medio de pago y nota, anulación con baja lógica (`GET /api/commissions`, `GET/POST /api/commission-payments`, `DELETE /api/commission-payments/:id`).
+- [x] Caja y Cuenta: saldo de hoy = cobros − gastos − pagos de comisión + ajustes de arqueo; arqueo/conciliación que guarda esperado y contado (el primero hace de saldo inicial); movimientos del período filtrables por cuenta (`GET /api/cash/accounts`, `GET /api/cash/movements`, `POST /api/cash/checks`).
+- [x] Gastos fijos/variables y "pagado con"; "Repetir gastos fijos del mes anterior" con vista previa, sin duplicar por concepto y con el día ajustado al largo del mes: la misma función `fixedExpensesToCopy` (shared) arma la vista previa y lo que copia la API (`POST /api/expenses/copy-fixed`); `GET /api/expenses?desde&hasta`.
+- [x] Pantalla Caja con período en la URL (día / semana / mes / rango, mes por defecto) y comparación contra el período anterior (si está en curso, contra los mismos días transcurridos). Cuatro pestañas como enlaces: Resumen, Caja y cuenta, Gastos, Comisiones.
+- [x] Resumen: ingresos, comisiones, gastos, ganancia (ingresos − comisiones − gastos), citas completadas y ticket promedio con variación; cobros por medio; pendientes, canceladas y descuentos; punto de equilibrio (fijos ÷ (1 − (comisiones + variables) ÷ ingresos)); por empleada, por servicio y ganancia por rubro (ahora resta comisiones). Resuelve la propuesta de F14 "ganancia por período en Caja".
+- [x] Componentes nuevos: `ChoiceGroup`, `PaymentMethodField`, `StatusChangeDialog`, `TabNav`, `Toolbar`; `StatCards` con `compare` y `hint`; tabla apilada con fila de encabezado y pie de totales.
+- [x] `SEED_TODAY` fija también el "hoy" de saldos y arqueos. Seed nuevo: ~120 citas en 58 días, comisiones de 40/45/50 %, 70 % en efectivo, descuentos, gastos fijos del mes anterior, pagos "Primera quincena" y arqueos de saldo inicial.
+- [x] Manual, modelo de datos, guía de diseño y README actualizados; capturas nuevas del manual (medio de pago, resumen, caja y cuenta, arqueo, comisiones, gastos).
+
+**Verificación:** `pnpm test` (shared 62 · api 80 · web 30), `pnpm test:e2e` (15), `pnpm test:visual` (54 capturas: 18 vistas × 3 tamaños), `pnpm lint` y `pnpm typecheck` limpios.
 
 ---
 
@@ -200,7 +278,7 @@ dedicada** (`/agenda/cita/$id`).
 
 | Tema | Decisión | Motivo |
 |---|---|---|
-| Persistencia | Archivo JSON (datos en memoria, guardados en disco) detrás de una interfaz `Store` | Sin dependencias nativas; reinicio trivial para E2E; reemplazable por SQLite |
+| Persistencia | ~~Archivo JSON~~ → **SQLite** (`node:sqlite`) detrás de la interfaz `Store` (F12) | Integridad garantizada por la base (FK, únicos, CHECK, transacciones) sin dependencias nativas ni servidor; el arranque sigue en un comando |
 | Estilos | CSS Modules | Sin dependencias extra; foco visible y estados explícitos en CSS |
 | Validación | Zod 4 (esquemas en `packages/shared`) | `@hookform/resolvers` lo acepta (`zod ^4`); el formato `{ message, issues }` se arma con `error.issues`, igual que en v3. API moderna: `z.email()`, `z.flattenError()`, `z.config()` |
 | Enrutado | TanStack Router | Search params tipados y validados con los mismos esquemas Zod ([4]); la URL como estado no queda artesanal en un hook |
@@ -218,3 +296,6 @@ dedicada** (`/agenda/cita/$id`).
 - Login y roles de empleadas.
 - Inventario de insumos.
 - Detección de citas superpuestas por empleada.
+- Retiros de la dueña y movimientos entre Caja y Cuenta (depositar efectivo en el banco): hoy el efectivo se acumula en Caja. (propuesto en F15)
+- Alquiler de box como alternativa a la comisión. (propuesto en F15)
+- Exportación para el contador y aviso de tope de monotributo. (propuesto en F15)

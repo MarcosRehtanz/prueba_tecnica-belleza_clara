@@ -20,6 +20,9 @@ playwright/.cache/
 *.sqlite
 *.db
 apps/api/data/db.json
+apps/api/data/*.db
+apps/api/data/*.db-wal
+apps/api/data/*.db-shm
 
 # Entorno
 .env

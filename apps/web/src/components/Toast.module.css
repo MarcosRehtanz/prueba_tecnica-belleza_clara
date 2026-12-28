@@ -1,40 +1,56 @@
 .viewport {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: var(--space-5);
+  right: var(--space-5);
+  left: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  z-index: 50;
+  gap: var(--space-2);
+  z-index: var(--z-toast); /* por encima de cualquier modal apilado */
 }
 
 .toast {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   min-width: 260px;
   max-width: 380px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--success);
   background: var(--surface);
-  box-shadow: 0 2px 12px rgba(36, 28, 31, 0.14);
-  border-left: 5px solid var(--ok);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-md);
 }
 
 .success {
-  border-left-color: var(--ok);
+  border-left-color: var(--success);
 }
 
 .error {
-  border-left-color: var(--bad);
+  border-left-color: var(--danger);
 }
 
-.close {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  padding: 0 4px;
+.region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.message {
+  flex: 1;
+}
+
+/* móvil: avisos a lo ancho, abajo */
+@media (max-width: 560px) {
+  .viewport {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+  }
+  .toast {
+    min-width: 0;
+    max-width: none;
+  }
 }

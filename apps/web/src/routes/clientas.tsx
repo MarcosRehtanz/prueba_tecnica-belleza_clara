@@ -6,15 +6,24 @@ import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
+import { ConfirmDialog } from "../components/ConfirmDialog.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
-import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
-import styles from "./Servicios.module.css";
+import { formatDay, relativeDay } from "../utils/calendar.js";
+import { InlineBar } from "../components/charts/Charts.js";
+import { PersonCell } from "../components/ui/Avatar.js";
+import { Badge } from "../components/ui/Badge.js";
+import { Button } from "../components/ui/Button.js";
+import { Actions, PageHeader, StatCards, layoutStyles } from "../components/ui/Layout.js";
+import { Pagination } from "../components/ui/Pagination.js";
+import tableStyles from "../components/ui/Table.module.css";
+import formStyles from "../components/ui/Form.module.css";
 
 interface ClientRow { id: string; name: string; phone: string; appointmentsCount: number; lastVisit?: string; totalCompleted: number }
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; client: ClientRow };
 const PAGE_SIZE = 8;
+
 
 export function ClientasPage() {
   const { items, status, retry } = useCatalog<ClientRow>("/api/clients");
@@ -23,62 +32,77 @@ export function ClientasPage() {
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  // resumen de toda la cartera (no solo la página)
+  const withVisits = items.filter((c) => c.appointmentsCount > 0).length;
+  const avgVisits = withVisits ? Math.round(items.reduce((t, c) => t + c.appointmentsCount, 0) / withVisits) : 0;
+  const billed = items.reduce((t, c) => t + c.totalCompleted, 0);
+  const maxBilled = Math.max(0, ...items.map((c) => c.totalCompleted));
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1>Clientas</h1>
-        <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>
-          <Icon name="crear" /> Nueva clienta
-        </button>
-      </div>
+    <div className={layoutStyles.page}>
+      <PageHeader title="Clientas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva clienta</Button>} />
 
-      <section className={styles.tableSection} aria-label="Listado de clientas">
+      {status === "ok" && items.length > 0 && (
+        <StatCards
+          label="Resumen de clientas"
+          items={[
+            { label: "Clientas", value: items.length, format: "count", icon: "clientas", hint: `${withVisits} con citas` },
+            { label: "Citas por clienta", value: avgVisits, format: "count", icon: "agenda", hint: "promedio, de las que vinieron" },
+            { label: "Sin citas todavía", value: items.length - withVisits, format: "count", icon: "pendiente" },
+            { label: "Total cobrado", value: billed, icon: "caja", hint: withVisits ? `${formatMoney(billed / withVisits)} por clienta` : undefined },
+          ]}
+        />
+      )}
+
+      <section className={tableStyles.section} aria-label="Listado de clientas">
         {status === "loading" && <Skeleton rows={5} />}
         {status === "error" && <ErrorState message="No pudimos cargar las clientas." onRetry={retry} />}
         {status === "ok" && items.length === 0 && (
           <EmptyState title="Todavía no hay clientas cargadas.">
-            <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>Crear la primera clienta</button>
+            <Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Crear la primera clienta</Button>
           </EmptyState>
         )}
         {status === "ok" && items.length > 0 && (
           <>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <caption className={styles.srOnly}>Clientas</caption>
+            <div className={tableStyles.wrap}>
+              <table className={`${tableStyles.table} ${tableStyles.stack}`}>
+                <caption className={tableStyles.caption}>Clientas</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Teléfono</th>
-                    <th scope="col">Citas</th>
-                    <th scope="col">Última visita</th>
-                    <th scope="col" className={styles.num}>Total completado</th>
-                    <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+                    <th scope="col">Clienta</th>
+                    <th scope="col" className={tableStyles.num}>Citas</th>
+                    <th scope="col">Cita más reciente</th>
+                    <th scope="col" className={tableStyles.num}>Total cobrado</th>
+                    <th scope="col"><span className={tableStyles.caption}>Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageItems.map((c) => (
                     <tr key={c.id}>
-                      <td>{c.name}</td>
-                      <td>{c.phone}</td>
-                      <td>{c.appointmentsCount}</td>
-                      <td>{c.lastVisit ? c.lastVisit.slice(0, 10) : "—"}</td>
-                      <td className={styles.num}>{formatMoney(c.totalCompleted)}</td>
-                      <td>
-                        <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", client: c })}>
-                          Editar
-                        </button>
+                      <td data-label="Clienta" className={tableStyles.lead}>
+                        <PersonCell
+                          name={c.name}
+                          sub={c.phone}
+                          muted={c.appointmentsCount === 0}
+                          extra={c.appointmentsCount === 1 ? <Badge tone="success">Nueva</Badge> : c.appointmentsCount === 0 ? <Badge tone="neutral">Sin citas</Badge> : undefined}
+                        />
+                      </td>
+                      <td data-label="Citas" className={tableStyles.num}>{c.appointmentsCount}</td>
+                      <td data-label="Cita más reciente">
+                        {c.lastVisit ? <>{formatDay(c.lastVisit)}<span className={tableStyles.secondaryLine}>{relativeDay(c.lastVisit)}</span></> : <span className={tableStyles.muted}>—</span>}
+                      </td>
+                      <td data-label="Total cobrado" className={tableStyles.num}>
+                        <InlineBar value={c.totalCompleted} max={maxBilled}>{formatMoney(c.totalCompleted)}</InlineBar>
+                      </td>
+                      <td data-label="Acciones" className={tableStyles.actionsCell}>
+                        <Button variant="secondary" size="sm" icon="editar" onClick={() => setEditing({ mode: "edit", client: c })}>Editar</Button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <nav className={styles.pagination} aria-label="Paginación de clientas">
-              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
-              <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
-              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
-            </nav>
+            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de clientas" />
           </>
         )}
       </section>
@@ -104,7 +128,15 @@ function ClientForm({ initial, onClose }: { initial?: ClientRow; onClose: (saved
     defaultValues: initial ? { name: initial.name, phone: initial.phone } : { name: "", phone: "" },
   });
 
-  async function onSubmit(input: CreateClientInput) {
+  // Regla de interacción 3: el formulario NO escribe; abre la confirmación.
+  const [pending, setPending] = useState<CreateClientInput | null>(null);
+  const [saving, setSaving] = useState(false);
+  function onSubmit(input: CreateClientInput) {
+    setPending(input);
+  }
+
+  async function persist(input: CreateClientInput) {
+    setSaving(true);
     try {
       const saved = initial
         ? await apiFetch(`/api/clients/${initial.id}`, { method: "PUT", body: input })
@@ -112,18 +144,21 @@ function ClientForm({ initial, onClose }: { initial?: ClientRow; onClose: (saved
       notify("success", initial ? "Clienta actualizada." : "Clienta agregada.");
       onClose(saved);
     } catch (error) {
+      setPending(null);
       if (error instanceof ApiError) {
         for (const issue of error.issues) form.setError(issue.path as keyof CreateClientInput, { message: issue.message });
         notify("error", error.message);
       } else {
         notify("error", "No se pudo guardar la clienta.");
       }
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <Modal title={initial ? "Editar clienta" : "Nueva clienta"} onClose={() => onClose(null)}>
-      <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form className={formStyles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <RequiredNote />
         <Field label="Nombre" required error={form.formState.errors.name?.message}>
           {({ id, describedBy, invalid }) => <input id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("name")} />}
@@ -131,11 +166,20 @@ function ClientForm({ initial, onClose }: { initial?: ClientRow; onClose: (saved
         <Field label="Teléfono" required error={form.formState.errors.phone?.message}>
           {({ id, describedBy, invalid }) => <input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder="+54 11 5555-1234" {...form.register("phone")} />}
         </Field>
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
-          <button type="submit" className={styles.submit}>{initial ? "Guardar cambios" : "Agregar"}</button>
-        </div>
+        <Actions>
+          <Button variant="neutral" onClick={() => onClose(null)}>Cancelar</Button>
+          <Button type="submit">{initial ? "Guardar cambios" : "Agregar"}</Button>
+        </Actions>
       </form>
+      {pending && (
+        <ConfirmDialog
+          title={initial ? "Confirmar cambios de la clienta" : "Confirmar nueva clienta"}
+          lines={[["Nombre", pending.name], ["Teléfono", pending.phone]]}
+          busy={saving}
+          onConfirm={() => void persist(pending)}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </Modal>
   );
 }

@@ -1,0 +1,149 @@
+/* Botón único de la app: 2 tamaños, 7 variantes, todos con hover/active/disabled/foco. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h-md);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.sm {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--fs-sm);
+  gap: var(--space-1_5);
+}
+
+.full {
+  width: 100%;
+}
+
+/* relleno ciruela: la acción principal de la pantalla o del diálogo */
+.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+.primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+/* contorno + texto ciruela: acciones secundarias con intención (Editar, Reintentar, Limpiar filtros) */
+.secondary {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--primary);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--primary-subtle-hover);
+  border-color: var(--primary);
+}
+
+/* contorno + texto neutro: volver, cancelar un formulario */
+.neutral {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text-subtle);
+}
+.neutral:hover:not(:disabled) {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+/* éxito: completar una cita */
+.success {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--primary-contrast);
+}
+.success:hover:not(:disabled) {
+  background: var(--success-hover);
+}
+
+/* destructivo confirmado */
+.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--primary-contrast);
+}
+.danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+/* destructivo en filas (Eliminar, Cancelar cita): no grita, pero se distingue */
+.dangerOutline {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--danger);
+}
+.dangerOutline:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+/* sin borde: acciones terciarias */
+.ghost {
+  background: transparent;
+  color: var(--primary);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--primary-subtle-hover);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* ---- botón de solo ícono (cerrar, flechas de período) ---- */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--primary-subtle-hover);
+  color: var(--primary);
+}
+.iconButton.sm {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0;
+}
+.iconButton.ghostIcon {
+  border-color: transparent;
+}
+.iconButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

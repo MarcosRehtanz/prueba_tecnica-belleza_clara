@@ -1,23 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type JSX } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import {
+  ACCOUNT_LABELS,
   APPOINTMENT_STATUS_LABELS,
+  PAYMENT_METHOD_LABELS,
   SERVICE_CATEGORY_LABELS,
   type AppointmentStatus,
+  type PaymentMethod,
 } from "@belleza-clara/shared";
-import { ApiError, apiFetch } from "../api/client.js";
+import { ApiError, apiFetch, isAbort } from "../api/client.js";
 import { AgendaBackLink } from "../components/calendar/AgendaBackLink.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
-import { Modal } from "../components/Modal.js";
-import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
+import { simulateQuery, useSimulateError } from "../hooks/useSimulateError.js";
+import { StatusChangeDialog } from "../components/StatusChangeDialog.js";
+import { Button, buttonClass } from "../components/ui/Button.js";
+import { StatusBadge } from "../components/ui/Badge.js";
+import { Actions, DescriptionList, PageHeader, layoutStyles } from "../components/ui/Layout.js";
 import { formatMoney } from "../utils/money.js";
+import { dayName, longDate, relativeDay } from "../utils/calendar.js";
+import { Avatar } from "../components/ui/Avatar.js";
+import { Icon } from "../components/Icon.js";
 import { agendaBackSearch } from "../utils/nav.js";
 import styles from "./Agenda.module.css";
-import cal from "../components/calendar/Calendar.module.css";
 
 const routeApi = getRouteApi("/agenda/cita/$id");
-const SIMULATE_KEY = "belleza-clara.simulateError";
 
 interface FichaAppointment {
   id: string;
@@ -29,6 +36,9 @@ interface FichaAppointment {
   dateTime: string;
   status: AppointmentStatus;
   precioCobrado: number;
+  listPrice?: number;
+  paymentMethod?: PaymentMethod;
+  commissionPct?: number;
   notes?: string;
 }
 
@@ -40,33 +50,47 @@ export function AgendaCitaPage() {
   const { from } = routeApi.useSearch();
   const { notify } = useToast();
   const [data, setData] = useState<FichaAppointment | null>(null);
-  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ok" | "error" | "notFound">("loading");
+  const [reloadKey, setReloadKey] = useState(0);
   const [confirm, setConfirm] = useState<"completed" | "cancelled" | null>(null);
-  const simulateError = localStorage.getItem(SIMULATE_KEY) === "1";
+  const simulateError = useSimulateError();
 
-  const load = useCallback(() => {
+  // Carga con AbortController: al cambiar de cita o salir de la página la
+  // respuesta vieja se descarta (sin setState sobre un componente desmontado) [5].
+  useEffect(() => {
+    const controller = new AbortController();
     setStatus("loading");
-    apiFetch<FichaAppointment>(`/api/appointments/${id}`)
+    apiFetch<FichaAppointment>(`/api/appointments/${id}`, { signal: controller.signal })
       .then((d) => { setData(d); setStatus("ok"); })
-      .catch(() => setStatus("error"));
-  }, [id]);
+      .catch((error) => {
+        if (isAbort(error)) return;
+        // 404 = la cita no existe: reintentar no tiene sentido [6].
+        setStatus(error instanceof ApiError && error.status === 404 ? "notFound" : "error");
+      });
+    return () => controller.abort();
+  }, [id, reloadKey]);
+  const load = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  useEffect(() => { load(); }, [load]);
-
-  async function apply(next: "completed" | "cancelled") {
+  async function apply(next: "completed" | "cancelled", paymentMethod: PaymentMethod | undefined) {
     if (!data) return;
     const previous = data.status;
     setConfirm(null);
-    setData({ ...data, status: next }); // optimista en la ficha
+    setData({ ...data, status: next, paymentMethod }); // optimista en la ficha
     try {
-      await apiFetch(`/api/appointments/${data.id}/status${simulateError ? "?simulateError=true" : ""}`, {
+      await apiFetch(`/api/appointments/${data.id}/status${simulateQuery(simulateError)}`, {
         method: "PATCH",
-        body: { status: next },
+        body: { status: next, paymentMethod },
       });
       notify("success", `Cita marcada como ${APPOINTMENT_STATUS_LABELS[next]}.`);
-      void navigate({ to: "/agenda", search: agendaBackSearch(from) as never });
+      void navigate({ to: "/agenda", search: agendaBackSearch(from) });
     } catch (error) {
-      setData({ ...data, status: previous }); // reversión
+      if (error instanceof ApiError && error.status === 409) {
+        // ya estaba completada/cancelada en el servidor: se muestra la verdad
+        load();
+        notify("error", `No se pudo guardar: ${error.message}`);
+        return;
+      }
+      setData({ ...data, status: previous, paymentMethod: undefined }); // reversión
       notify(
         "error",
         error instanceof ApiError && error.message
@@ -76,53 +100,108 @@ export function AgendaCitaPage() {
     }
   }
 
-  if (status === "loading") return <Skeleton rows={5} />;
-  if (status === "error") return <ErrorState message="No pudimos cargar la cita." onRetry={load} />;
-  if (!data) return <EmptyState title="La cita no existe." />;
+  if (status === "loading") return <Skeleton shape="detail" />;
+  if (status === "error") return (
+    <div className={layoutStyles.page}>
+      <ErrorState message="No pudimos cargar la cita." onRetry={load} />
+      <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>
+    </div>
+  );
+  if (status === "notFound" || !data) return (
+    <EmptyState icon="buscar" title="Esta cita no existe o fue eliminada.">
+      <AgendaBackLink from={from} className={buttonClass()}>Volver a la agenda</AgendaBackLink>
+    </EmptyState>
+  );
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1>Cita · {data.clientName}</h1>
-        <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>
+    <div className={layoutStyles.page}>
+      <PageHeader
+        title={`Cita · ${data.clientName}`}
+        actions={<AgendaBackLink from={from} className={buttonClass({ variant: "neutral" })}>Volver a la agenda</AgendaBackLink>}
+      />
+
+      <div className={styles.fichaGrid}>
+        <section className={styles.fichaMain} aria-label="Detalle de la cita">
+          <div className={styles.fichaHead}>
+            <Avatar name={data.clientName} size="lg" muted={data.status === "cancelled"} />
+            <div className={styles.fichaWho}>
+              <h2 className={styles.fichaName}>{data.clientName}</h2>
+              <span className={styles.detailSub}>{data.clientPhone}</span>
+            </div>
+            <StatusBadge status={data.status} />
+          </div>
+
+          <div className={styles.fichaWhen}>
+            <span className={styles.fichaWhenIcon}><Icon name="agenda" size={20} /></span>
+            <div>
+              <strong className={styles.fichaTime}>{data.dateTime.slice(11, 16)} h</strong>
+              <span className={styles.detailSub}>{dayName(data.dateTime.slice(0, 10))} {longDate(data.dateTime.slice(0, 10))} · {relativeDay(data.dateTime)}</span>
+            </div>
+          </div>
+
+          <DescriptionList
+            items={[
+              ["Servicio", <>{data.serviceName}{data.serviceCategory && <span className={styles.detailSub}>{SERVICE_CATEGORY_LABELS[data.serviceCategory]}</span>}</>],
+              ["Empleada", <span className={styles.fichaPerson}><Avatar name={data.employeeName} size="sm" />{data.employeeName}</span>],
+              ...(data.notes ? [["Notas", data.notes] as [string, string]] : []),
+            ]}
+          />
+
+          {data.status === "pending" && (
+            <Actions>
+              <Button variant="dangerOutline" onClick={() => setConfirm("cancelled")}>Cancelar cita</Button>
+              <Button variant="success" icon="completar" onClick={() => setConfirm("completed")}>Completar</Button>
+            </Actions>
+          )}
+        </section>
+
+        <MoneyCard data={data} />
       </div>
 
-      <section className={cal.monthCell} aria-label="Detalle de la cita" style={{ maxWidth: 520 }}>
-        <dl className={styles.confirmList}>
-          <div><dt><strong>Fecha y hora</strong></dt><dd>{data.dateTime.replace("T", " ")}</dd></div>
-          <div><dt><strong>Clienta</strong></dt><dd>{data.clientName} · {data.clientPhone}</dd></div>
-          <div><dt><strong>Servicio</strong></dt><dd>{data.serviceName}{data.serviceCategory ? ` (${SERVICE_CATEGORY_LABELS[data.serviceCategory]})` : ""}</dd></div>
-          <div><dt><strong>Empleada</strong></dt><dd>{data.employeeName}</dd></div>
-          <div><dt><strong>Precio cobrado</strong></dt><dd>{formatMoney(data.precioCobrado)}</dd></div>
-          <div><dt><strong>Estado</strong></dt><dd>{APPOINTMENT_STATUS_LABELS[data.status]}</dd></div>
-          {data.notes && <div><dt><strong>Notas</strong></dt><dd>{data.notes}</dd></div>}
-        </dl>
-
-        {data.status === "pending" && (
-          <div className={styles.rowActions} style={{ marginTop: 16 }}>
-            <button type="button" className={styles.complete} onClick={() => setConfirm("completed")}>
-              <Icon name="completar" /> Completar
-            </button>
-            <button type="button" className={styles.cancelBtn} onClick={() => setConfirm("cancelled")}>Cancelar cita</button>
-          </div>
-        )}
-      </section>
-
       {confirm && (
-        <Modal title={confirm === "completed" ? "Completar cita" : "Cancelar cita"} onClose={() => setConfirm(null)}>
-          <p>
-            {confirm === "completed"
-              ? `¿Marcar la cita de ${data.clientName} (${data.dateTime.replace("T", " ")}) como completada?`
-              : `¿Cancelar la cita de ${data.clientName} (${data.dateTime.replace("T", " ")})?`}
-          </p>
-          <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={() => setConfirm(null)}>Volver</button>
-            <button type="button" className={confirm === "completed" ? styles.complete : styles.danger} onClick={() => void apply(confirm)}>
-              Confirmar
-            </button>
-          </div>
-        </Modal>
+        <StatusChangeDialog
+          appointment={data}
+          status={confirm}
+          onCancel={() => setConfirm(null)}
+          onConfirm={(paymentMethod) => void apply(confirm, paymentMethod)}
+        />
       )}
     </div>
+  );
+}
+
+
+/** Tarjeta del cobro: precio, descuento, medio de pago y cómo se reparte (comisión / estudio). */
+function MoneyCard({ data }: { data: FichaAppointment }): JSX.Element {
+  const discount = data.listPrice !== undefined && data.listPrice > data.precioCobrado ? data.listPrice - data.precioCobrado : 0;
+  const completed = data.status === "completed";
+  const commission = completed && data.commissionPct !== undefined ? Math.round(data.precioCobrado * data.commissionPct) / 100 : null;
+  return (
+    <section className={styles.fichaMoney} aria-labelledby="ficha-cobro">
+      <h2 id="ficha-cobro" className={styles.fichaEyebrow}>{completed ? "Cobrado" : data.status === "cancelled" ? "No se cobró" : "A cobrar"}</h2>
+      <strong className={`${styles.fichaAmount} ${data.status === "cancelled" ? styles.fichaStruck : ""}`}>{formatMoney(data.precioCobrado)}</strong>
+      <dl className={styles.fichaRows}>
+        {discount > 0 && (
+          <>
+            <div><dt>Precio de lista</dt><dd>{formatMoney(data.listPrice ?? 0)}</dd></div>
+            <div><dt>Descuento</dt><dd>−{formatMoney(discount)}</dd></div>
+          </>
+        )}
+        <div>
+          <dt>Medio de pago</dt>
+          <dd>
+            {completed && data.paymentMethod
+              ? <span className={styles.fichaPerson}><Icon name={data.paymentMethod === "cash" ? "efectivo" : "banco"} size={16} />{PAYMENT_METHOD_LABELS[data.paymentMethod]} · {ACCOUNT_LABELS[data.paymentMethod]}</span>
+              : <span className={styles.detailSub}>{data.status === "pending" ? "Se elige al completar" : "—"}</span>}
+          </dd>
+        </div>
+        {commission !== null && (
+          <>
+            <div><dt>Comisión de {data.employeeName.split(" ")[0]} ({data.commissionPct} %)</dt><dd>{formatMoney(commission)}</dd></div>
+            <div className={styles.fichaTotal}><dt>Queda para el estudio</dt><dd>{formatMoney(data.precioCobrado - commission)}</dd></div>
+          </>
+        )}
+      </dl>
+    </section>
   );
 }

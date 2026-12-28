@@ -1,7 +1,24 @@
 import type { Page } from "@playwright/test";
 
-/** API directa para preparar/asertar datos (mismo origen que la UI). */
-export const api = (path: string) => `http://localhost:3001${path}`;
+/** API de E2E directa para preparar/asertar datos (puerto propio, ver playwright.config). */
+export const api = (path: string) => `http://localhost:3101${path}`;
+
+/** Año siguiente: las citas de prueba siempre quedan en el futuro (la API rechaza el pasado). */
+export const NEXT_YEAR = new Date().getFullYear() + 1;
+
+/** `MM-DD` del año que viene → `AAAA-MM-DD`. */
+export const futureDay = (monthDay: string) => `${NEXT_YEAR}-${monthDay}`;
+
+/** Teléfono único por corrida (el teléfono identifica a la clienta: no se puede repetir con otro nombre). */
+export function uniquePhone(): string {
+  const digits = String(Date.now()).slice(-8) + String(Math.floor(Math.random() * 90) + 10);
+  return `+54 11 ${digits.slice(0, 4)}-${digits.slice(4, 10)}`;
+}
+
+/** `"$ 1.234,50"` → `1234.5`. */
+export function parseMoney(text: string): number {
+  return Number(text.replace(/[^\d,]/g, "").replace(",", "."));
+}
 
 /** Abre la agenda (SPA vía vite dev con proxy /api, igual que un usuario). */
 export async function openAgenda(page: Page, search = "") {
@@ -9,14 +26,16 @@ export async function openAgenda(page: Page, search = "") {
   await page.waitForSelector("main");
 }
 
-/** Espera a que NO haya carga en curso: ni skeleton (aria-busy), ni region
- *  "Listado de citas" en loading. Las vistas calendario usan su propia clase
- *  isToday (no aria-busy), por eso no alcanza con querySelector genérico. */
+/** Espera a que NO haya carga en curso: ni skeleton ni regiones con aria-busy. */
 export async function waitForLoaded(page: Page) {
   await page.waitForFunction(() => {
-    const busy = document.querySelector('[role="status"][aria-busy="true"]');
-    if (busy) return false;
-    const section = document.querySelector('section[aria-label="Listado de citas"]');
-    return !(section && section.getAttribute("aria-busy") === "true");
+    if (document.querySelector("[data-loading]")) return false;
+    return !document.querySelector('section[aria-busy="true"]');
   }, null, { timeout: 15_000 });
+}
+
+/** Valor numérico de una tarjeta del resumen de caja cuyo rótulo empieza con `label`. */
+export async function summaryValue(page: Page, label: RegExp): Promise<number> {
+  const card = page.locator('[aria-label="Resumen de caja"] > div').filter({ hasText: label }).first();
+  return parseMoney(await card.locator("strong").innerText());
 }

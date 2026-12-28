@@ -1,6 +1,6 @@
 # Belleza Clara — Mini-ERP para estudios de estética
 
-Agenda, servicios, empleadas, clientas y caja en una sola herramienta: la operación diaria del estudio unida al control financiero real (lo que se cobró por cita menos lo que se gastó), sin turnero rígido ni inventario.
+Agenda, servicios, empleadas, clientas y caja en una sola herramienta: la operación diaria del estudio unida al control financiero real (lo que se cobró por cita, menos las comisiones de las empleadas y lo que se gastó; cuánto hay en el cajón y en la cuenta), sin turnero rígido ni inventario.
 
 ## Problema
 
@@ -10,40 +10,43 @@ Los estudios de estética chicos llevan la agenda en papel o WhatsApp: se pisan 
 
 ## Cómo correrlo
 
-Requisitos: Node.js `^20.19.0`, `^22.13.0` o `>=24` (ESLint 10 lo exige) y [pnpm](https://pnpm.io).
+Requisitos: Node.js `^22.13.0` o `>=24` (trae SQLite incorporado, `node:sqlite`; Node 20 ya no tiene soporte) y [pnpm](https://pnpm.io). No hace falta instalar ninguna base de datos.
 
 ```bash
 pnpm install     # instala los 4 espacios de trabajo
 pnpm dev         # único comando: API en :3001 + web en :5173, datos sembrados
 ```
 
-Al primer arranque la API materializa `apps/api/data/db.json` desde `apps/api/data/seed.json` (8 servicios en 6 categorías, 3 empleadas, 10 clientas, ~22 citas con fechas relativas a hoy, 5 gastos): la demo siempre está viva. Para volver a los datos iniciales, borrá `db.json`.
+Al primer arranque la API crea la base SQLite `apps/api/data/belleza.db`, aplica el esquema y la siembra desde `apps/api/data/seed.json` (8 servicios en 6 categorías, 3 empleadas con comisiones de 40/45/50 %, 10 clientas, ~120 citas en 58 días con fechas relativas a hoy —70 % cobradas en efectivo, algunas con descuento—, 10 gastos fijos y variables, pagos de comisión de la "Primera quincena" y arqueos de saldo inicial): la demo siempre está viva. Para volver a los datos iniciales, borrá `belleza.db` (y sus `-wal`/`-shm`).
+
+**Si venías de la versión con `db.json`:** en el primer arranque, con la base vacía, la API importa ese archivo una sola vez (no lo modifica). Clientas con teléfono repetido se unifican en la primera.
 
 Otros comandos (desde la raíz):
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm test` | Unit/integration: shared 32 · api 30 · web 18 |
-| `pnpm test:e2e` | Playwright: flujo principal + teclado (levanta todo solo) |
+| `pnpm test` | Unit/integration: shared 62 · api 80 (incluye la base SQLite, caja y el seed) · web 30 |
+| `pnpm test:e2e` | Playwright: 15 pruebas (flujo principal, teclado, modales, calendario, caja). Levanta su propia API/web en `:3101`/`:5174` con datos aparte: no toca la demo |
 | `pnpm typecheck` | `tsc --noEmit` estricto en los tres paquetes |
 | `pnpm lint` | ESLint flat config (rechaza `any`/`@ts-ignore`) |
 | `pnpm docs:screenshots` | Regenera las capturas de `docs/manual/` |
+| `pnpm test:visual` | Regresión visual: 15 pantallas + 3 estados × escritorio/tablet/móvil (54 capturas) contra referencias (fecha fija). `pnpm test:visual:update` las regenera |
 
 ## Estructura
 
 ```text
 apps/web        React 19 + Vite + TanStack Router (code-based) + CSS Modules
-apps/api        Express + persistencia JSON detrás de una interfaz Store
+apps/api        Express + SQLite (node:sqlite) detrás de una interfaz Store
 packages/shared Contratos Zod + tipos + formato de error — ÚNICA fuente de validación
 e2e             Playwright (flujo principal, teclado, screenshots del manual)
-docs            PLAN_TECNICO · ROADMAP · MANUAL · USO_DE_IA · manual/ (capturas)
+docs            PLAN_TECNICO · ROADMAP · MODELO_DATOS · DISENO · USO_DE_IA · manual/ (capturas)
 ```
 
 ## MVP vs PosMVP
 
-**MVP (este repo):** catálogo de servicios (categoría enum, activo/inactivo, **sin duración fija**) y empleadas; clientas creadas a demanda desde la cita; agenda en lista paginada **y calendario Día/Semana/Mes**; estados pendiente/completada/cancelada con actualización optimista; caja = ingresos de completadas − gastos editables (baja lógica); filtros y vista sincronizados a URL; buscador de clientas con sugerencias.
+**MVP (este repo):** catálogo de servicios (categoría enum, activo/inactivo, **sin duración fija**) y empleadas; clientas creadas a demanda desde la cita (teléfono único); agenda en lista paginada **y calendario Día/Semana/Mes**; estados pendiente/completada/cancelada con actualización optimista; al completar se elige el medio de pago (efectivo → Caja, transferencia → Cuenta); comisión por empleada (%) congelada en cada cita, liquidación y pagos con anulación; **Caja** por período (día/semana/mes/rango en la URL, comparado con el anterior) con ganancia = ingresos − comisiones − gastos, ticket promedio, descuentos, punto de equilibrio y desgloses por empleada, servicio y rubro; saldos de Caja y Cuenta con arqueo/conciliación y movimientos; gastos fijos/variables con categoría (tabla propia), medio de pago, rubro y empleada opcionales, baja lógica y "repetir gastos fijos del mes anterior"; filtros y vista sincronizados a URL; buscador de clientas con sugerencias; toda escritura con confirmación; usable en escritorio, tablet y celular.
 
-**PosMVP (decidido, no hecho):** portal público de reservas · login multiusuario/roles · control de stock de insumos · promociones/WhatsApp · separar "prestado" de "cobrado" (hoy completar = cobrado) · horario de apertura/cierre configurable (hoy fijo 9–20) · trazabilidad de propinas/descuentos (hoy se resuelve ajustando `precioCobrado`).
+**PosMVP (decidido, no hecho):** portal público de reservas · login multiusuario/roles · control de stock de insumos · promociones/WhatsApp · separar "prestado" de "cobrado" (hoy completar = cobrado) · horario de apertura/cierre configurable (hoy fijo 9–20) · propinas (los descuentos ya se miden contra el precio de lista) · retiros de la dueña y movimientos entre Caja y Cuenta (hoy el efectivo se acumula en Caja) · alquiler de box como alternativa a la comisión · pagos mixtos (hoy un medio por cita) · exportación para el contador y tope de monotributo.
 
 ## Núcleo obligatorio → dónde se demuestra
 
@@ -51,27 +54,31 @@ docs            PLAN_TECNICO · ROADMAP · MANUAL · USO_DE_IA · manual/ (captu
 |---|---|---|
 | 1 | TypeScript estricto, sin `any` ni suppressions | `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`); reglas en `eslint.config.js`; `pnpm typecheck` |
 | 2 | Validación compartida Zod (mismos mensajes cliente/API) | `packages/shared/src/schemas.ts`; cliente: `zodResolver` en cada form; API: `apps/api/src/middleware/validate.ts`; prueba: `apps/api/src/app.test.ts › validación [2]` |
-| 3 | Optimista con reversión y fallo demostrable | `apps/web/src/routes/agenda.tsx` (`applyChange`); toggle "Simular error" → `?simulateError=true` (500 real, store intacto); ficha `agenda.cita.tsx`; tests: api `PATCH … [3]`, e2e "marcar completada… revierte" |
-| 4 | Filtros/paginación/vista en la URL | `agendaSearchSchema` (shared) + `validateSearch` en `apps/web/src/router.tsx`; retorno con `from` en `apps/web/src/utils/nav.ts`; e2e "filtrar por estado sincroniza la URL" |
+| 3 | Optimista con reversión y fallo demostrable | `apps/web/src/routes/agenda.tsx` (`applyChange`): revierte con el cambio inverso (`revertOptimistic`), sin pisar otros cambios en vuelo; toggle "Simular error" → `?simulateError=true` (500 real, store intacto); ficha `agenda.cita.tsx`; tests: api `PATCH … [3]`, web "reversión optimista concurrente", e2e "marcar completada… revierte" (verifica el monto del resumen) |
+| 4 | Filtros/paginación/vista en la URL | `agendaSearchSchema` (shared, cada campo inválido se descarta) + `validateSearch` en `apps/web/src/router.tsx`; retorno con `from` en `apps/web/src/utils/nav.ts`; e2e "filtrar por estado sincroniza la URL" y "URL con filtros inválidos" |
 | 5 | Race conditions: AbortController + secuencia | `apps/web/src/hooks/useAgendaQuery.ts`; prueba dedicada: `apps/web/src/hooks/useAgendaQuery.race.test.tsx` (respuestas fuera de orden) |
-| 6 | Carga/error/vacío en todas las vistas | `apps/web/src/components/states.tsx` (`Skeleton`, `ErrorState` con reintentar, `EmptyState` con acción); uso en las 5 vistas |
-| 7 | Teclado y accesibilidad | modales con foco atrapado/Escape/devolución de foco (`Modal.tsx`), `aria-current`, labels+`*` accesible (`Field.tsx`), combobox ARIA (`ClientSearch.tsx`); e2e `teclado.spec.ts` recorre TODO el flujo sin mouse |
-| 8 | E2E + arranque en un comando | `pnpm dev` (arriba) y `pnpm test:e2e` (`e2e/playwright.config.ts` levanta API+web solo) |
+| 6 | Carga/error/vacío en todas las vistas | `apps/web/src/components/states.tsx` (`Skeleton`, `ErrorState` con reintentar, `EmptyState` con acción); uso en todas las vistas, calendario incluido (vacío con "Limpiar filtros"); ficha inexistente con su propio mensaje; 404 y error de ruta propios (`routes/__root.tsx`) |
+| 7 | Teclado y accesibilidad | modales con foco atrapado, fondo inerte y pila (Escape cierra solo el de arriba) (`Modal.tsx`); calendario como grid ARIA con foco itinerante y estado con ícono (`CalendarView.tsx`); `aria-current`, labels+`*` accesible (`Field.tsx`), combobox con `aria-activedescendant` (`ClientSearch.tsx`); contraste AA; e2e `teclado.spec.ts` recorre TODO el flujo sin mouse y prueba modales y flechas |
+| 8 | E2E + arranque en un comando | `pnpm dev` (arriba) y `pnpm test:e2e` (`e2e/playwright.config.ts` levanta API+web propias, con su propia base `e2e.db` recreada en cada corrida) |
 
 ## Decisiones técnicas clave
 
-- **Persistencia en JSON** (`apps/api/src/store.ts`): interfaz `Store` + implementación `JsonStore` con escritura atómica; permite migrar a SQLite/Postgres sin tocar las rutas. Sin ORM ni deps de BD.
+- **Base relacional SQLite** con `node:sqlite` (incluido en Node: sin dependencias nativas ni servidor aparte; el arranque sigue siendo un comando). Modelo y diagrama entidad-relación en [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md). La base garantiza las reglas aunque el código falle: claves foráneas (`ON DELETE RESTRICT`), teléfono único, `CHECK` de enums/montos/fechas, tablas `STRICT`. Alta de cita con clienta nueva en una transacción; cambio de estado atómico (`UPDATE … WHERE status = 'pending'`); dinero en centavos enteros; filtrado, paginación y agregados en SQL. Esquema versionado con migraciones (`PRAGMA user_version`, `apps/api/src/db/schema.ts`). Las rutas solo conocen la interfaz `Store` (`apps/api/src/store.ts`): pasar a Postgres es otra implementación. Sin ORM.
 - **React Hook Form + Zod**: formularios controlados por RHF cuyo resolver ES el mismo schema que valida la API ([2]); los errores del servidor se espejan por campo (`mapIssueToFields` en `agenda.nueva.tsx`).
 - **TanStack Router code-based**: rutas tipadas a mano (sin plugin de generación); los search params son parte del contrato de la pantalla ([4]).
 - **Sin duración de servicio**: en estética la duración real depende del estado de cada clienta; modelarla forzaba solapamientos falsos. La agenda muestra franjas de 30 min como referencia, no como bloqueo.
-- **`precioCobrado` snapshot**: al crear la cita se congela (precargado del catálogo, ajustable); cambiar un precio mañana no altera la caja histórica.
+- **`precioCobrado` snapshot**: al crear la cita se congela (precargado del catálogo, ajustable) junto con el precio de lista; cambiar un precio mañana no altera la caja histórica y la diferencia es el descuento.
+- **Caja y cuenta, comisiones** (F15): al completar, la cita congela el medio de pago y el % de comisión de la empleada; triggers en la base impiden que una cita no completada tenga medio de pago o comisión. Comisión con redondeo por cita; "a pagar hoy" = todo lo generado − todo lo pagado. Saldo de Caja/Cuenta = cobros − gastos − pagos de comisión + ajustes de arqueo (el primer arqueo es el saldo inicial). El resumen del período es devengado y calcula el punto de equilibrio (fijos ÷ (1 − (comisiones + variables) ÷ ingresos)). "Repetir gastos fijos" usa la misma función de `shared` para la vista previa y para lo que copia la API. Detalle en [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md).
+- **Zona horaria del estudio** (`STUDIO_TIME_ZONE` en shared): "hoy" y "ahora" se calculan igual en navegador, API y seed; un servidor en UTC no rechaza citas válidas.
+- **Confirmación de toda escritura** (`ConfirmDialog`): altas, ediciones, bajas y cambios de estado muestran un resumen antes de guardar.
+- **Resumen = lo que se ve**: en el calendario, el período mostrado; en la lista, el conjunto filtrado. En el calendario `fecha` es el día ancla, no un filtro. En Caja, el período (`periodo`, `fecha`, `desde`, `hasta`) también vive en la URL (`cajaSearchSchema`) y lo comparten las cuatro pestañas.
 - **Borrado lógico generalizado** (servicios, empleadas, gastos): `active:false` preserva integridad referencial de citas históricas.
-- **CSS Modules + design tokens** (`styles/tokens.css`, paleta Ciruela): cero runtime de estilos, aislamiento por componente, íconos SVG inline propios (`Icon.tsx`).
+- **Sistema de diseño v2** ([`docs/DISENO.md`](docs/DISENO.md)): tokens completos (tipografía, espaciado, color semántico, elevación, capas) en `styles/tokens.css` y componentes base en `components/ui/` (`Button`, `Badge`/`StatusBadge`, `StatCards` con comparación, `PageHeader`, `TabNav`, `Toolbar`, `Pagination`, tabla única que en móvil se vuelve tarjetas; `ChoiceGroup` para opciones excluyentes). Ningún módulo CSS usa colores, tamaños o sombras sueltas. Catálogo vivo en `/estilos` (solo desarrollo). CSS Modules, cero runtime de estilos, íconos SVG propios.
 - **Monorepo pnpm workspaces**: `shared` se consume compilado (`dist`); un `pnpm -r typecheck/test` cubre todo.
 
 ## Cómo provocar el fallo de la actualización optimista [3]
 
-1. En `/agenda`, marcá la casilla **"Simular error de servidor"** (pie de página).
+1. En `/agenda`, abrí **"Herramientas de prueba"** (pie de página) y marcá **"Simular error al guardar cambios de estado"**. Queda activa solo en esa pestaña y toda la app muestra una franja "Modo prueba" mientras lo está.
 2. Completá o cancelá cualquier cita pendiente y confirmá.
 3. El `PATCH` sale con `?simulateError=true`: la API devuelve **500 real** (el store NO muta — verificable con `curl`), la UI revierte la fila y el resumen de caja, y aparece el aviso.
 4. Sin la casilla, el mismo camino puede romperse cortando la API (`Ctrl+C` sobre el proceso `:3001`): la reversión es idéntica porque el frontend no finge promesas rechazadas.

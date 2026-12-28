@@ -1,25 +1,29 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .field label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-subtle);
 }
 
 .error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
   margin: 0;
-  color: var(--bad);
-  font-size: 13px;
+  color: var(--danger);
+  font-size: var(--fs-sm);
 }
 
 .requiredMark {
-  color: var(--bad);
-  font-weight: 700;
-  margin-left: 2px;
+  color: var(--danger);
+  font-weight: var(--fw-bold);
+  margin-left: var(--space-0_5);
 }
 
 .srOnly {
@@ -33,6 +37,6 @@
 
 .requiredNote {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--muted);
 }

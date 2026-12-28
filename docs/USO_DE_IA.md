@@ -38,6 +38,10 @@ Formato de cada entrada:
 
 ### 3. Enrutado: React Router → TanStack Router — 26/12/2026 · F3 · `ded4e41`
 
+- **Propuesta de la IA:** el plan técnico y el roadmap usaban React Router, con los filtros de la agenda gestionados a mano en un hook con `useSearchParams()`.
+- **Corrección:** **TanStack Router** con rutas tipadas; los filtros pasan como search params validados en la ruta con `validateSearch` + `appointmentFiltersSchema`.
+- **Motivo:** el punto [4] trata a la URL como fuente de verdad de los filtros; con TanStack Router esos parámetros quedan tipados en compile-time y se validan al entrar con el mismo Zod de la API, mientras que con React Router esa sincronización quedaba artesanal en el hook y sin garantías de tipos.
+
 ### 4. Calendario: bloques absolutos → celdas de grilla — 28/12/2026 · F4b · `532c0ef`
 
 - **Propuesta de la IA:** para alinear las citas con sus franjas horarias, dibujar los bloques con `position:absolute` sobre un cuerpo aparte y calcular el `top` a mano (`fila × 28px + 1`), con la columna de horas en otro `<div>`.
@@ -60,7 +64,7 @@ Formato de cada entrada:
 
 - **Propuesta de la IA:** dependencias de `useEffect` con el objeto `search` de la ruta y funciones recreadas en cada render del hook; volver a `status="loading"` en toda re-consulta.
 - **Corrección:** clave de consulta derivada de **valores** primitivos, funciones del hook memoizadas (`useCallback([])`), fetcher guardado en ref, y skeleton solo cuando no hay datos en pantalla (la vista anterior queda con `aria-busy`).
-- **Motivo:** objetos de nueva identidad en cada render provocaban refetches en cadena y un flash skeleton↔tabla visible. Lo detecté al usar la app, no el typechecker: los efectos dependen de identidad referencial, y eso hay que pensarlo, no compilalo.
+- **Motivo:** objetos de nueva identidad en cada render provocaban refetches en cadena y un flash skeleton↔tabla visible. Lo detecté al usar la app, no el typechecker: los efectos dependen de identidad referencial, y eso hay que pensarlo, no compilarlo.
 
 ### 8. Errores del servidor invisibles en el alta compuesta — 28/12/2026 · F5 · `ef5f268`
 
@@ -72,7 +76,17 @@ Formato de cada entrada:
 
 Las correcciones 1–3 corresponden a la etapa inicial. De acá en adelante, mismo asistente (Claude Code sobre OpenCode) y mismo criterio: el código generado se revisa, se prueba en navegador real (headless y manual) y recién ahí se commitea; cada fix reportado por uso real quedó registrado arriba con su commit.
 
+## Revisión integral asistida — 28/12/2026 · F11
 
-- **Propuesta de la IA:** el plan técnico y el roadmap usaban React Router, con los filtros de la agenda gestionados a mano en un hook con `useSearchParams()`.
-- **Corrección:** **TanStack Router** con rutas tipadas; los filtros pasan como search params validados en la ruta con `validateSearch` + `appointmentFiltersSchema`.
-- **Motivo:** el punto [4] trata a la URL como fuente de verdad de los filtros; con TanStack Router esos parámetros quedan tipados en compile-time y se validan al entrar con el mismo Zod de la API, mientras que con React Router esa sincronización quedaba artesanal en el hook y sin garantías de tipos.
+A pedido del autor, la IA hizo una revisión técnica y visual completa contra las reglas de `PLAN_TECNICO.md` (lectura de código por dos revisores independientes + recorrido de la app en escritorio, tablet y móvil) y luego aplicó los arreglos en la rama `fix/revision-reglas`, **pendientes de revisión humana antes del merge**. Lo que encontró, porque es justo el tipo de error que hay que registrar:
+
+- **Errores propios de código generado antes:** validar "hasta 2 decimales" con `Number.isInteger(n * 100)` (falla con `19,99` por coma flotante, y hacía fallar ~1 de cada 3 corridas del E2E de gastos); revertir el optimista restaurando una foto entera del resumen (pisaba cambios concurrentes); un `requestIdleCallback` "cancelado" con `cancelAnimationFrame`; `upsert` de clientas por teléfono que renombraba a otra clienta en silencio; modales sin foco atrapado y con Escape compartido (cerraba los dos y se perdía el alta).
+- **Desvíos entre reglas y pantalla:** resumen de la agenda que no correspondía al calendario; altas/ediciones de catálogo sin confirmación (regla 3); precio cobrado vacío en pantalla; `PLAN_TECNICO` todavía con duración y `employeeId`.
+- **Lección:** los tests en verde no lo detectaron porque los montos de prueba eran siempre `.5` y los E2E solo buscaban el texto "COMPLETADA". Se agregaron tests con los casos que fallaban (montos `.99`, reversión concurrente, URL inválida, citas superpuestas, foco en modales).
+
+## Caja y cuenta, comisiones y análisis — 28/12/2026 · F15
+
+La IA implementó la funcionalidad (medio de pago por cita, comisiones, saldos con arqueo, gastos fijos, análisis por período) en la rama `fix/revision-reglas`, **pendiente de revisión humana antes del merge**. Las decisiones de producto las tomó el autor: solo comisión por porcentaje (el alquiler de box queda para después), % por empleada, un único medio de pago por cita y roles en PosMVP. Quedó propuesto y **sin implementar**: retiros de la dueña y movimientos entre Caja y Cuenta, alquiler de box, exportación para el contador y tope de monotributo (en `ROADMAP.md` › PosMVP).
+
+- **Decisiones técnicas a revisar:** la regla "medio de pago y comisión solo en completadas" se garantiza en la base con triggers (no solo en la ruta); la comisión se redondea por cita y en centavos, para que la liquidación coincida con la suma de las citas; la vista previa de "Repetir gastos fijos" y lo que copia la API usan la misma función de `shared` (`fixedExpensesToCopy`), así la pantalla no puede prometer algo distinto de lo que se guarda.
+- **Verificación:** shared 62 · api 80 · web 30 tests, 15 E2E y 54 capturas de regresión visual en verde; lint y tipos limpios. Los datos de la demo (`seed.json`) se regeneraron con el script y validan contra los mismos esquemas que la API.

@@ -1,150 +1,93 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-height: 0;
-  flex: 1;
-}
+/* Empleadas: una tarjeta por persona (el equipo es chico: se ve completo, sin paginar). */
 
-.tableSection {
-  flex: 1;
-  min-height: 0;
+.section {
   display: flex;
   flex-direction: column;
 }
 
-.header {
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* dada de baja: se ve apagada pero sigue legible (el badge lo dice en texto) */
+.inactive {
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+
+.head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-shrink: 0;
+  gap: var(--space-3);
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.titles {
+  flex: 1;
+  min-width: 0;
 }
 
-.form input {
-  font: inherit;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  background: var(--surface);
-  width: 100%;
+.name {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
 }
 
-.actions {
-  display: flex;
-  justify-content: end;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.submit {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: var(--primary-contrast);
-  border-radius: var(--radius-sm);
-  padding: 9px 16px;
-  font-weight: 650;
-}
-
-.submit:hover {
-  background: var(--primary-hover);
-}
-
-.cancel {
-  border: 1px solid var(--border);
-  background: var(--surface);
+.specialty {
+  font-size: var(--fs-sm);
   color: var(--muted);
-  border-radius: var(--radius-sm);
-  padding: 9px 16px;
-  font-weight: 600;
 }
 
-.edit {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--primary);
-  border-radius: var(--radius-sm);
-  padding: 5px 12px;
-  font-weight: 600;
-  font-size: 13.5px;
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
 }
 
-.tableWrap {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+.inactive .facts {
   background: var(--surface);
 }
 
-.table {
-  width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
+.facts dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
 }
 
-.table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  z-index: 1;
+.facts dd {
+  margin: var(--space-0_5) 0 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
 }
 
-.table th,
-.table td {
-  text-align: left;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-}
-
-.table thead th {
-  font-size: 12.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: color-mix(in srgb, var(--muted) 55%, var(--text));
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.checkRow { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.checkRow input { width: auto; }
-
-.pagination {
+.foot {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 12px;
-  flex-shrink: 0;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
-.pagination button {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: var(--radius-sm);
-  padding: 6px 12px;
-  font-weight: 600;
+
+.earned {
+  font-size: var(--fs-sm);
+  color: var(--text-subtle);
 }
-.pagination button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.pageInfo { color: var(--muted); font-size: 14px; }

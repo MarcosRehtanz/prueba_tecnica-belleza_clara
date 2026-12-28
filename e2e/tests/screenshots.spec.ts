@@ -44,6 +44,9 @@ test("capturas del manual", async ({ page }) => {
 
   // completarla → caja reflejada
   await page.getByRole("button", { name: /Completar/ }).first().click();
+  // al completar se elige cómo pagó (efectivo → Caja, transferencia → Cuenta)
+  await page.getByRole("dialog", { name: "Completar cita" }).getByRole("radio", { name: /Transferencia/ }).check();
+  await page.screenshot({ path: `${OUT}06a-completar-medio-de-pago.png` });
   await page.getByRole("dialog", { name: "Completar cita" }).getByRole("button", { name: "Confirmar" }).click();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}06-completada-caja.png` });
@@ -72,8 +75,27 @@ test("capturas del manual", async ({ page }) => {
   await page.waitForSelector("tbody tr");
   await page.screenshot({ path: `${OUT}10-clientas.png` });
 
-  // Caja con gasto nuevo visible
+  // Caja: resumen del mes comparado con el anterior
   await page.goto("/caja");
-  await page.waitForSelector("tbody tr");
-  await page.screenshot({ path: `${OUT}11-caja.png` });
+  await page.waitForFunction(() => !document.querySelector("[data-loading]"));
+  await page.screenshot({ path: `${OUT}11-caja.png`, fullPage: true });
+
+  // Caja y cuenta: saldos y movimientos, con el arqueo abierto
+  await page.goto("/caja/cuentas");
+  await page.waitForFunction(() => !document.querySelector("[data-loading]"));
+  await page.screenshot({ path: `${OUT}12-caja-y-cuenta.png` });
+  await page.getByRole("button", { name: "Hacer arqueo" }).click();
+  await page.getByRole("dialog", { name: "Arqueo de Caja" }).getByLabel(/Efectivo contado/).fill("50000");
+  await page.screenshot({ path: `${OUT}13-arqueo.png` });
+  await page.keyboard.press("Escape");
+
+  // Comisiones: liquidación del período y pagos
+  await page.goto("/caja/comisiones");
+  await page.waitForFunction(() => !document.querySelector("[data-loading]"));
+  await page.screenshot({ path: `${OUT}14-comisiones.png` });
+
+  // Gastos del mes con "Repetir gastos fijos"
+  await page.goto("/caja/gastos");
+  await page.waitForFunction(() => !document.querySelector("[data-loading]"));
+  await page.screenshot({ path: `${OUT}15-gastos.png` });
 });

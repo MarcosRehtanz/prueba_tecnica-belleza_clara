@@ -1,5 +1,6 @@
 import { useId, type JSX } from "react";
 import styles from "./Field.module.css";
+import { Icon } from "./Icon.js";
 
 /** Leyenda que explica la convención de campos obligatorios. */
 export function RequiredNote(): JSX.Element {
@@ -40,6 +41,7 @@ export function Field({ label, required = false, error, children }: FieldProps):
       {children({ id: inputId, describedBy: error ? errorId : undefined, invalid: Boolean(error) })}
       {error && (
         <p className={styles.error} id={errorId} role="alert">
+          <Icon name="error" size={14} />
           {error}
         </p>
       )}
