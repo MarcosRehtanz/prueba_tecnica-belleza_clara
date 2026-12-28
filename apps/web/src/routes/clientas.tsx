@@ -6,7 +6,7 @@ import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
-import { EmptyState, ErrorState, Loading } from "../components/states.js";
+import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
@@ -34,9 +34,13 @@ export function ClientasPage() {
       </div>
 
       <section className={styles.tableSection} aria-label="Listado de clientas">
-        {status === "loading" && <Loading message="Cargando clientas…" />}
+        {status === "loading" && <Skeleton rows={5} />}
         {status === "error" && <ErrorState message="No pudimos cargar las clientas." onRetry={retry} />}
-        {status === "ok" && items.length === 0 && <EmptyState title="Todavía no hay clientas cargadas." />}
+        {status === "ok" && items.length === 0 && (
+          <EmptyState title="Todavía no hay clientas cargadas.">
+            <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>Crear la primera clienta</button>
+          </EmptyState>
+        )}
         {status === "ok" && items.length > 0 && (
           <>
             <div className={styles.tableWrap}>

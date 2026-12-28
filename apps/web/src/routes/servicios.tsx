@@ -8,7 +8,7 @@ import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { MoneyInput } from "../components/MoneyInput.js";
 import { formatMoney } from "../utils/money.js";
-import { EmptyState, ErrorState, Loading } from "../components/states.js";
+import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import styles from "./Servicios.module.css";
@@ -35,9 +35,13 @@ export function ServiciosPage() {
       </div>
 
       <section className={styles.tableSection} aria-label="Listado de servicios">
-        {status === "loading" && <Loading message="Cargando servicios…" />}
+        {status === "loading" && <Skeleton rows={5} />}
         {status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />}
-        {status === "ok" && services.length === 0 && <EmptyState title="Todavía no hay servicios cargados." />}
+        {status === "ok" && services.length === 0 && (
+          <EmptyState title="Todavía no hay servicios cargados.">
+            <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>Crear el primer servicio</button>
+          </EmptyState>
+        )}
         {status === "ok" && services.length > 0 && (
           <>
             <div className={styles.tableWrap}>

@@ -7,7 +7,7 @@ import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { MoneyInput } from "../components/MoneyInput.js";
 import { formatMoney } from "../utils/money.js";
-import { EmptyState, ErrorState, Loading } from "../components/states.js";
+import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { Controller } from "react-hook-form";
@@ -48,7 +48,7 @@ export function CajaPage() {
         <button type="button" className={styles.submit} onClick={() => setOpen(true)}><Icon name="crear" /> Registrar gasto</button>
       </div>
 
-      {status === "loading" && <Loading message="Cargando caja…" />}
+      {status === "loading" && <Skeleton rows={4} />}
       {status === "error" && <ErrorState message="No pudimos cargar la caja." onRetry={() => setReload((k) => k + 1)} />}
       {status === "ok" && summary && (
         <>
@@ -59,7 +59,9 @@ export function CajaPage() {
           </section>
 
           <section className={styles.tableSection} aria-label="Listado de gastos">
-            {expenses.length === 0 ? <EmptyState title="Todavía no hay gastos registrados." /> : (
+            {expenses.length === 0 ? <EmptyState title="Todavía no hay gastos registrados.">
+                  <button type="button" className={styles.submit} onClick={() => setOpen(true)}>Registrar el primer gasto</button>
+                </EmptyState> : (
               <>
                 <div className={styles.tableWrap}>
                   <table className={styles.table}>
