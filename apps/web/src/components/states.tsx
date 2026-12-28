@@ -1,53 +1,61 @@
+import type { JSX, ReactNode } from "react";
+import { Icon, type IconName } from "./Icon.js";
+import { Button } from "./ui/Button.js";
 import styles from "./states.module.css";
 
-/** Skeleton de carga (filas fantasma) para tablas y tarjetas [6]. */
-export function Skeleton({ rows = 4 }: { rows?: number }) {
+/** Forma del esqueleto de carga: imita la pantalla real para que no salte el layout. */
+export type SkeletonShape = "table" | "cards-table" | "calendar" | "detail";
+
+/** Skeleton de carga [6]: anuncia "Cargando…" y muestra la forma de lo que viene. */
+export function Skeleton({ rows = 5, shape = "table" }: { rows?: number; shape?: SkeletonShape }): JSX.Element {
   return (
-    <div role="status" aria-busy="true" aria-label="Cargando">
-      <div className={styles.skeletonStack} aria-hidden="true">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={styles.skeletonRow} />
-        ))}
+    // Región viva SIN aria-busy (con aria-busy los lectores ignoran su contenido);
+    // el aria-busy va en la sección que se está cargando. data-loading: para tests.
+    <div role="status" data-loading className={styles.skeleton}>
+      <div aria-hidden="true" className={styles.skeletonStack}>
+        {(shape === "cards-table" || shape === "calendar") && (
+          <div className={styles.skeletonCards}>
+            {Array.from({ length: 4 }, (_, i) => <div key={i} className={`${styles.block} ${styles.card}`} />)}
+          </div>
+        )}
+        {shape === "calendar" ? (
+          <div className={`${styles.block} ${styles.calendar}`} />
+        ) : shape === "detail" ? (
+          <div className={`${styles.block} ${styles.detail}`} />
+        ) : (
+          <div className={styles.skeletonRows}>
+            <div className={`${styles.block} ${styles.head}`} />
+            {Array.from({ length: rows }, (_, i) => <div key={i} className={`${styles.block} ${styles.row}`} />)}
+          </div>
+        )}
       </div>
       <span className={styles.srOnly}>Cargando…</span>
     </div>
   );
 }
 
-/** Estado de carga: aria-busy para lectores de pantalla [6][7]. */
-export function Loading({ message = "Cargando…" }: { message?: string }) {
+/** Vista de estado (vacío, sin resultados, error, no encontrado): ícono + título + acción. */
+function StateView({ icon, title, description, tone = "neutral", role, heading = false, children }: { icon: IconName; title: string; description?: string; tone?: "neutral" | "danger"; role?: "alert" | "status"; heading?: boolean; children?: ReactNode }): JSX.Element {
   return (
-    <div className={styles.center} role="status" aria-busy="true">
-      <span className={styles.spinner} aria-hidden="true" />
-      <span>{message}</span>
+    <div className={`${styles.state} ${tone === "danger" ? styles.danger : ""}`} role={role}>
+      <span className={styles.stateIcon} aria-hidden="true"><Icon name={icon} size={24} /></span>
+      {heading ? <h1 className={styles.stateTitle} tabIndex={-1} data-page-title>{title}</h1> : <p className={styles.stateTitle}>{title}</p>}
+      {description && <p className={styles.stateDescription}>{description}</p>}
+      {children && <div className={styles.stateActions}>{children}</div>}
     </div>
   );
 }
 
-/** Estado de error con acción de reintento [6]. */
-export function ErrorState({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) {
+/** Error con reintento [6]: acento rojo e ícono, distinto de un vacío. */
+export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }): JSX.Element {
   return (
-    <div className={styles.center} role="alert">
-      <p>{message}</p>
-      <button type="button" className={styles.button} onClick={onRetry}>
-        Reintentar
-      </button>
-    </div>
+    <StateView icon="error" tone="danger" role="alert" title={message} description="Revisá la conexión y volvé a intentar.">
+      <Button variant="secondary" icon="reintentar" onClick={onRetry}>Reintentar</Button>
+    </StateView>
   );
 }
 
-/** Estado vacío: sin datos o por filtro. Recibe children para acciones (p.ej. crear el primer registro) [6]. */
-export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className={styles.center}>
-      <p>{title}</p>
-      {children}
-    </div>
-  );
+/** Vacío (sin datos o sin resultados por filtro). `children` = acciones [6]. */
+export function EmptyState({ title, description, icon = "vacio", heading = false, children }: { title: string; description?: string; icon?: IconName; heading?: boolean; children?: ReactNode }): JSX.Element {
+  return <StateView icon={icon} title={title} description={description} heading={heading}>{children}</StateView>;
 }

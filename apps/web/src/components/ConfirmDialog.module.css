@@ -1,0 +1,15 @@
+.lines {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  list-style: none;
+  display: grid;
+  gap: var(--space-1_5);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-md);
+}
+
+.lines strong {
+  font-weight: var(--fw-semibold);
+  color: var(--text-subtle);
+}

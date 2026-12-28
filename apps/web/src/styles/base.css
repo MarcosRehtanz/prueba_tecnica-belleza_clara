@@ -13,15 +13,25 @@ body,
 
 body {
   margin: 0;
-  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
   background: var(--bg);
   color: var(--text);
-  line-height: 1.5;
+  line-height: var(--lh-normal);
   overflow: hidden;
 }
 
 h1 {
-  font-size: 20px;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
   margin: 0;
 }
 
@@ -38,4 +48,76 @@ a {
 button {
   font: inherit;
   cursor: pointer;
+}
+
+/*
+ * Campos de formulario: UNA definición para toda la app (antes había 6 copias
+ * en los módulos). Mismo alto para texto, select, fecha y hora.
+ */
+input:where(:not([type="checkbox"], [type="radio"])),
+select,
+textarea {
+  font: inherit;
+  font-size: var(--fs-base);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong); /* ≥ 3:1 (WCAG 1.4.11) */
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  min-height: var(--control-h-md);
+  width: 100%;
+  min-width: 0;
+}
+
+textarea {
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* Error: borde y anillo rojos además del texto (no depender de un solo indicio) */
+[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+/* Montos y horas alineados en columnas */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Foco dentro de celdas con overflow: el anillo se dibuja hacia adentro para no recortarse. */
+/* (excepto donde un anillo hacia adentro no se vería, ver Calendar.module.css) */
+[role="gridcell"] :focus-visible {
+  outline-offset: -3px;
+}
+
+/* Reducir movimiento [7]: sin transiciones ni animaciones decorativas */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Títulos que reciben foco por programa al cambiar de pantalla: sin anillo
+   (no son interactivos; el foco solo marca dónde sigue el Tab). */
+[data-page-title]:focus {
+  outline: none;
 }

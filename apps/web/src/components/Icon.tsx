@@ -11,6 +11,23 @@ const PATHS = {
     </>
   ),
   completar: <path d="m4 12 5 5L20 6" />,
+  // billete: efectivo / Caja
+  efectivo: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 10v4M18 10v4" />
+    </>
+  ),
+  // edificio con columnas: banco / Cuenta
+  banco: (
+    <>
+      <path d="M3 10 12 4l9 6" />
+      <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />
+    </>
+  ),
+  entrada: <path d="M12 19V5M6 11l6-6 6 6" />,
+  salida: <path d="M12 5v14M6 13l6 6 6-6" />,
   cancelar: <path d="M6 6l12 12M18 6 6 18" />,
   pendiente: (
     <>
@@ -55,6 +72,33 @@ const PATHS = {
     <>
       <path d="M12 3 3 20h18L12 3Z" />
       <path d="M12 9v5m0 3h.01" />
+    </>
+  ),
+  cerrar: <path d="M6 6l12 12M18 6 6 18" />,
+  anterior: <path d="m15 18-6-6 6-6" />,
+  siguiente: <path d="m9 18 6-6-6-6" />,
+  editar: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
+  eliminar: (
+    <>
+      <path d="M4 7h16M10 11v6M14 11v6" />
+      <path d="M6 7l1 13h10l1-13M9 7V4h6v3" />
+    </>
+  ),
+  reintentar: (
+    <>
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v5h-5" />
+    </>
+  ),
+  vacio: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="M4 14h4l2 3h4l2-3h4" />
     </>
   ),
 } as const;

@@ -1,0 +1,324 @@
+/*
+ * Gráficos (skill dataviz): marcas finas, extremos redondeados de 4 px,
+ * 2 px de aire entre partes, grilla recesiva y texto siempre en tokens de
+ * texto (nunca del color de la serie). El color de cada marca llega en --c.
+ */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------ barra segmentada alta */
+.segmented {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.segBar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.seg {
+  display: flex;
+  align-items: center;
+  min-width: 4px;
+  padding-left: var(--space-2);
+  background: var(--c);
+  border-radius: var(--radius-xs);
+}
+
+.segLabel {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--on);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  font-size: var(--fs-sm);
+}
+
+.legendInline li {
+  font-size: var(--fs-xs);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  flex-shrink: 0;
+}
+
+.legendLabel {
+  color: var(--text-subtle);
+}
+
+.legendValue {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+
+/* ------------------------------------------------------ barra fina */
+.thinBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.thinBar span {
+  background: var(--c);
+  border-radius: var(--radius-full);
+  min-width: 4px;
+}
+
+.thinBar .thinEmpty {
+  flex: 1;
+  background: var(--neutral-bg);
+}
+
+/* --------------------------------------------------------- columnas */
+.columns {
+  margin: 0;
+}
+
+.plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+  height: 180px;
+}
+
+.yAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* deja lugar abajo para el eje X */
+  padding-bottom: 22px;
+  margin-top: -7px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.area {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 22px;
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--viz-grid);
+}
+
+.bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.slot {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.column {
+  position: relative;
+  width: min(24px, 70%);
+  min-height: 0;
+  background: var(--c);
+  /* 4 px redondeado en la punta, recto en la base */
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+}
+
+.column[data-empty] {
+  height: 2px !important;
+  background: var(--viz-grid);
+}
+
+/* zona de hover más grande que la marca: toda la franja del día */
+.slot:hover .column:not([data-empty]) {
+  filter: brightness(1.12);
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1_5) var(--space-2);
+  background: var(--text);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  z-index: var(--z-dropdown);
+  pointer-events: none;
+}
+
+.slot:hover .tip {
+  display: flex;
+}
+
+.xAxis {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.xAxis span {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------- barras horizontales */
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.barLabel {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  min-width: 0;
+}
+
+.barSub {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+  color: var(--muted);
+}
+
+.barValue {
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.barTrack {
+  height: 12px;
+}
+
+.barFill {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  min-width: 4px;
+}
+
+.barFill span {
+  background: var(--c);
+  min-width: 2px;
+}
+
+.barFill span:first-child {
+  border-radius: 2px 0 0 2px;
+}
+
+.barFill span:last-child {
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+.barFill span:only-child {
+  border-radius: 2px var(--radius-xs) var(--radius-xs) 2px;
+}
+
+/* ------------------------------------------------- barra en una celda */
+.inline {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 96px;
+}
+
+.inlineValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.inlineTrack {
+  display: block;
+  width: 96px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--neutral-bg);
+  overflow: hidden;
+}
+
+.inlineTrack span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--viz-1);
+}
+
+@media (max-width: 600px) {
+  .inline {
+    align-items: flex-start;
+  }
+}
+
+@media (forced-colors: active) {
+  .seg,
+  .column,
+  .barFill span,
+  .thinBar span,
+  .inlineTrack span,
+  .swatch {
+    forced-color-adjust: none;
+  }
+}

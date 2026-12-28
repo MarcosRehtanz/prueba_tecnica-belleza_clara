@@ -1,0 +1,310 @@
+/*
+ * Tabla de datos única (Agenda lista, Servicios, Empleadas, Clientas, Caja).
+ * Antes había tres copias con min-width, alineaciones y bordes distintos.
+ */
+.section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  /* alto natural: una tabla con pocas filas no deja un bloque blanco */
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--fs-md);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+/* sin doble borde abajo (el contenedor ya tiene el suyo) */
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover > * {
+  background: var(--primary-subtle-hover);
+}
+
+.table tbody th[scope="row"] {
+  font-weight: var(--fw-semibold);
+}
+
+/* montos y cantidades: a la derecha y con dígitos de igual ancho (comparables) */
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.secondaryLine {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* acciones de fila: al final de la celda */
+.actionsCell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* registro dado de baja: fondo hundido y texto atenuado con contraste AA (sin opacidad) */
+.deleted > * {
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* tabla chica de ancho natural (ganancia por rubro) */
+.compact {
+  min-width: 0;
+}
+
+/*
+ * Pantallas angostas o bajas: la página scrollea entera y la tabla toma su alto
+ * natural (si no, al no entrar todo, la tabla se achicaba a una franja).
+ */
+@media (max-width: 860px), (max-height: 640px) {
+  .section {
+    flex: none;
+  }
+  .wrap {
+    max-height: none;
+  }
+  .table thead th {
+    position: static;
+  }
+}
+
+/*
+ * Móvil (< 600 px): cada fila es una tarjeta. Cada celda muestra su rótulo
+ * (data-label) y las acciones quedan a la vista, a todo el ancho, sin scroll
+ * horizontal (antes "Completar" o "Editar" quedaban fuera de pantalla).
+ */
+@media (max-width: 600px) {
+  .wrap:has(.stack) {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .stack {
+    min-width: 0;
+  }
+
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .stack,
+  .stack tbody,
+  .stack tr,
+  .stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .stack tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .stack tr {
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .stack tbody tr:hover > * {
+    background: transparent;
+  }
+
+  .stack td {
+    display: grid;
+    grid-template-columns: minmax(96px, 35%) 1fr;
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .stack td::before {
+    /* "/ ''" = texto alternativo vacío: se ve pero el lector no lo repite */
+    content: attr(data-label) / "";
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+
+  .stack td.num {
+    text-align: left;
+  }
+
+  /* encabezado de fila (nombre de la empleada, del rubro…): título de la tarjeta */
+  .stack tbody th[scope="row"],
+  .stack tfoot th[scope="row"] {
+    display: block;
+    width: 100%;
+    padding: 0 0 var(--space-2);
+    border: 0;
+    background: transparent;
+    font-size: var(--fs-md);
+    text-align: left;
+  }
+
+  /* fila de totales: una tarjeta más, con borde de marca */
+  .stack tfoot,
+  .stack tfoot tr {
+    display: block;
+    width: 100%;
+  }
+
+  .stack tfoot tr {
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+  }
+
+  .stack tfoot td {
+    border-top: 0;
+  }
+
+  /* celda principal (la persona): título de la tarjeta, sin rótulo */
+  .stack td.lead {
+    display: block;
+    padding: 0 0 var(--space-2);
+    margin-bottom: var(--space-1);
+    border-bottom: 1px solid var(--border-faint);
+  }
+  .stack td.lead::before {
+    content: none;
+  }
+  /* la persona va primero aunque en la tabla no sea la primera columna */
+  .stack tr:has(td.lead) {
+    display: flex;
+    flex-direction: column;
+  }
+  .stack td.lead {
+    order: -1;
+  }
+
+  /* celdas vacías (columnas sin total) no ocupan lugar */
+  .stack td:empty {
+    display: none;
+  }
+
+  /* todo el contenido de la celda va en la columna del valor, apilado */
+  .stack td > * {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  /* fila sin acciones (cita cerrada): no se muestra el "—" */
+  .stack td.actionsCell:has(> .muted) {
+    display: none;
+  }
+
+  /* acciones: sin rótulo, a todo el ancho, al pie de la tarjeta */
+  .stack td.actionsCell {
+    display: block;
+    width: 100%;
+    padding-top: var(--space-2);
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--border);
+  }
+
+  .stack td.actionsCell::before {
+    content: none;
+  }
+
+  .stack .rowActions {
+    justify-content: stretch;
+  }
+
+  .stack .rowActions > * {
+    flex: 1;
+  }
+
+  .stack tr.deleted {
+    background: var(--surface-sunken);
+  }
+}
+
+/* enlace principal de una fila (abre el detalle) */
+.rowLink {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.rowLink:hover {
+  color: var(--primary);
+  text-decoration-color: currentColor;
+}

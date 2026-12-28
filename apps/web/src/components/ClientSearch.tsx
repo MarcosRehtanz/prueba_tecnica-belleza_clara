@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
 import type { Client } from "@belleza-clara/shared";
 import styles from "./ClientSearch.module.css";
 
@@ -7,8 +7,15 @@ interface ClientSearchProps {
   loading?: boolean;
   /** id elegido (existente) o "" cuando se pasó a clienta nueva. */
   value: string;
+  /** Clienta existente elegida, o `null` cuando se deja de usar la selección. */
   onChange: (client: Client | null) => void;
-  labelId?: string;
+  /** "+ Nueva clienta": recibe lo tipeado para precargarlo en "Nombre". */
+  onNewClient: (typed: string) => void;
+  /** id del input, para que el `<label htmlFor>` externo lo nombre [7]. */
+  id: string;
+  /** Si el campo está en error (la clienta es obligatoria). */
+  invalid?: boolean;
+  describedBy?: string;
 }
 
 /**
@@ -16,11 +23,14 @@ interface ClientSearchProps {
  * lista desplegable. Cada tecla cancela la búsqueda anterior (AbortController del
  * padre + filtrado local inmediato) y muestra la nueva. Incluye "+ Nueva clienta".
  */
-export function ClientSearch({ clients, loading, value, onChange, labelId }: ClientSearchProps): JSX.Element {
+export function ClientSearch({ clients, loading, value, onChange, onNewClient, id, invalid, describedBy }: ClientSearchProps): JSX.Element {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (index: number) => `${baseId}-opt-${index}`;
 
   // Filtrado reactivo: al escribir, la lista visible es SOLO la del término actual
   // (las coincidencias viejas desaparecen en el mismo render — no hay respuesta tardía).
@@ -67,19 +77,27 @@ export function ClientSearch({ clients, loading, value, onChange, labelId }: Cli
 
   function newClient() {
     onChange(null);
+    onNewClient(query.trim());
     setQuery("");
     setOpen(false);
   }
 
+  // Ítem activo (para el lector de pantalla): índice `matches.length` es "+ Nueva".
+  const activeId = open && activeIndex >= 0 && activeIndex <= matches.length ? optionId(activeIndex) : undefined;
+
   return (
     <div className={styles.root} ref={rootRef}>
       <input
+        id={id}
         type="search"
         role="combobox"
         aria-expanded={open}
-        aria-controls="client-listbox"
+        aria-controls={listboxId}
         aria-autocomplete="list"
-        aria-labelledby={labelId}
+        aria-activedescendant={activeId}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+        autoComplete="off"
         placeholder={loading ? "Cargando clientas…" : "Buscar clienta por nombre o teléfono"}
         value={query}
         onFocus={() => setOpen(true)}
@@ -93,10 +111,15 @@ export function ClientSearch({ clients, loading, value, onChange, labelId }: Cli
       />
       {selected && <span className={styles.selectedTag}>Elegida: {selected.name}</span>}
       {open && (
-        <ul id="client-listbox" role="listbox" className={styles.listbox} aria-label="Clientas sugeridas">
+        <ul id={listboxId} role="listbox" className={styles.listbox} aria-label="Clientas sugeridas">
+          {matches.length === 0 && !loading && (
+            // Mensaje informativo: no es una opción elegible.
+            <li role="presentation" className={styles.noMatches}>{query ? `Sin coincidencias para “${query}”` : "Todavía no hay clientas"}</li>
+          )}
           {matches.map((c, i) => (
             <li
               key={c.id}
+              id={optionId(i)}
               role="option"
               aria-selected={c.id === value}
               className={`${styles.option} ${i === activeIndex ? styles.active : ""}`}
@@ -109,10 +132,8 @@ export function ClientSearch({ clients, loading, value, onChange, labelId }: Cli
               <span className={styles.optionPhone}>{c.phone}</span>
             </li>
           ))}
-          {matches.length === 0 && !loading && (
-            <li className={styles.noMatches}>{query ? `Sin coincidencias para “${query}”` : "Todavía no hay clientas"}</li>
-          )}
           <li
+            id={optionId(matches.length)}
             role="option"
             aria-selected={activeIndex === matches.length && !value}
             className={`${styles.newOption} ${activeIndex === matches.length ? styles.active : ""}`}

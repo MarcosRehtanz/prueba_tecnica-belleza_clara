@@ -6,63 +6,35 @@
   flex-shrink: 0;
 }
 
-.viewSwitch {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.viewSwitch button {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  padding: 7px 14px;
-  font-weight: 650;
-  font-size: 13.5px;
-}
-
-.viewSwitch button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
-  color: var(--primary);
-}
-
 .periodNav {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.periodNav button {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-sm);
-  padding: 6px 10px;
-  font-weight: 650;
-  color: var(--text);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .periodLabel {
-  font-weight: 700;
-  min-width: 180px;
-  text-align: center;
+  margin: 0 0 0 var(--space-2);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
 }
 
 .todayLink {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--primary);
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-weight: 650;
-  font-size: 13.5px;
-  text-decoration: none;
+  border-radius: var(--radius-md);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
 }
 
 .gridWrap {
   flex: 1 1 0;
-  min-height: 0;
+  /* ídem tablas: en pantallas bajas no se aplasta a una franja */
+  min-height: 360px;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -74,6 +46,25 @@
   display: grid;
   position: relative;
   min-width: min(640px, 100%);
+  /* encabezado fijo de 46 px; cada franja mide al menos 28 px y CRECE si tiene
+     varias citas superpuestas (nada queda tapado por overflow) */
+  grid-template-rows: 46px;
+  grid-auto-rows: minmax(28px, auto);
+}
+
+/* las filas ARIA (role="row") no generan caja: las celdas siguen siendo hijas
+   directas de la grilla CSS, así la alineación es estructural */
+.contents {
+  display: contents;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* encabezado vacío sobre la columna de horas, para que las etiquetas arranquen
@@ -83,31 +74,46 @@
   grid-row: 1;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-sticky-2);
   background: var(--surface);
 }
 
+/* La etiqueta arranca en el borde superior de su franja (antes se subía 7 px
+   y la de las 09:00 quedaba tapada por el encabezado fijo). */
 .slotLabel {
   grid-column: 1;
-  font-size: 11.5px;
-  line-height: 14px; /* altura exacta de media franja */
+  font-size: var(--fs-xs);
+  line-height: 14px;
   color: var(--muted);
   text-align: right;
-  padding-right: 8px;
-  transform: translateY(-7px); /* la etiqueta asienta sobre su línea de horario */
+  padding: 3px 8px 0 0;
+  border-top: 1px solid var(--border-faint);
+}
+
+.dayCell,
+.slotCellWrap {
+  min-height: 28px;
+  min-width: 0;
+  border-top: 1px solid var(--border-faint);
+  border-left: 1px solid var(--border-faint);
 }
 
 .dayCell {
-  height: 28px; /* misma franja que .slotCell */
-  padding: 0 3px;
-  overflow: hidden;
+  padding: 1px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.slotCellWrap {
+  display: flex;
 }
 
 .dayHead {
   grid-row: 1;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-sticky-2);
   height: 46px; /* coincide con el desplazamiento del cuerpo */
   box-sizing: border-box;
   background: var(--surface);
@@ -115,8 +121,8 @@
   border-left: 1px solid var(--border);
   padding: 8px 6px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
 }
 
 .dayHead .dayNum {
@@ -125,7 +131,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   margin-left: 6px;
 }
 
@@ -137,42 +143,44 @@
 
 
 .slotCell {
-  height: 28px; /* una franja = 30 min = 28 px (SLOT_PX en TSX) */
+  flex: 1;
+  min-height: 27px;
   border: none;
-  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   background: transparent;
-  width: auto;
+  width: 100%;
   padding: 0;
 }
 
 .slotCell:hover {
-  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  background: var(--primary-subtle-hover);
 }
 
 .eventBlock {
-  display: block;
-  height: 26px;
-  line-height: 26px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-muted);
   border-left: 3px solid var(--primary);
   padding: 3px 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.2;
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   text-decoration: none;
   color: var(--text);
-  display: block;
 }
 
+
 .eventBlock.completed {
-  background: color-mix(in srgb, #2e7d32 12%, var(--surface));
-  border-left-color: #2e7d32;
+  background: var(--success-bg);
+  border-left-color: var(--success);
 }
 
 .eventBlock.cancelled {
-  background: color-mix(in srgb, var(--border) 60%, var(--surface));
+  background: var(--neutral-bg);
   border-left-color: var(--muted);
   text-decoration: line-through;
 }
@@ -191,15 +199,14 @@
 .weekdayHead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-sticky-2);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   padding: 6px;
   text-align: center;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: color-mix(in srgb, var(--muted) 55%, var(--text));
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text-subtle);
 }
 
 .monthCell {
@@ -214,45 +221,88 @@
   gap: 3px;
 }
 
-.monthCell:nth-child(7n + 2) {
+.monthCell:first-child {
   border-left: none;
 }
 
 .monthDayButton {
+  align-self: flex-start;
   border: none;
   background: transparent;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--muted);
-  text-align: left;
-  padding: 2px 4px;
-  border-radius: 6px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  padding: 1px;
+  border-radius: var(--radius-full);
   cursor: pointer;
 }
 
-.monthDayButton:hover {
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+.monthDayNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+}
+
+.monthDayButton:hover .monthDayNum {
+  background: var(--primary-subtle-hover);
+}
+
+/* días de otro mes: fondo apagado y número en --muted (contraste AA, sin opacidad) */
+.outside {
+  background: var(--surface-sunken);
 }
 
 .outside .monthDayButton {
-  opacity: 0.45;
+  color: var(--muted);
+  font-weight: var(--fw-medium);
 }
 
-.isToday .monthDayButton {
+/* hoy: el número en un círculo (antes era una barra a todo el ancho) */
+/* foco sobre "hoy": el anillo del mismo color que el círculo no se veía
+   (2.4.7); se usa un anillo doble (blanco + ciruela) alrededor del número */
+.isToday .monthDayButton:focus-visible {
+  outline: none;
+}
+
+.isToday .monthDayButton:focus-visible .monthDayNum {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--focus-ring);
+}
+
+.isToday .monthDayNum,
+.isToday .monthDayButton:hover .monthDayNum {
   background: var(--primary);
   color: var(--primary-contrast);
 }
 
+.moreLink {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  padding: 1px 4px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--primary);
+  border-radius: var(--radius-xs);
+}
+
 /* ---------- chips ---------- */
 .chip {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* objetivo táctil mínimo (WCAG 2.5.8): 24 px de alto */
+  min-height: 24px;
   max-width: 100%;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   line-height: 1.25;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   padding: 2px 5px;
-  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  background: var(--primary-subtle);
   color: var(--text);
   text-decoration: none;
   white-space: nowrap;
@@ -261,7 +311,7 @@
 }
 
 .chipHour {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 .chipService {
@@ -269,11 +319,11 @@
 }
 
 .chip.completed {
-  background: color-mix(in srgb, #2e7d32 12%, var(--surface));
+  background: var(--success-bg);
 }
 
 .chip.cancelled {
-  background: color-mix(in srgb, var(--border) 60%, var(--surface));
+  background: var(--neutral-bg);
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -282,4 +332,39 @@
   padding: 14px;
   color: var(--muted);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.emptyPeriod p {
+  margin: 0;
+}
+
+/* pantallas chicas: el mes entra sin scroll lateral mostrando solo hora y estado */
+@media (max-width: 720px) {
+  .monthGrid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .monthCell {
+    min-height: 64px;
+    padding: 2px;
+  }
+  .chip .chipName,
+  .chip .chipService {
+    display: none;
+  }
+  .chip {
+    padding: 1px 2px;
+  }
+  .periodNav {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .periodLabel {
+    min-width: 0;
+    flex: 1;
+    font-size: var(--fs-md);
+  }
 }
