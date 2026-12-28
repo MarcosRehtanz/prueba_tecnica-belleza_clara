@@ -263,14 +263,14 @@
 /* el alta es más larga que la pantalla: scrollea DENTRO del contenido,
    nunca la página (sidebar y filtros quedan fijos) */
 .formScroll {
-  /* El scroller debe quedar SIEMPRE dentro de la ventana: se le da un tope duro
-     relativo al viewport (no depende de que los padres midan bien en el flex). */
-  flex: 1 1 auto;
+  /* ocupa exactamente el espacio restante del contenido: sin topos duros ni huecos.
+     Si el formulario es más alto, aparece su propia barra; si cabe, no sobra nada. */
+  flex: 1;
   min-height: 0;
-  max-height: calc(100dvh - 180px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
+  display: flex; /* para que el form pueda estirarse y anclar acciones abajo */
 }
 
 /* formulario /agenda/nueva */
@@ -278,7 +278,10 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  width: 100%;
   max-width: 640px;
+  margin-inline: auto;
+  flex: 1; /* con espacio de sobra, empuja las acciones al pie: cero vacío muerto */
 }
 
 .fieldset {
@@ -325,6 +328,12 @@
   color: var(--text);
   background: var(--surface);
   width: 100%;
+}
+
+/* en el alta: las acciones se anclan al fondo del área visible (sin espacio muerto debajo) */
+.formScroll .actions {
+  margin-top: auto;
+  padding-bottom: 4px;
 }
 
 .confirmList {
