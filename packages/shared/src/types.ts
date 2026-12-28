@@ -6,7 +6,18 @@ import {
   appointmentStatusSchema,
   agendaViewSchema,
   appointmentSummarySchema,
+  accountBalanceSchema,
+  accountBalancesSchema,
+  balanceCheckSchema,
+  cashMovementSchema,
   cashSummarySchema,
+  commissionLineSchema,
+  commissionPaymentSchema,
+  commissionReportSchema,
+  createBalanceCheckSchema,
+  createCommissionPaymentSchema,
+  employeeSummarySchema,
+  serviceSummarySchema,
   clientSchema,
   createAppointmentSchema,
   createClientSchema,
@@ -15,6 +26,8 @@ import {
   createServiceSchema,
   employeeSchema,
   expenseSchema,
+  expenseCategorySchema,
+  rubroSummarySchema,
   pagedAppointmentsSchema,
   serviceCategorySchema,
   serviceSchema,
@@ -41,6 +54,10 @@ export type UpdateClientInput = z.input<typeof updateClientSchema>;
 export type Expense = z.infer<typeof expenseSchema>;
 export type CreateExpenseInput = z.input<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.input<typeof updateExpenseSchema>;
+/** Gasto validado (salida de Zod): opcionales vacíos ya convertidos a undefined. */
+export type ExpenseInput = z.output<typeof createExpenseSchema>;
+export type ExpenseCategory = z.infer<typeof expenseCategorySchema>;
+export type RubroSummary = z.infer<typeof rubroSummarySchema>;
 
 export type Appointment = z.infer<typeof appointmentSchema>;
 /** Fila de la lista de agenda con nombres de servicio/empleada anotados por la API. */
@@ -48,6 +65,7 @@ export type ListedAppointment = z.infer<typeof listedAppointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
 export type UpdateStatusInput = z.input<typeof updateStatusSchema>;
+export type UpdateStatusOutput = z.output<typeof updateStatusSchema>;
 /** Filtros de `GET /api/appointments` ya coercidos desde los strings de la URL. */
 export type AppointmentFilters = z.infer<typeof appointmentFiltersSchema>;
 export type AgendaView = z.infer<typeof agendaViewSchema>;
@@ -58,3 +76,19 @@ export type AppointmentSummary = z.infer<typeof appointmentSummarySchema>;
 export type PagedAppointments = z.infer<typeof pagedAppointmentsSchema>;
 
 export type CashSummary = z.infer<typeof cashSummarySchema>;
+export type EmployeeSummary = z.infer<typeof employeeSummarySchema>;
+export type ServiceSummary = z.infer<typeof serviceSummarySchema>;
+
+export type CommissionPayment = z.infer<typeof commissionPaymentSchema>;
+export type CreateCommissionPaymentInput = z.input<typeof createCommissionPaymentSchema>;
+/** Pago de comisión validado (salida de Zod). */
+export type CommissionPaymentInput = z.output<typeof createCommissionPaymentSchema>;
+export type CommissionLine = z.infer<typeof commissionLineSchema>;
+export type CommissionReport = z.infer<typeof commissionReportSchema>;
+
+export type BalanceCheck = z.infer<typeof balanceCheckSchema>;
+export type CreateBalanceCheckInput = z.input<typeof createBalanceCheckSchema>;
+export type BalanceCheckInput = z.output<typeof createBalanceCheckSchema>;
+export type AccountBalance = z.infer<typeof accountBalanceSchema>;
+export type AccountBalances = z.infer<typeof accountBalancesSchema>;
+export type CashMovement = z.infer<typeof cashMovementSchema>;
