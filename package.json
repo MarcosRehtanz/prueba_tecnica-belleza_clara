@@ -5,16 +5,18 @@
   "description": "Mini-ERP para estudios de estética (MVP)",
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || ^22.13.0 || >=24"
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --if-present test",
+    "test": "pnpm -r --if-present --filter \"!e2e\" test",
     "lint": "eslint .",
     "test:e2e": "pnpm --filter e2e test",
-    "docs:screenshots": "pnpm --filter e2e exec playwright test screenshots"
+    "docs:screenshots": "pnpm --filter e2e screenshots",
+    "test:visual": "pnpm --filter e2e visual",
+    "test:visual:update": "pnpm --filter e2e visual:update"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

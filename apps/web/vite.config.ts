@@ -7,7 +7,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      "/api": "http://localhost:3001",
+      // API_URL permite a los E2E apuntar a su propia API (puerto 3101).
+      "/api": process.env.API_URL ?? "http://localhost:3001",
     },
   },
 });
