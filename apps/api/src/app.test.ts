@@ -115,6 +115,30 @@ describe("POST /api/appointments — clienta a demanda y precioCobrado", () => {
       .expect(422);
     expect(res.body.issues[0].path).toBe("serviceId");
   });
+
+  it("rechaza servicio inactivo con 422", async () => {
+    const servicios = (await agent.get("/api/services").expect(200)).body;
+    const inactivo = servicios.find((s: { active: boolean }) => !s.active);
+    expect(inactivo).toBeTruthy();
+    const emp = (await agent.get("/api/employees").expect(200)).body.find((e: { active: boolean }) => e.active);
+    const res = await agent
+      .post("/api/appointments")
+      .send({ clientName: "Rosa Medina", clientPhone: "+54 11 2222-3333", serviceId: inactivo.id, employeeId: emp.id, dateTime: "2027-06-03T10:00" })
+      .expect(422);
+    expect(res.body.issues[0]).toMatchObject({ path: "serviceId", message: "El servicio seleccionado no está activo." });
+  });
+
+  it("rechaza empleada inactiva con 422", async () => {
+    const servicios = (await agent.get("/api/services").expect(200)).body;
+    const srv = servicios.find((s: { active: boolean }) => s.active);
+    // crear empleada inactiva
+    const emp = (await agent.post("/api/employees").send({ name: "Empleada Inactiva", specialty: "Test", active: false }).expect(201)).body;
+    const res = await agent
+      .post("/api/appointments")
+      .send({ clientName: "Rosa Medina", clientPhone: "+54 11 2222-3333", serviceId: srv.id, employeeId: emp.id, dateTime: "2027-06-04T10:00" })
+      .expect(422);
+    expect(res.body.issues[0]).toMatchObject({ path: "employeeId", message: "La empleada seleccionada no está activa." });
+  });
 });
 
 describe("GET /api/appointments — filtros, orden y summary [4]", () => {
@@ -195,5 +219,16 @@ describe("Gastos y caja", () => {
   it("400 por gasto inválido con mensaje en español [2]", async () => {
     const res = await agent.post("/api/expenses").send({ concept: "X", category: "I", amount: -1, date: "mal" }).expect(400);
     expect(res.body.message).toBe("Los datos enviados no son válidos.");
+  });
+
+  it("resumen de caja filtra por fecha", async () => {
+    const fecha = "2026-12-01";
+    const res = await agent.get(`/api/cash/summary?fecha=${fecha}`).expect(200);
+    // hay al menos el gasto que registramos en 2026-12-01
+    expect(res.body.expenses).toBeGreaterThanOrEqual(5000);
+    expect(res.body.balance).toBe(res.body.income - res.body.expenses);
+    // una fecha sin movimientos da 0
+    const empty = await agent.get("/api/cash/summary?fecha=2000-01-01").expect(200);
+    expect(empty.body).toEqual({ income: 0, expenses: 0, balance: 0 });
   });
 });
