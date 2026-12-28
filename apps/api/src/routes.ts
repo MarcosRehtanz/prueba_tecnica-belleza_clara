@@ -1,8 +1,14 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { studioToday } from "@belleza-clara/shared";
 import type { Store } from "./store.js";
 import { validate } from "./middleware/validate.js";
 import type { z } from "zod";
-import type { AppointmentFilters, CreateAppointmentInput, CreateClientInput, CreateEmployeeInput, CreateExpenseInput, CreateServiceInput, UpdateClientInput, UpdateEmployeeInput, UpdateExpenseInput, UpdateServiceInput } from "@belleza-clara/shared";
+import type {
+  AppointmentFilters, BalanceCheckInput, CommissionPaymentInput, CreateAppointmentInput, CreateClientInput, CreateEmployeeInput,
+  CreateServiceInput, ExpenseInput, UpdateClientInput, UpdateEmployeeInput, UpdateServiceInput, UpdateStatusOutput,
+} from "@belleza-clara/shared";
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Errores de dominio → código HTTP + cuerpo estándar (el handler central responde). */
 export class HttpError extends Error {
@@ -10,6 +16,43 @@ export class HttpError extends Error {
     super(message);
   }
 }
+
+/**
+ * Teléfono ya usado por OTRA clienta → 409 con el error en el campo teléfono.
+ * La base también lo garantiza (`phone_normalized UNIQUE`); este chequeo previo
+ * solo existe para dar un mensaje con el nombre de la clienta dueña del número.
+ */
+function phoneConflict(store: Store, phone: string, path: string, exceptId?: string): HttpError | null {
+  const owner = store.findClientByPhone(phone);
+  if (!owner || owner.id === exceptId) return null;
+  const message = `Ya existe una clienta con ese teléfono (${owner.name}). Buscala por nombre o teléfono para elegirla.`;
+  return new HttpError(409, message, [{ path, message }]);
+}
+
+/**
+ * Empleada de un gasto: debe existir; y si se ASIGNA (alta, o cambio en una
+ * edición) tiene que estar activa. Un gasto viejo de una empleada que después
+ * se dio de baja se puede seguir editando sin cambiarla.
+ */
+function checkExpenseEmployee(store: Store, employeeId: string | undefined, previousId?: string): void {
+  if (!employeeId) return;
+  const employee = store.getEmployee(employeeId);
+  if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
+  if (!employee.active && employeeId !== previousId) {
+    throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
+  }
+}
+
+/** Fecha `AAAA-MM-DD` de la querystring: ausente = sin filtro; presente y mal formada = 400. */
+function queryDay(req: Request, key: string): string | undefined {
+  const raw = req.query[key];
+  if (raw === undefined || raw === "") return undefined;
+  if (typeof raw !== "string" || !DAY_PATTERN.test(raw)) {
+    throw new HttpError(400, "Los datos enviados no son válidos.", [{ path: key, message: "La fecha debe tener el formato AAAA-MM-DD" }]);
+  }
+  return raw;
+}
+const queryRange = (req: Request) => ({ desde: queryDay(req, "desde"), hasta: queryDay(req, "hasta") });
 
 type Schema = z.ZodTypeAny;
 
@@ -22,20 +65,27 @@ interface CatalogSchemas {
   updateClient: Schema;
   createExpense: Schema;
   updateExpense: Schema;
+  copyFixedExpenses: Schema;
+  createCommissionPayment: Schema;
+  createBalanceCheck: Schema;
 }
 
-export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
+/**
+ * @param today "hoy" del estudio. Por defecto el real; la demo con fecha fija
+ *   (`SEED_TODAY`, regresión visual) lo fija para que saldos y arqueos coincidan con sus datos.
+ */
+export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () => string = studioToday): Router {
   const router = Router();
 
   // Servicios
   router.get("/services", (_req, res) => res.json(store.listServices()));
   router.post("/services", validate(schemas.createService), (req, res) => {
     const b = req.body as CreateServiceInput;
-    res.status(201).json(store.addService({ ...b, active: b.active ?? true }));
+    res.status(201).json(store.addService({ name: b.name, category: b.category, price: b.price, active: b.active ?? true }));
   });
   router.put("/services/:id", validate(schemas.updateService), (req, res) => {
     const b = req.body as UpdateServiceInput;
-    const updated = store.updateService(String(req.params.id), { ...b, active: b.active ?? true });
+    const updated = store.updateService(String(req.params.id), { name: b.name, category: b.category, price: b.price, active: b.active ?? true });
     if (!updated) throw new HttpError(404, "El servicio no existe.");
     res.json(updated);
   });
@@ -44,79 +94,103 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
   router.get("/employees", (_req, res) => res.json(store.listEmployees()));
   router.post("/employees", validate(schemas.createEmployee), (req, res) => {
     const b = req.body as CreateEmployeeInput;
-    res.status(201).json(store.addEmployee({ name: b.name, specialty: b.specialty, active: b.active ?? true }));
+    res.status(201).json(store.addEmployee({ name: b.name, specialty: b.specialty, commissionPct: b.commissionPct ?? 0, active: b.active ?? true }));
   });
   router.put("/employees/:id", validate(schemas.updateEmployee), (req, res) => {
     const b = req.body as UpdateEmployeeInput;
-    const updated = store.updateEmployee(String(req.params.id), { name: b.name, specialty: b.specialty, active: b.active ?? true });
+    const updated = store.updateEmployee(String(req.params.id), { name: b.name, specialty: b.specialty, commissionPct: b.commissionPct ?? 0, active: b.active ?? true });
     if (!updated) throw new HttpError(404, "La empleada no existe.");
     res.json(updated);
   });
 
-  // Clientas (alimentadas por citas; también alta/edición manual)
-  router.get("/clients", (_req, res) => {
-    const appointments = store.listAppointments();
-    const items = store.listClients().map((c) => {
-      const mine = appointments.filter((a) => a.clientId === c.id);
-      const completed = mine.filter((a) => a.status === "completed");
-      const last = [...mine].sort((a, b) => b.dateTime.localeCompare(a.dateTime))[0];
-      return {
-        ...c,
-        appointmentsCount: mine.length,
-        lastVisit: last?.dateTime,
-        totalCompleted: completed.reduce((acc, a) => acc + a.precioCobrado, 0),
-      };
-    });
-    res.json(items);
-  });
+  // Clientas (alimentadas por citas; también alta/edición manual). El historial
+  // (cantidad de citas, última visita, total cobrado) lo agrega la base.
+  router.get("/clients", (_req, res) => res.json(store.listClientsWithStats()));
   router.post("/clients", validate(schemas.createClient), (req, res) => {
-    res.status(201).json(store.addClient(req.body as CreateClientInput));
+    const input = req.body as CreateClientInput;
+    const conflict = phoneConflict(store, input.phone, "phone");
+    if (conflict) throw conflict;
+    res.status(201).json(store.addClient({ name: input.name, phone: input.phone }));
   });
   router.put("/clients/:id", validate(schemas.updateClient), (req, res) => {
-    const updated = store.updateClient(String(req.params.id), req.body as UpdateClientInput);
+    const id = String(req.params.id);
+    const input = req.body as UpdateClientInput;
+    if (!store.getClient(id)) throw new HttpError(404, "La clienta no existe.");
+    const conflict = phoneConflict(store, input.phone, "phone", id);
+    if (conflict) throw conflict;
+    const updated = store.updateClient(id, { name: input.name, phone: input.phone });
     if (!updated) throw new HttpError(404, "La clienta no existe.");
     res.json(updated);
   });
 
-  // Gastos / insumos
-  router.get("/expenses", (_req, res) => {
-    const items = [...store.listExpenses()].sort((a, b) => b.date.localeCompare(a.date));
-    res.json(items);
-  });
+  // Gastos / insumos. Cada gasto se relaciona con una categoría (tabla propia:
+  // la API la busca por nombre o la crea), y opcionalmente con un rubro y una empleada.
+  router.get("/expenses", (req, res) => res.json(store.listExpenses(queryRange(req))));
+  router.get("/expense-categories", (_req, res) => res.json(store.listExpenseCategories()));
   router.post("/expenses", validate(schemas.createExpense), (req, res) => {
-    const b = req.body as CreateExpenseInput;
-    res.status(201).json(store.addExpense({ ...b, active: b.active ?? true }));
+    const b = req.body as ExpenseInput;
+    checkExpenseEmployee(store, b.employeeId);
+    res.status(201).json(store.addExpense({
+      concept: b.concept, category: b.category, serviceCategory: b.serviceCategory, employeeId: b.employeeId, amount: b.amount, date: b.date,
+      kind: b.kind, paymentMethod: b.paymentMethod, active: b.active,
+    }));
+  });
+  // Repite los gastos fijos del mes anterior que todavía no estén cargados en `month`.
+  router.post("/expenses/copy-fixed", validate(schemas.copyFixedExpenses), (req, res) => {
+    const { month } = req.body as { month: string };
+    res.status(201).json(store.copyFixedExpenses(month));
   });
   router.put("/expenses/:id", validate(schemas.updateExpense), (req, res) => {
-    const b = req.body as UpdateExpenseInput;
-    const updated = store.updateExpense(String(req.params.id), { ...b, active: b.active ?? true });
+    const id = String(req.params.id);
+    const b = req.body as ExpenseInput;
+    const current = store.getExpense(id);
+    if (!current) throw new HttpError(404, "El gasto no existe.");
+    checkExpenseEmployee(store, b.employeeId, current.employeeId);
+    const updated = store.updateExpense(id, {
+      concept: b.concept, category: b.category, serviceCategory: b.serviceCategory, employeeId: b.employeeId, amount: b.amount, date: b.date,
+      kind: b.kind, paymentMethod: b.paymentMethod, active: b.active,
+    });
     if (!updated) throw new HttpError(404, "El gasto no existe.");
     res.json(updated);
   });
   // Borrado LÓGICO: el registro queda para auditoría pero deja de contar en caja.
   router.delete("/expenses/:id", (req, res) => {
-    const expense = store.getExpense(String(req.params.id));
-    if (!expense) throw new HttpError(404, "El gasto no existe.");
-    res.json(store.updateExpense(expense.id, { ...expense, active: false }) ?? expense);
+    const updated = store.deactivateExpense(String(req.params.id));
+    if (!updated) throw new HttpError(404, "El gasto no existe.");
+    res.json(updated);
   });
 
-  // Resumen de caja (ingresos completadas - gastos). Filtros opcionales: fecha exacta o período desde/hasta.
+  // Resultado del período (ingresos − comisiones − gastos). Filtros opcionales:
+  // fecha exacta o período desde/hasta. Un filtro mal formado es 400, no "se ignora".
   router.get("/cash/summary", (req, res) => {
-    const fecha = typeof req.query.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.fecha) ? req.query.fecha : undefined;
-    const desde = typeof req.query.desde === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.desde) ? req.query.desde : undefined;
-    const hasta = typeof req.query.hasta === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.hasta) ? req.query.hasta : undefined;
-    let appts = store.listAppointments().filter((a) => a.status === "completed");
-    let expenses = store.listExpenses().filter((e) => e.active !== false);
-    if (fecha) {
-      appts = appts.filter((a) => a.dateTime.startsWith(fecha));
-      expenses = expenses.filter((e) => e.date === fecha);
-    } else {
-      if (desde) { appts = appts.filter((a) => a.dateTime.slice(0, 10) >= desde); expenses = expenses.filter((e) => e.date >= desde); }
-      if (hasta) { appts = appts.filter((a) => a.dateTime.slice(0, 10) <= hasta); expenses = expenses.filter((e) => e.date <= hasta); }
+    res.json(store.cashSummary({ fecha: queryDay(req, "fecha"), ...queryRange(req) }));
+  });
+
+  // Caja (efectivo) y Cuenta (transferencias): saldos, movimientos y arqueos.
+  router.get("/cash/accounts", (_req, res) => res.json(store.accountBalances(today())));
+  router.get("/cash/movements", (req, res) => res.json(store.cashMovements(queryRange(req))));
+  router.post("/cash/checks", validate(schemas.createBalanceCheck), (req, res) => {
+    const b = req.body as BalanceCheckInput;
+    // el arqueo es de HOY (en la zona del estudio): compara contra el saldo de ahora
+    res.status(201).json(store.addBalanceCheck({ account: b.account, counted: b.counted, notes: b.notes, date: today() }));
+  });
+
+  // Comisiones: liquidación del período y pagos a las empleadas.
+  router.get("/commissions", (req, res) => res.json(store.commissionReport(queryRange(req))));
+  router.get("/commission-payments", (req, res) => res.json(store.listCommissionPayments(queryRange(req))));
+  router.post("/commission-payments", validate(schemas.createCommissionPayment), (req, res) => {
+    const b = req.body as CommissionPaymentInput;
+    // se le puede pagar a una empleada dada de baja (se le sigue debiendo), pero tiene que existir
+    if (!store.getEmployee(b.employeeId)) {
+      throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
     }
-    const income = appts.reduce((acc, a) => acc + a.precioCobrado, 0);
-    const expenseTotal = expenses.reduce((acc, e) => acc + e.amount, 0);
-    res.json({ income, expenses: expenseTotal, balance: income - expenseTotal });
+    res.status(201).json(store.addCommissionPayment({ employeeId: b.employeeId, amount: b.amount, date: b.date, paymentMethod: b.paymentMethod, notes: b.notes }));
+  });
+  // Anular (baja lógica): queda registrado pero deja de contar.
+  router.delete("/commission-payments/:id", (req, res) => {
+    const updated = store.deactivateCommissionPayment(String(req.params.id));
+    if (!updated) throw new HttpError(404, "El pago no existe.");
+    res.json(updated);
   });
 
   return router;
@@ -131,117 +205,88 @@ interface AppointmentSchemas {
 export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): Router {
   const router = Router();
 
+  // Filtrado, orden (dateTime desc), paginación y resumen sobre el conjunto
+  // filtrado se resuelven en SQL (ver SqliteStore.queryAppointments).
   router.get("/appointments", validate(schemas.filters, "query"), (req, res) => {
-    const { q, status, estado, employeeId, category, categoria, fecha, desde, hasta, page, limit } = req.query as unknown as AppointmentFilters;
-    const statusFilter = status ?? estado;
-    const categoryFilter = category ?? categoria;
-
-    let items = store.listAppointments();
-    if (q) {
-      const needle = q.toLowerCase();
-      items = items.filter((a) => a.clientName.toLowerCase().includes(needle) || a.clientPhone.toLowerCase().includes(needle));
-    }
-    if (statusFilter) items = items.filter((a) => a.status === statusFilter);
-    if (employeeId) items = items.filter((a) => a.employeeId === employeeId);
-    if (fecha) items = items.filter((a) => a.dateTime.startsWith(fecha));
-    // Rango inclusivo por día (vista calendario Semana/Mes): compara el AAAA-MM-DD del dateTime.
-    if (desde) items = items.filter((a) => a.dateTime.slice(0, 10) >= desde);
-    if (hasta) items = items.filter((a) => a.dateTime.slice(0, 10) <= hasta);
-    if (categoryFilter) {
-      const idsOfCategory = new Set(store.listServices().filter((s) => s.category === categoryFilter).map((s) => s.id));
-      items = items.filter((a) => idsOfCategory.has(a.serviceId));
-    }
-
-    // Orden: más recientes primero (dateTime descendente).
-    items.sort((a, b) => b.dateTime.localeCompare(a.dateTime));
-
-    // summary sobre el conjunto FILTRADO (no sobre todas las citas).
-    const completed = items.filter((a) => a.status === "completed");
-    const summary = {
-      completedRevenue: completed.reduce((acc, a) => acc + a.precioCobrado, 0),
-      countByStatus: {
-        pending: items.filter((a) => a.status === "pending").length,
-        completed: completed.length,
-        cancelled: items.filter((a) => a.status === "cancelled").length,
-      },
-    };
-
-    const total = items.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const safePage = Math.min(page, totalPages);
-    const start = (safePage - 1) * limit;
-    // Anotación de solo lectura para la tabla: nombre del servicio y de la empleada.
-    const serviceNames = new Map(store.listServices().map((sv) => [sv.id, sv.name]));
-    const employeeNames = new Map(store.listEmployees().map((e) => [e.id, e.name]));
-    const annotated = items.slice(start, start + limit).map((a) => ({
-      ...a,
-      serviceName: serviceNames.get(a.serviceId) ?? "—",
-      employeeName: employeeNames.get(a.employeeId) ?? "—",
-    }));
-    res.json({ items: annotated, total, page: safePage, totalPages, summary });
+    const f = req.query as unknown as AppointmentFilters;
+    res.json(
+      store.queryAppointments({
+        q: f.q,
+        status: f.status ?? f.estado,
+        employeeId: f.employeeId,
+        category: f.category ?? f.categoria,
+        fecha: f.fecha,
+        desde: f.desde,
+        hasta: f.hasta,
+        page: f.page,
+        limit: f.limit,
+      }),
+    );
   });
 
   router.get("/appointments/:id", (req, res) => {
     const appointment = store.getAppointment(String(req.params.id));
     if (!appointment) throw new HttpError(404, "La cita no existe.");
-    const service = store.getService(appointment.serviceId);
-    const employee = store.getEmployee(appointment.employeeId);
-    res.json({
-      ...appointment,
-      serviceName: service?.name ?? "—",
-      employeeName: employee?.name ?? "—",
-      serviceCategory: service?.category ?? null,
-    });
+    res.json(appointment);
   });
 
   router.post("/appointments", validate(schemas.create), (req, res) => {
     const input = req.body as CreateAppointmentInput;
-    const service = store.getService(input.serviceId);
-    if (!service) throw new HttpError(422, "El servicio seleccionado no existe.", [{ path: "serviceId", message: "El servicio seleccionado no existe." }]);
-    if (!service.active) throw new HttpError(422, "El servicio seleccionado no está activo.", [{ path: "serviceId", message: "El servicio seleccionado no está activo." }]);
-    const employee = store.getEmployee(input.employeeId);
-    if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
-    if (!employee.active) throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
+    // Todo el alta (clienta nueva + cita) en UNA transacción: si algo falla, no
+    // queda una clienta creada sin su cita.
+    const created = store.transaction(() => {
+      const service = store.getService(input.serviceId);
+      if (!service) throw new HttpError(422, "El servicio seleccionado no existe.", [{ path: "serviceId", message: "El servicio seleccionado no existe." }]);
+      if (!service.active) throw new HttpError(422, "El servicio seleccionado no está activo.", [{ path: "serviceId", message: "El servicio seleccionado no está activo." }]);
+      const employee = store.getEmployee(input.employeeId);
+      if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
+      if (!employee.active) throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
 
-    // Clienta: si eligió una existente se usa tal cual; si no, se crea/actualiza a demanda por teléfono.
-    let client;
-    if (input.clientId) {
-      const existing = store.getClient(input.clientId);
-      if (!existing) throw new HttpError(422, "La clienta seleccionada no existe.", [{ path: "clientId", message: "La clienta seleccionada no existe." }]);
-      client = existing;
-    } else {
-      if (!input.clientName || !input.clientPhone) {
-        throw new HttpError(400, "Los datos enviados no son válidos.", [{ path: "clientName", message: "Elegí una clienta existente o escribí nombre y teléfono para crearla" }]);
+      // Clienta: si eligió una existente se usa tal cual; si no, se crea a demanda.
+      // Un teléfono que ya pertenece a otra clienta NO la renombra en silencio: si
+      // el nombre coincide se reutiliza; si no, 409 para que la elija del buscador.
+      let client;
+      if (input.clientId) {
+        client = store.getClient(input.clientId);
+        if (!client) throw new HttpError(422, "La clienta seleccionada no existe.", [{ path: "clientId", message: "La clienta seleccionada no existe." }]);
+      } else {
+        if (!input.clientName || !input.clientPhone) {
+          throw new HttpError(400, "Los datos enviados no son válidos.", [{ path: "clientName", message: "Elegí una clienta existente o escribí nombre y teléfono para crearla" }]);
+        }
+        const owner = store.findClientByPhone(input.clientPhone);
+        if (owner && owner.name.trim().toLowerCase() === input.clientName.trim().toLowerCase()) {
+          client = owner;
+        } else {
+          const conflict = phoneConflict(store, input.clientPhone, "clientPhone");
+          if (conflict) throw conflict;
+          client = store.addClient({ name: input.clientName, phone: input.clientPhone });
+        }
       }
-      client = store.upsertClient({ name: input.clientName, phone: input.clientPhone });
-    }
-    const precioCobrado = input.precioCobrado ?? service.price;
-    const created = store.addAppointment({
-      clientId: client.id,
-      clientName: client.name,
-      clientPhone: client.phone,
-      serviceId: input.serviceId,
-      employeeId: input.employeeId,
-      dateTime: input.dateTime,
-      precioCobrado,
-      notes: input.notes,
+      return store.addAppointment({
+        clientId: client.id,
+        clientName: client.name,
+        clientPhone: client.phone,
+        serviceId: input.serviceId,
+        employeeId: input.employeeId,
+        dateTime: input.dateTime,
+        precioCobrado: input.precioCobrado ?? service.price,
+        listPrice: service.price,
+        notes: input.notes,
+      });
     });
     res.status(201).json(created);
   });
 
   router.patch("/appointments/:id/status", validate(schemas.updateStatus), (req, res) => {
     // Validar ANTES de simular: un body inválido debe dar 400 aunque venga ?simulateError=true.
-    const { status } = req.body as { status: "completed" | "cancelled" };
+    const { status, paymentMethod } = req.body as UpdateStatusOutput;
     if (req.query.simulateError === "true") {
       throw new HttpError(500, "Fallo simulado del servidor.");
     }
-    const appointment = store.getAppointment(String(req.params.id));
-    if (!appointment) throw new HttpError(404, "La cita no existe.");
-    if (appointment.status !== "pending") {
-      throw new HttpError(409, "Esta cita ya está completada o cancelada.");
-    }
-    const updated = store.updateAppointmentStatus(appointment.id, status);
-    res.json(updated);
+    const result = store.transitionAppointmentStatus(String(req.params.id), status, paymentMethod);
+    if (!result.ok && result.reason === "not_found") throw new HttpError(404, "La cita no existe.");
+    if (!result.ok) throw new HttpError(409, "Esta cita ya está completada o cancelada.");
+    res.json(result.appointment);
   });
 
   return router;

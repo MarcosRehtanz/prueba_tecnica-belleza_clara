@@ -1,16 +1,198 @@
-import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import type { Appointment, Client, Employee, Expense, Service } from "@belleza-clara/shared";
+import { readFileSync } from "node:fs";
+import {
+  studioToday,
+  type AccountBalances,
+  type BalanceCheck,
+  type CashMovement,
+  type CommissionPayment,
+  type CommissionReport,
+  type ExpenseKind,
+  type PaymentMethod,
+  type Appointment,
+  type AppointmentStatus,
+  type AppointmentSummary,
+  type CashSummary,
+  type Client,
+  type Employee,
+  type Expense,
+  type ExpenseCategory,
+  type ListedAppointment,
+  type Service,
+  type ServiceCategory,
+} from "@belleza-clara/shared";
 
-/** Datos tal como los guarda `seed.json`: fechas en offsets de días contra "ahora". */
+// ------------------------------------------------------------------ contrato
+
+/** Filtros de la agenda ya validados (los arma la ruta desde `appointmentFiltersSchema`). */
+export interface AppointmentQuery {
+  q?: string;
+  status?: AppointmentStatus;
+  employeeId?: string;
+  category?: ServiceCategory;
+  /** Día exacto `AAAA-MM-DD`. */
+  fecha?: string;
+  /** Rango inclusivo por día (vista calendario). */
+  desde?: string;
+  hasta?: string;
+  page: number;
+  limit: number;
+}
+
+/** Página de citas + resumen calculado sobre TODO el conjunto filtrado. */
+export interface AppointmentPage {
+  items: ListedAppointment[];
+  total: number;
+  page: number;
+  totalPages: number;
+  summary: AppointmentSummary;
+}
+
+/** Ficha de una cita con los nombres del servicio y la empleada. */
+export type AppointmentDetail = ListedAppointment & { serviceCategory: ServiceCategory | null };
+
+/** Clienta con su historial agregado (pantalla Clientas). */
+export interface ClientWithStats extends Client {
+  appointmentsCount: number;
+  lastVisit?: string;
+  totalCompleted: number;
+}
+
+/** Resultado de un cambio de estado atómico (solo desde `pending`). */
+export type StatusTransition =
+  | { ok: true; appointment: Appointment }
+  | { ok: false; reason: "not_found" | "conflict" };
+
+export type NewAppointment = Omit<Appointment, "id" | "status">;
+
+/** Gasto a guardar: la categoría va por nombre (se busca o se crea en la tabla de categorías). */
+export interface NewExpense {
+  concept: string;
+  category: string;
+  serviceCategory?: ServiceCategory;
+  employeeId?: string;
+  amount: number;
+  date: string;
+  kind: ExpenseKind;
+  paymentMethod: PaymentMethod;
+  active: boolean;
+}
+
+/** Rango inclusivo por día (`AAAA-MM-DD`); sin límites = todo el historial. */
+export interface DayRange {
+  desde?: string;
+  hasta?: string;
+}
+
+export interface NewCommissionPayment {
+  employeeId: string;
+  amount: number;
+  date: string;
+  paymentMethod: PaymentMethod;
+  notes?: string;
+}
+
+/**
+ * Acceso a datos de la API. Las rutas solo conocen esta interfaz: la
+ * implementación (`SqliteStore`) puede cambiarse sin tocarlas.
+ */
+export interface Store {
+  listServices(): Service[];
+  getService(id: string): Service | undefined;
+  addService(input: Omit<Service, "id">): Service;
+  updateService(id: string, input: Omit<Service, "id">): Service | undefined;
+
+  listEmployees(): Employee[];
+  getEmployee(id: string): Employee | undefined;
+  addEmployee(input: Omit<Employee, "id">): Employee;
+  updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined;
+
+  listClientsWithStats(): ClientWithStats[];
+  getClient(id: string): Client | undefined;
+  /** Clienta cuyo teléfono normalizado coincide (sin espacios ni guiones). */
+  findClientByPhone(phone: string): Client | undefined;
+  /** Lanza `ConstraintError("unique", "phone")` si el teléfono ya existe. */
+  addClient(input: Omit<Client, "id">): Client;
+  updateClient(id: string, input: Omit<Client, "id">): Client | undefined;
+
+  /** Gastos ordenados por fecha descendente (incluye los dados de baja), opcionalmente de un rango. */
+  listExpenses(range?: DayRange): Expense[];
+  getExpense(id: string): Expense | undefined;
+  addExpense(input: NewExpense): Expense;
+  updateExpense(id: string, input: NewExpense): Expense | undefined;
+  /** Baja lógica: deja de contar en caja pero queda registrado. */
+  deactivateExpense(id: string): Expense | undefined;
+  /** Categorías de gasto existentes (para sugerir al cargar) con su uso. */
+  listExpenseCategories(): ExpenseCategory[];
+  /** Repite en `month` (AAAA-MM) los gastos fijos del mes anterior que falten. Devuelve los creados. */
+  copyFixedExpenses(month: string): Expense[];
+
+  queryAppointments(query: AppointmentQuery): AppointmentPage;
+  getAppointment(id: string): AppointmentDetail | undefined;
+  addAppointment(input: NewAppointment): Appointment;
+  /**
+   * `pending` → `to` en una sola operación: dos pedidos simultáneos no pueden pisarse.
+   * Al completar guarda el medio de pago y el % de comisión actual de la empleada.
+   */
+  transitionAppointmentStatus(id: string, to: Exclude<AppointmentStatus, "pending">, paymentMethod?: PaymentMethod): StatusTransition;
+
+  /** Resultado del período: ingresos − comisiones − gastos, con sus desgloses. */
+  cashSummary(range: { fecha?: string; desde?: string; hasta?: string }): CashSummary;
+
+  /** Liquidación de comisiones del período por empleada, con el saldo acumulado a pagar. */
+  commissionReport(range: DayRange): CommissionReport;
+  listCommissionPayments(range?: DayRange): CommissionPayment[];
+  getCommissionPayment(id: string): CommissionPayment | undefined;
+  addCommissionPayment(input: NewCommissionPayment): CommissionPayment;
+  /** Anula un pago (baja lógica). */
+  deactivateCommissionPayment(id: string): CommissionPayment | undefined;
+
+  /** Saldo de Caja (efectivo) y Cuenta (transferencias) al día `today`, con su último arqueo. */
+  accountBalances(today: string): AccountBalances;
+  /** Registra un arqueo: guarda lo esperado en este momento y lo contado (la diferencia ajusta el saldo). */
+  addBalanceCheck(input: { account: PaymentMethod; counted: number; notes?: string; date: string }): BalanceCheck;
+  /** Entradas y salidas de Caja y Cuenta en el período (más recientes primero). */
+  cashMovements(range: DayRange): CashMovement[];
+
+  /** Ejecuta `fn` en una transacción: todo o nada. */
+  transaction<T>(fn: () => T): T;
+  close(): void;
+}
+
+/**
+ * Violación de una regla de integridad de la base (único, clave foránea, CHECK).
+ * El manejador central la traduce a 409 con el formato estándar.
+ */
+export class ConstraintError extends Error {
+  constructor(
+    readonly kind: "unique" | "foreign_key" | "check",
+    readonly field?: string,
+  ) {
+    super(kind === "unique" ? "Ya existe un registro con ese dato." : "Los datos violan una regla de integridad.");
+    this.name = "ConstraintError";
+  }
+}
+
+/** Teléfono sin espacios ni guiones: identifica a la clienta. */
+export function normPhone(phone: string): string {
+  return phone.replace(/[\s-]/g, "");
+}
+
+// --------------------------------------------------------------------- seed
+
+/** Datos tal como los guarda `seed.json`: fechas en offsets de días contra "hoy". */
 interface SeedService { id: string; name: string; price: number; category: Service["category"]; active: boolean }
-interface SeedEmployee { id: string; name: string; specialty?: string; active: boolean }
+interface SeedEmployee { id: string; name: string; specialty?: string; commissionPct?: number; active: boolean }
 interface SeedClient { id: string; name: string; phone: string }
-interface SeedExpense { id: string; concept: string; category: string; amount: number; dayOffset: number }
+interface SeedExpense {
+  id: string; concept: string; category: string; amount: number; dayOffset: number;
+  serviceCategory?: ServiceCategory; employeeId?: string; kind?: ExpenseKind; paymentMethod?: PaymentMethod;
+}
+interface SeedCommissionPayment { id: string; employeeId: string; amount: number; dayOffset: number; paymentMethod: PaymentMethod; notes?: string }
+interface SeedBalanceCheck { id: string; account: PaymentMethod; counted: number; dayOffset: number; notes?: string }
 interface SeedAppointment {
   id: string; clientId: string; clientName: string; clientPhone: string; serviceId: string; employeeId: string;
-  dayOffset: number; hour: number; status: Appointment["status"]; precioCobrado: number; notes?: string;
+  dayOffset: number; hour: number; status: Appointment["status"]; precioCobrado: number; listPrice?: number;
+  paymentMethod?: PaymentMethod; notes?: string;
 }
 interface SeedFile {
   services: SeedService[];
@@ -18,219 +200,89 @@ interface SeedFile {
   clients: SeedClient[];
   appointments: SeedAppointment[];
   expenses: SeedExpense[];
+  commissionPayments?: SeedCommissionPayment[];
+  /** Arqueos iniciales: fijan el saldo de Caja/Cuenta en ese día. */
+  balanceChecks?: SeedBalanceCheck[];
 }
 
-export interface Store {
-  listServices(): Service[];
-  getService(id: string): Service | undefined;
-  addService(input: Omit<Service, "id">): Service;
-  updateService(id: string, input: Omit<Service, "id">): Service | undefined;
-  listEmployees(): Employee[];
-  getEmployee(id: string): Employee | undefined;
-  addEmployee(input: { name: string; specialty?: string; active: boolean }): Employee;
-  updateEmployee(id: string, input: { name: string; specialty?: string; active: boolean }): Employee | undefined;
-  listClients(): Client[];
-  getClient(id: string): Client | undefined;
-  addClient(input: Omit<Client, "id">): Client;
-  updateClient(id: string, input: Omit<Client, "id">): Client | undefined;
-  upsertClient(input: Omit<Client, "id">): Client;
-  listExpenses(): Expense[];
-  getExpense(id: string): Expense | undefined;
-  addExpense(input: Omit<Expense, "id">): Expense;
-  updateExpense(id: string, input: Omit<Expense, "id">): Expense | undefined;
-  listAppointments(): Appointment[];
-  getAppointment(id: string): Appointment | undefined;
-  addAppointment(input: Omit<Appointment, "id" | "status">): Appointment;
-  updateAppointmentStatus(id: string, status: Appointment["status"]): Appointment | undefined;
+/** Datos listos para insertar (fechas reales). */
+export interface DataSet {
+  services: Service[];
+  employees: Employee[];
+  clients: Client[];
+  expenses: Array<NewExpense & { id: string }>;
+  appointments: Appointment[];
+  commissionPayments?: Array<NewCommissionPayment & { id: string }>;
+  balanceChecks?: Array<{ id: string; account: PaymentMethod; counted: number; date: string; notes?: string }>;
 }
 
-const DATETIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-
-function expandDateTime(now: Date, dayOffset: number, hour: number): string {
-  const d = new Date(now);
-  d.setDate(d.getDate() + dayOffset);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(hour)}:00`;
-}
-function expandDate(now: Date, dayOffset: number): string {
-  const d = new Date(now);
-  d.setDate(d.getDate() + dayOffset);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/**
+ * Las fechas del seed son offsets de días contra HOY EN LA ZONA DEL ESTUDIO
+ * (no la del servidor): un proceso en UTC genera la misma demo que uno en Argentina.
+ */
+function shiftDayKey(dayKey: string, dayOffset: number): string {
+  const d = new Date(`${dayKey}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dayOffset);
+  return d.toISOString().slice(0, 10);
 }
 
-function normPhone(phone: string): string {
-  return phone.replace(/[\s-]/g, "");
+/** Lee `seed.json` y expande sus offsets contra hoy: la demo siempre está viva. */
+export function loadSeed(seedPath: string, today: string = studioToday()): DataSet {
+  const seed = JSON.parse(readFileSync(seedPath, "utf8")) as SeedFile;
+  return {
+    services: seed.services.map((s) => ({ ...s })),
+    employees: seed.employees.map((e) => ({ id: e.id, name: e.name, specialty: e.specialty, commissionPct: e.commissionPct ?? 0, active: e.active })),
+    clients: seed.clients.map((c) => ({ ...c })),
+    expenses: seed.expenses.map((e) => ({
+      id: e.id, concept: e.concept, category: e.category, serviceCategory: e.serviceCategory, employeeId: e.employeeId,
+      amount: e.amount, date: shiftDayKey(today, e.dayOffset), kind: e.kind ?? "variable", paymentMethod: e.paymentMethod ?? "cash", active: true,
+    })),
+    appointments: seed.appointments.map((a) => ({
+      id: a.id,
+      clientId: a.clientId,
+      clientName: a.clientName,
+      clientPhone: a.clientPhone,
+      serviceId: a.serviceId,
+      employeeId: a.employeeId,
+      dateTime: `${shiftDayKey(today, a.dayOffset)}T${String(a.hour).padStart(2, "0")}:00`,
+      status: a.status,
+      precioCobrado: a.precioCobrado,
+      listPrice: a.listPrice,
+      // la comisión la completa la importación con el % de la empleada
+      paymentMethod: a.status === "completed" ? (a.paymentMethod ?? "cash") : undefined,
+      notes: a.notes,
+    })),
+    commissionPayments: (seed.commissionPayments ?? []).map((p) => ({
+      id: p.id, employeeId: p.employeeId, amount: p.amount, date: shiftDayKey(today, p.dayOffset), paymentMethod: p.paymentMethod, notes: p.notes,
+    })),
+    balanceChecks: (seed.balanceChecks ?? []).map((c) => ({ id: c.id, account: c.account, counted: c.counted, date: shiftDayKey(today, c.dayOffset), notes: c.notes })),
+  };
 }
 
-export class JsonStore implements Store {
-  private services: Service[] = [];
-  private employees: Employee[] = [];
-  private clients: Client[] = [];
-  private expenses: Expense[] = [];
-  private appointments: Appointment[] = [];
-
-  constructor(
-    private readonly filePath: string,
-    private readonly seedPath: string,
-  ) {
-    if (!this.load()) this.bootstrap();
-  }
-
-  private load(): boolean {
-    try {
-      const raw = readFileSync(this.filePath, "utf8");
-      const data = JSON.parse(raw) as {
-        services: Service[]; employees: Employee[]; clients: Client[]; expenses: Expense[]; appointments: Appointment[];
-      };
-      if (![data.services, data.employees, data.clients, data.expenses, data.appointments].every(Array.isArray)) return false;
-      this.services = data.services;
-      this.employees = data.employees;
-      this.clients = data.clients;
-      this.expenses = data.expenses;
-      this.appointments = data.appointments;
-      return true;
-    } catch {
-      return false;
+/**
+ * Lee el `db.json` de la versión anterior (persistencia en archivo JSON) para
+ * migrarlo una sola vez a la base. Devuelve `null` si no existe o está roto.
+ */
+export function loadLegacyJson(path: string): DataSet | null {
+  try {
+    const data = JSON.parse(readFileSync(path, "utf8")) as Partial<DataSet>;
+    const { services, employees, clients, expenses, appointments } = data;
+    if (!Array.isArray(services) || !Array.isArray(employees) || !Array.isArray(clients) || !Array.isArray(expenses) || !Array.isArray(appointments)) {
+      return null;
     }
-  }
-
-  private bootstrap(): void {
-    const seed = JSON.parse(readFileSync(this.seedPath, "utf8")) as SeedFile;
-    const now = new Date();
-    this.services = seed.services.map((s) => ({ ...s }));
-    this.employees = seed.employees.map((e) => ({ id: e.id, name: e.name, specialty: e.specialty, active: e.active }));
-    this.clients = seed.clients.map((c) => ({ ...c }));
-    this.expenses = seed.expenses.map((e) => ({ id: e.id, concept: e.concept, category: e.category, amount: e.amount, date: expandDate(now, e.dayOffset), active: true }));
-    this.appointments = seed.appointments.map((a) => {
-      const dateTime = expandDateTime(now, a.dayOffset, a.hour);
-      if (!DATETIME_PATTERN.test(dateTime)) throw new Error(`dateTime generado inválido: ${dateTime}`);
-      return {
-        id: a.id,
-        clientId: a.clientId,
-        clientName: a.clientName,
-        clientPhone: a.clientPhone,
-        serviceId: a.serviceId,
-        employeeId: a.employeeId,
-        dateTime,
-        status: a.status,
-        precioCobrado: a.precioCobrado,
-        notes: a.notes,
-      };
-    });
-    this.persist();
-  }
-
-  private persist(): void {
-    mkdirSync(dirname(this.filePath), { recursive: true });
-    const tmp = join(dirname(this.filePath), `.db.${process.pid}.tmp`);
-    writeFileSync(tmp, JSON.stringify({ services: this.services, employees: this.employees, clients: this.clients, expenses: this.expenses, appointments: this.appointments }, null, 2));
-    renameSync(tmp, this.filePath);
-  }
-
-  listServices(): Service[] { return [...this.services]; }
-  getService(id: string): Service | undefined { return this.services.find((s) => s.id === id); }
-  addService(input: Omit<Service, "id">): Service {
-    const service: Service = { id: `srv-${randomUUID().slice(0, 8)}`, ...input, active: input.active ?? true };
-    this.services.push(service);
-    this.persist();
-    return service;
-  }
-  updateService(id: string, input: Omit<Service, "id">): Service | undefined {
-    const index = this.services.findIndex((s) => s.id === id);
-    if (index === -1) return undefined;
-    const updated: Service = { id, ...input, active: input.active ?? true };
-    this.services[index] = updated;
-    this.persist();
-    return updated;
-  }
-
-  listEmployees(): Employee[] { return [...this.employees]; }
-  getEmployee(id: string): Employee | undefined { return this.employees.find((e) => e.id === id); }
-  addEmployee(input: { name: string; specialty?: string; active: boolean }): Employee {
-    const employee: Employee = { id: `emp-${randomUUID().slice(0, 8)}`, name: input.name, specialty: input.specialty, active: input.active };
-    this.employees.push(employee);
-    this.persist();
-    return employee;
-  }
-  updateEmployee(id: string, input: { name: string; specialty?: string; active: boolean }): Employee | undefined {
-    const index = this.employees.findIndex((e) => e.id === id);
-    if (index === -1) return undefined;
-    const updated: Employee = { id, name: input.name, specialty: input.specialty, active: input.active };
-    this.employees[index] = updated;
-    this.persist();
-    return updated;
-  }
-
-  listClients(): Client[] { return [...this.clients]; }
-  getClient(id: string): Client | undefined { return this.clients.find((c) => c.id === id); }
-  addClient(input: Omit<Client, "id">): Client {
-    const existing = this.clients.find((c) => normPhone(c.phone) === normPhone(input.phone));
-    if (existing) {
-      // si ya existe por teléfono, actualizamos nombre/teléfono (misma regla que upsert)
-      existing.name = input.name;
-      existing.phone = input.phone;
-      this.persist();
-      return existing;
-    }
-    const client: Client = { id: `cli-${randomUUID().slice(0, 8)}`, ...input };
-    this.clients.push(client);
-    this.persist();
-    return client;
-  }
-  updateClient(id: string, input: Omit<Client, "id">): Client | undefined {
-    const index = this.clients.findIndex((c) => c.id === id);
-    if (index === -1) return undefined;
-    const updated: Client = { id, ...input };
-    this.clients[index] = updated;
-    this.persist();
-    return updated;
-  }
-  /** Crea o actualiza por teléfono normalizado (flujo "clienta a demanda"). */
-  upsertClient(input: Omit<Client, "id">): Client {
-    const existing = this.clients.find((c) => normPhone(c.phone) === normPhone(input.phone));
-    if (existing) {
-      existing.name = input.name;
-      existing.phone = input.phone;
-      this.persist();
-      return existing;
-    }
-    const client: Client = { id: `cli-${randomUUID().slice(0, 8)}`, ...input };
-    this.clients.push(client);
-    this.persist();
-    return client;
-  }
-
-  listExpenses(): Expense[] { return [...this.expenses]; }
-  getExpense(id: string): Expense | undefined { return this.expenses.find((e) => e.id === id); }
-  addExpense(input: Omit<Expense, "id">): Expense {
-    const expense: Expense = { id: `exp-${randomUUID().slice(0, 8)}`, ...input, active: input.active ?? true };
-    this.expenses.push(expense);
-    this.persist();
-    return expense;
-  }
-  updateExpense(id: string, input: Omit<Expense, "id">): Expense | undefined {
-    const index = this.expenses.findIndex((e) => e.id === id);
-    if (index === -1) return undefined;
-    const updated: Expense = { id, ...input };
-    this.expenses[index] = updated;
-    this.persist();
-    return updated;
-  }
-
-  listAppointments(): Appointment[] { return [...this.appointments]; }
-  getAppointment(id: string): Appointment | undefined { return this.appointments.find((a) => a.id === id); }
-  addAppointment(input: Omit<Appointment, "id" | "status">): Appointment {
-    const appointment: Appointment = { id: `apt-${randomUUID().slice(0, 8)}`, status: "pending", ...input };
-    this.appointments.push(appointment);
-    this.persist();
-    return appointment;
-  }
-  updateAppointmentStatus(id: string, status: Appointment["status"]): Appointment | undefined {
-    const appointment = this.getAppointment(id);
-    if (!appointment) return undefined;
-    appointment.status = status;
-    this.persist();
-    return appointment;
+    // el db.json viejo no tenía rubro ni empleada en los gastos: quedan vacíos
+    return {
+      services,
+      employees: employees.map((e) => ({ ...e, commissionPct: e.commissionPct ?? 0 })),
+      clients,
+      // el db.json viejo no sabía cómo se cobró: lo completado se toma como efectivo
+      appointments: appointments.map((a) => ({ ...a, paymentMethod: a.status === "completed" ? (a.paymentMethod ?? "cash") : undefined })),
+      expenses: expenses.map((e) => ({
+        id: e.id, concept: e.concept, category: e.category, amount: e.amount, date: e.date,
+        kind: "variable" as const, paymentMethod: "cash" as const, active: e.active !== false,
+      })),
+    };
+  } catch {
+    return null;
   }
 }
