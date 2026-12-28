@@ -31,6 +31,8 @@ export interface Store {
   updateEmployee(id: string, input: { name: string; specialty?: string; active: boolean }): Employee | undefined;
   listClients(): Client[];
   getClient(id: string): Client | undefined;
+  addClient(input: Omit<Client, "id">): Client;
+  updateClient(id: string, input: Omit<Client, "id">): Client | undefined;
   upsertClient(input: Omit<Client, "id">): Client;
   listExpenses(): Expense[];
   addExpense(input: Omit<Expense, "id">): Expense;
@@ -160,6 +162,28 @@ export class JsonStore implements Store {
 
   listClients(): Client[] { return [...this.clients]; }
   getClient(id: string): Client | undefined { return this.clients.find((c) => c.id === id); }
+  addClient(input: Omit<Client, "id">): Client {
+    const existing = this.clients.find((c) => normPhone(c.phone) === normPhone(input.phone));
+    if (existing) {
+      // si ya existe por teléfono, actualizamos nombre/teléfono (misma regla que upsert)
+      existing.name = input.name;
+      existing.phone = input.phone;
+      this.persist();
+      return existing;
+    }
+    const client: Client = { id: `cli-${randomUUID().slice(0, 8)}`, ...input };
+    this.clients.push(client);
+    this.persist();
+    return client;
+  }
+  updateClient(id: string, input: Omit<Client, "id">): Client | undefined {
+    const index = this.clients.findIndex((c) => c.id === id);
+    if (index === -1) return undefined;
+    const updated: Client = { id, ...input };
+    this.clients[index] = updated;
+    this.persist();
+    return updated;
+  }
   /** Crea o actualiza por teléfono normalizado (flujo "clienta a demanda"). */
   upsertClient(input: Omit<Client, "id">): Client {
     const existing = this.clients.find((c) => normPhone(c.phone) === normPhone(input.phone));

@@ -8,6 +8,7 @@ import {
   createEmployeeSchema,
   createExpenseSchema,
   createServiceSchema,
+  updateClientSchema,
   updateEmployeeSchema,
   updateServiceSchema,
   updateStatusSchema,
@@ -34,6 +35,7 @@ export function createApp(opts?: { dbPath?: string; seedPath?: string }) {
     createEmployee: createEmployeeSchema,
     updateEmployee: updateEmployeeSchema,
     createClient: createClientSchema,
+    updateClient: updateClientSchema,
     createExpense: createExpenseSchema,
   }));
   app.use("/api", appointmentsRouter(store, { filters: appointmentFiltersSchema, create: createAppointmentSchema, updateStatus: updateStatusSchema }));

@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Store } from "./store.js";
 import { validate } from "./middleware/validate.js";
 import type { z } from "zod";
-import type { AppointmentFilters, CreateAppointmentInput, CreateEmployeeInput, CreateExpenseInput, CreateServiceInput, UpdateEmployeeInput, UpdateServiceInput } from "@belleza-clara/shared";
+import type { AppointmentFilters, CreateAppointmentInput, CreateClientInput, CreateEmployeeInput, CreateExpenseInput, CreateServiceInput, UpdateClientInput, UpdateEmployeeInput, UpdateServiceInput } from "@belleza-clara/shared";
 
 /** Errores de dominio → código HTTP + cuerpo estándar (el handler central responde). */
 export class HttpError extends Error {
@@ -19,6 +19,7 @@ interface CatalogSchemas {
   createEmployee: Schema;
   updateEmployee: Schema;
   createClient: Schema;
+  updateClient: Schema;
   createExpense: Schema;
 }
 
@@ -51,7 +52,7 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
     res.json(updated);
   });
 
-  // Clientas (alimentadas por citas; también listables/editables)
+  // Clientas (alimentadas por citas; también alta/edición manual)
   router.get("/clients", (_req, res) => {
     const appointments = store.listAppointments();
     const items = store.listClients().map((c) => {
@@ -66,6 +67,14 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas): Router {
       };
     });
     res.json(items);
+  });
+  router.post("/clients", validate(schemas.createClient), (req, res) => {
+    res.status(201).json(store.addClient(req.body as CreateClientInput));
+  });
+  router.put("/clients/:id", validate(schemas.updateClient), (req, res) => {
+    const updated = store.updateClient(String(req.params.id), req.body as UpdateClientInput);
+    if (!updated) throw new HttpError(404, "La clienta no existe.");
+    res.json(updated);
   });
 
   // Gastos / insumos
