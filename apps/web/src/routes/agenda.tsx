@@ -213,8 +213,22 @@ export function AgendaPage() {
               <span className={calendarStyles.periodLabel}>{periodLabel}</span>
               <button type="button" onClick={() => shiftPeriod(1)} aria-label={periodAriaLabel(1)}>›</button>
             </nav>
+            {/* `fecha` es REQUIRED en el schema de la ruta; borrarla del objeto
+                (en vez de mandar undefined) la omite de la URL y cae en hoy. */}
             {anchor !== todayKey() && (
-              <button type="button" className={calendarStyles.todayLink} onClick={() => void navigate({ search: (prev) => ({ ...prev, fecha: undefined, page: 1 }) })}>
+              <button
+                type="button"
+                className={calendarStyles.todayLink}
+                onClick={() =>
+                  void navigate({
+                    search: (prev) => {
+                      const next = { ...prev };
+                      delete next.fecha;
+                      return { ...next, page: 1 };
+                    },
+                  })
+                }
+              >
                 Hoy
               </button>
             )}
