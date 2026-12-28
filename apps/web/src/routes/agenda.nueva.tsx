@@ -76,7 +76,7 @@ function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues
  * Formulario de alta, usable como página (/agenda/nueva) y como modal desde la
  * agenda. `onCreated` avisa al llamador para cerrar/refrescar sin navegar.
  */
-export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga?: { fecha?: string; hora?: string }; onCreated?: () => void; onCancel?: () => void }) {
+export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus }: { precarga?: { fecha?: string; hora?: string }; onCreated?: () => void; onCancel?: () => void; returnFocus?: HTMLElement | null }) {
   const navigate = useNavigate();
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
@@ -310,8 +310,12 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga
           type="button"
           className={styles.cancelBtn}
           onClick={() => {
-            if (onCancel) onCancel();
-            else void navigate({ to: "/agenda", search: {} as never });
+            if (onCancel) {
+              onCancel();
+              requestAnimationFrame(() => returnFocus?.focus());
+            } else {
+              void navigate({ to: "/agenda", search: {} as never });
+            }
           }}
         >
           Cancelar

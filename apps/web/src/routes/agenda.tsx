@@ -128,6 +128,13 @@ export function AgendaPage() {
   // Alta como modal a pantalla completa (el deep link /agenda/nueva sigue existiendo).
   const [newOpen, setNewOpen] = useState(false);
   const [newPrecarga, setNewPrecarga] = useState<{ fecha?: string; hora?: string } | undefined>();
+  const nuevaBtnRef = useRef<HTMLButtonElement>(null);
+  const closeNew = useCallback(() => {
+    setNewOpen(false);
+    setNewPrecarga(undefined);
+    // el foco vuelve al botón que abrió el modal [7]
+    requestAnimationFrame(() => nuevaBtnRef.current?.focus());
+  }, []);
   // Herramienta de demo/E2E: fuerza el fallo del PATCH para demostrar reversión [3].
   const [simulateError, setSimulateError] = useState(() => localStorage.getItem(SIMULATE_KEY) === "1");
   const { notify } = useToast();
@@ -195,7 +202,7 @@ export function AgendaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Agenda</h1>
-        <button type="button" className={styles.submit} onClick={() => setNewOpen(true)}>
+        <button type="button" ref={nuevaBtnRef} className={styles.submit} onClick={() => setNewOpen(true)}>
           <Icon name="crear" /> Nueva cita
         </button>
       </div>
@@ -449,10 +456,11 @@ export function AgendaPage() {
 
       {/* Alta en modal a pantalla completa: no abandona la vista de la agenda. */}
       {newOpen && (
-        <Modal title="Nueva cita" size="full" onClose={() => setNewOpen(false)}>
+        <Modal title="Nueva cita" size="full" onClose={closeNew}>
           <NewAppointmentForm
             precarga={newPrecarga}
-            onCancel={() => setNewOpen(false)}
+            returnFocus={nuevaBtnRef.current}
+            onCancel={closeNew}
             onCreated={() => {
               setNewOpen(false);
               setNewPrecarga(undefined);
