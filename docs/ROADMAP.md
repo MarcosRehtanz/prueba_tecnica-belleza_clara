@@ -231,7 +231,7 @@ Revisión completa (código + app en escritorio, tablet y móvil) contra PLAN_TE
 
 - [x] Migración 2: tabla `expense_categories` (categorías de texto existentes convertidas en filas, variantes de mayúsculas/espacios unificadas); `expenses` reconstruida con `category_id` (FK), `service_category` (rubro, `CHECK`) y `employee_id` (FK opcional), sin perder datos.
 - [x] API: categoría por nombre (busca o crea), `GET /api/expense-categories`, empleada existente y activa al asignarla, `byRubro` en el resumen de caja.
-- [x] Caja: formulario con sugerencias de categoría, rubro y empleada; columnas nuevas; "Ganancia por rubro" desplegable; confirmación con los datos nuevos.
+- [x] Caja: formulario con sugerencias de categoría, rubro y empleada; columnas nuevas; "Ganancia por rubro" (desplegable en F13; desde F15 siempre visible, en una tarjeta); confirmación con los datos nuevos.
 - [x] Seed: los gastos de insumos tienen rubro y empleada.
 - [x] Tests: migración v1 → v2 con datos, FK de empleada y categoría, unificación de categorías, rubros que cierran con los totales; E2E de gasto con rubro y empleada.
 - [x] De paso: `pnpm test` ya no corre los E2E ni regenera las capturas del manual en silencio; borde de `select`/`textarea` con contraste AA (la regla anterior perdía por especificidad).

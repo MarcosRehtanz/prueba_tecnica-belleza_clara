@@ -88,7 +88,7 @@ Más abajo:
 - **Punto de equilibrio**: cuánto tenés que facturar para pagar los gastos fijos (alquiler, luz, sueldos), teniendo en cuenta que de cada peso que entra se van las comisiones y los gastos variables. La barra muestra cuánto falta; cuando se llena, todo lo que entre de más es ganancia. Para que aparezca, marcá esos gastos como "Fijo".
 - **Por empleada**: citas, lo que facturó, su comisión y lo que queda para el estudio.
 - **Por servicio**: qué servicios dejaron más plata y qué parte del total representan.
-- **Ganancia por rubro** (tocá para desplegar): para cada rubro, lo que cobraste por sus servicios menos las comisiones de esas citas y menos los gastos que le asignaste. Si un rubro aparece en rojo, ese período gastaste más de lo que te dejó. Los gastos sin rubro (alquiler, luz) se muestran aparte.
+- **Ganancia por rubro** (al final del Resumen): para cada rubro, lo que cobraste por sus servicios menos las comisiones de esas citas y menos los gastos que le asignaste. Si un rubro aparece en rojo, ese período gastaste más de lo que te dejó. Los gastos sin rubro (alquiler, luz) aparecen en la fila “Sin rubro”: restan de la ganancia total pero de ningún rubro en particular.
 
 También ves un resumen arriba de la Agenda, siempre de **lo que tenés en pantalla**: en Semana, los ingresos de esa semana; en Mes, de ese mes; en la Lista, de lo que estés filtrando (si filtrás "Uñas", el ingreso mostrado es solo de Uñas).
 
