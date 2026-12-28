@@ -14,10 +14,16 @@ import { useToast } from "../components/Toast.js";
 import styles from "./Servicios.module.css";
 
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
+const PAGE_SIZE = 8;
 
 export function ServiciosPage() {
   const { items: services, status, retry, upsert } = useCatalog<Service>("/api/services");
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(services.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = services.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className={styles.page}>
@@ -28,38 +34,47 @@ export function ServiciosPage() {
         </button>
       </div>
 
-      <section aria-label="Listado de servicios">
+      <section className={styles.tableSection} aria-label="Listado de servicios">
         {status === "loading" && <Loading message="Cargando servicios…" />}
         {status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />}
         {status === "ok" && services.length === 0 && <EmptyState title="Todavía no hay servicios cargados." />}
         {status === "ok" && services.length > 0 && (
-          <table className={styles.table}>
-            <caption className={styles.srOnly}>Servicios del estudio</caption>
-            <thead>
-              <tr>
-                <th scope="col">Servicio</th>
-                <th scope="col">Categoría</th>
-                <th scope="col" className={styles.num}>Precio</th>
-                <th scope="col">Estado</th>
-                <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {services.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.name}</td>
-                  <td><span className={styles.badge}>{SERVICE_CATEGORY_LABELS[s.category]}</span></td>
-                  <td className={styles.num}>{formatMoney(s.price)}</td>
-                  <td>{s.active ? "Activo" : "Inactivo"}</td>
-                  <td>
-                    <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
-                      Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <caption className={styles.srOnly}>Servicios del estudio</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Servicio</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col" className={styles.num}>Precio</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.name}</td>
+                      <td><span className={styles.badge}>{SERVICE_CATEGORY_LABELS[s.category]}</span></td>
+                      <td className={styles.num}>{formatMoney(s.price)}</td>
+                      <td>{s.active ? "Activo" : "Inactivo"}</td>
+                      <td>
+                        <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav className={styles.pagination} aria-label="Paginación de servicios">
+              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
+              <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
+              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
+            </nav>
+          </>
         )}
       </section>
 

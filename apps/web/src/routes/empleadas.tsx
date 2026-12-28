@@ -12,10 +12,15 @@ import { useToast } from "../components/Toast.js";
 import styles from "./Empleadas.module.css";
 
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; employee: Employee };
+const PAGE_SIZE = 8;
 
 export function EmpleadasPage() {
   const { items, status, retry, upsert } = useCatalog<Employee>("/api/employees");
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className={styles.page}>
@@ -26,31 +31,40 @@ export function EmpleadasPage() {
         </button>
       </div>
 
-      <section aria-label="Listado de empleadas">
+      <section className={styles.tableSection} aria-label="Listado de empleadas">
         {status === "loading" && <Loading message="Cargando empleadas…" />}
         {status === "error" && <ErrorState message="No pudimos cargar las empleadas." onRetry={retry} />}
         {status === "ok" && items.length === 0 && <EmptyState title="Todavía no hay empleadas cargadas." />}
         {status === "ok" && items.length > 0 && (
-          <table className={styles.table}>
-            <caption className={styles.srOnly}>Empleadas del estudio</caption>
-            <thead>
-              <tr><th scope="col">Nombre</th><th scope="col">Especialidad</th><th scope="col">Estado</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
-            </thead>
-            <tbody>
-              {items.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.name}</td>
-                  <td>{e.specialty ?? "—"}</td>
-                  <td>{e.active ? "Activa" : "Inactiva"}</td>
-                  <td>
-                    <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", employee: e })}>
-                      Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <caption className={styles.srOnly}>Empleadas del estudio</caption>
+                <thead>
+                  <tr><th scope="col">Nombre</th><th scope="col">Especialidad</th><th scope="col">Estado</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((e) => (
+                    <tr key={e.id}>
+                      <td>{e.name}</td>
+                      <td>{e.specialty ?? "—"}</td>
+                      <td>{e.active ? "Activa" : "Inactiva"}</td>
+                      <td>
+                        <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", employee: e })}>
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav className={styles.pagination} aria-label="Paginación de empleadas">
+              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
+              <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
+              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
+            </nav>
+          </>
         )}
       </section>
 

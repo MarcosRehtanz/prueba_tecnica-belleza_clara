@@ -1,7 +1,16 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
+  min-height: 0;
+  flex: 1;
+}
+
+.tableSection {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .header {
@@ -9,6 +18,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-shrink: 0;
 }
 
 /* formulario dentro del modal: una columna */
@@ -90,13 +100,26 @@
   font-size: 13.5px;
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
+.tableWrap {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
+  background: var(--surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
 }
 
 .table th,
@@ -128,3 +151,25 @@
 
 .checkRow { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .checkRow input { width: auto; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+.pagination button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-weight: 600;
+}
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pageInfo { color: var(--muted); font-size: 14px; }

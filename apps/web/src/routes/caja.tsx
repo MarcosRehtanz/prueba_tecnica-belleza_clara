@@ -15,6 +15,8 @@ import styles from "./Servicios.module.css";
 
 interface CashSummary { income: number; expenses: number; balance: number }
 
+const PAGE_SIZE = 8;
+
 export function CajaPage() {
   const { notify } = useToast();
   const [summary, setSummary] = useState<CashSummary | null>(null);
@@ -22,6 +24,10 @@ export function CajaPage() {
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [open, setOpen] = useState(false);
   const [reload, setReload] = useState(0);
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = expenses.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   useEffect(() => {
     const c = new AbortController();
@@ -46,23 +52,32 @@ export function CajaPage() {
       {status === "error" && <ErrorState message="No pudimos cargar la caja." onRetry={() => setReload((k) => k + 1)} />}
       {status === "ok" && summary && (
         <>
-          <section aria-label="Resumen de caja" style={{ display: "flex", gap: 16, marginBottom: 16, flexWrap: "wrap" }}>
+          <section aria-label="Resumen de caja" style={{ display: "flex", gap: 16, marginBottom: 8, flexWrap: "wrap", flexShrink: 0 }}>
             <div><strong>Ingresos (completadas):</strong> {formatMoney(summary.income)}</div>
             <div><strong>Gastos:</strong> {formatMoney(summary.expenses)}</div>
             <div><strong>Balance neto:</strong> {formatMoney(summary.balance)}</div>
           </section>
 
-          <section aria-label="Listado de gastos">
+          <section className={styles.tableSection} aria-label="Listado de gastos">
             {expenses.length === 0 ? <EmptyState title="Todavía no hay gastos registrados." /> : (
-              <table className={styles.table}>
-                <caption className={styles.srOnly}>Gastos</caption>
-                <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col" className={styles.num}>Monto</th></tr></thead>
-                <tbody>
-                  {expenses.map((e) => (
-                    <tr key={e.id}><td>{e.date}</td><td>{e.concept}</td><td>{e.category}</td><td className={styles.num}>{formatMoney(e.amount)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <caption className={styles.srOnly}>Gastos</caption>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col" className={styles.num}>Monto</th></tr></thead>
+                    <tbody>
+                      {pageItems.map((e) => (
+                        <tr key={e.id}><td>{e.date}</td><td>{e.concept}</td><td>{e.category}</td><td className={styles.num}>{formatMoney(e.amount)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <nav className={styles.pagination} aria-label="Paginación de gastos">
+                  <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
+                  <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
+                  <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
+                </nav>
+              </>
             )}
           </section>
         </>

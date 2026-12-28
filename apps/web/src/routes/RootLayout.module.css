@@ -1,16 +1,20 @@
 .app {
   display: flex;
-  flex-direction: column;
-  min-height: 100%;
+  min-height: 100vh;
 }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 14px 24px;
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  align-self: stretch;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .brand {
@@ -18,38 +22,48 @@
   align-items: center;
   gap: 10px;
   font-weight: 700;
+  font-size: 17px;
   color: var(--primary);
+  padding: 4px 10px;
 }
 
 .nav {
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.nav a {
-  display: block;
-  padding: 8px 14px;
-  border-radius: 999px;
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
+  font-size: 14.5px;
 }
 
-.nav a:hover {
+.navLink:hover {
   background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--text);
 }
 
-.nav .active {
+.active {
   background: color-mix(in srgb, var(--primary) 12%, var(--surface));
   color: var(--primary);
 }
 
 .main {
-  max-width: 1080px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 24px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 32px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
 }

@@ -14,10 +14,15 @@ import styles from "./Servicios.module.css";
 
 interface ClientRow { id: string; name: string; phone: string; appointmentsCount: number; lastVisit?: string; totalCompleted: number }
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; client: ClientRow };
+const PAGE_SIZE = 8;
 
 export function ClientasPage() {
   const { items, status, retry } = useCatalog<ClientRow>("/api/clients");
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className={styles.page}>
@@ -28,40 +33,49 @@ export function ClientasPage() {
         </button>
       </div>
 
-      <section aria-label="Listado de clientas">
+      <section className={styles.tableSection} aria-label="Listado de clientas">
         {status === "loading" && <Loading message="Cargando clientas…" />}
         {status === "error" && <ErrorState message="No pudimos cargar las clientas." onRetry={retry} />}
         {status === "ok" && items.length === 0 && <EmptyState title="Todavía no hay clientas cargadas." />}
         {status === "ok" && items.length > 0 && (
-          <table className={styles.table}>
-            <caption className={styles.srOnly}>Clientas</caption>
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Teléfono</th>
-                <th scope="col">Citas</th>
-                <th scope="col">Última visita</th>
-                <th scope="col" className={styles.num}>Total completado</th>
-                <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((c) => (
-                <tr key={c.id}>
-                  <td>{c.name}</td>
-                  <td>{c.phone}</td>
-                  <td>{c.appointmentsCount}</td>
-                  <td>{c.lastVisit ? c.lastVisit.slice(0, 10) : "—"}</td>
-                  <td className={styles.num}>{formatMoney(c.totalCompleted)}</td>
-                  <td>
-                    <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", client: c })}>
-                      Editar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <caption className={styles.srOnly}>Clientas</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Teléfono</th>
+                    <th scope="col">Citas</th>
+                    <th scope="col">Última visita</th>
+                    <th scope="col" className={styles.num}>Total completado</th>
+                    <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageItems.map((c) => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td>{c.phone}</td>
+                      <td>{c.appointmentsCount}</td>
+                      <td>{c.lastVisit ? c.lastVisit.slice(0, 10) : "—"}</td>
+                      <td className={styles.num}>{formatMoney(c.totalCompleted)}</td>
+                      <td>
+                        <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", client: c })}>
+                          Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav className={styles.pagination} aria-label="Paginación de clientas">
+              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
+              <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
+              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
+            </nav>
+          </>
         )}
       </section>
 
