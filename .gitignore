@@ -39,3 +39,8 @@ pnpm-debug.log*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Claude Code: la configuración compartida (.claude/settings.json) se versiona;
+# la personal y los archivos de trabajo no
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

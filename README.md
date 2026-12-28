@@ -91,4 +91,6 @@ Para la dueña del estudio, sin jerga técnica: **[MANUAL.md](MANUAL.md)** (capt
 
 Desarrollado con asistencia de IA (Claude Code) bajo un criterio estricto: toda propuesta pasó por revisión humana antes de commitear y las correcciones están registradas con fecha, fase y commit en **[docs/USO_DE_IA.md](docs/USO_DE_IA.md)**.
 
+Las instrucciones que siguen los agentes están versionadas en el repo: **[AGENTS.md](AGENTS.md)** (estructura, comandos, reglas y convenciones, para cualquier agente), **[CLAUDE.md](CLAUDE.md)** (lo específico de Claude Code, que importa `AGENTS.md`) y **[.claude/settings.json](.claude/settings.json)** (permisos compartidos).
+
 **Ejemplo concreto corregido a mano:** para conservar los filtros de la agenda al volver de crear una cita, la IA propuso pasar el origen en `history.state` del navegador ([docs/USO_DE_IA.md › corrección 6](docs/USO_DE_IA.md)). Fallaba en las vistas Día/Semana (state calculado al render contra una URL ya cambiada) y era invisible/copiable-no-navegable. Se corrigió moviendo `from` a **search param validado por el schema compartido**, que además hizo el retorno inspeccionable y robusto ante recargas duras. Otro tanto con el parpadeo de la agenda ([corrección 7](docs/USO_DE_IA.md)): claves de consulta por identidad de objeto en vez de por valor.
