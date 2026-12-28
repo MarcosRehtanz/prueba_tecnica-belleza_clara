@@ -74,7 +74,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
     test("caja-ganancia-por-rubro", async ({ page }) => {
       await page.goto("/caja");
       await settled(page);
-      await page.locator("summary", { hasText: "Ganancia por rubro" }).click();
+      // siempre visible (antes era desplegable): se captura la sección completa
+      await page.getByRole("region", { name: "Ganancia por rubro" }).scrollIntoViewIfNeeded();
       await expect(page).toHaveScreenshot(`caja-ganancia-por-rubro-${vpName}.png`, { fullPage: true });
     });
   });

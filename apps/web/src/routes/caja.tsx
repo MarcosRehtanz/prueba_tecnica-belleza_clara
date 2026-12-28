@@ -146,6 +146,7 @@ export function CajaResumenPage(): JSX.Element {
   const share = (part: number) => (s.income > 0 ? `${Math.round((part / s.income) * 100)} %` : "—");
   const days = daysBetween(period.from, period.to) + 1;
   const byDay = new Map(s.byDay.map((d) => [d.date, d]));
+  const rubros = s.byRubro.filter((r) => r.income || r.expenses);
 
   return (
     <div className={styles.tab} data-loading={current.status === "loading" ? "" : undefined}>
@@ -275,27 +276,38 @@ export function CajaResumenPage(): JSX.Element {
         </Card>
       </div>
 
-      {/* Ganancia por rubro: ingresos de sus servicios − comisiones − gastos asignados. */}
-      <details className={layoutStyles.disclosure}>
-        <summary>Ganancia por rubro</summary>
-        <div className={layoutStyles.disclosureBody}>
-          <table className={`${tableStyles.table} ${tableStyles.compact}`}>
-            <caption className={tableStyles.caption}>Ingresos, comisiones, gastos y ganancia por rubro</caption>
-            <thead><tr><th scope="col">Rubro</th><th scope="col" className={tableStyles.num}>Ingresos</th><th scope="col" className={tableStyles.num}>Comisiones</th><th scope="col" className={tableStyles.num}>Gastos</th><th scope="col" className={tableStyles.num}>Ganancia</th></tr></thead>
-            <tbody>
-              {s.byRubro.filter((r) => r.income || r.expenses).map((r) => (
-                <tr key={r.serviceCategory ?? "sin-rubro"}>
-                  <th scope="row">{rubroLabel(r.serviceCategory)}</th>
-                  <td className={tableStyles.num}>{formatMoney(r.income)}</td>
-                  <td className={tableStyles.num}>{formatMoney(r.commissions)}</td>
-                  <td className={tableStyles.num}>{formatMoney(r.expenses)}</td>
-                  <td className={`${tableStyles.num} ${r.balance < 0 ? tableStyles.negative : ""}`}>{formatMoney(r.balance)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {/* Ganancia por rubro: siempre visible (desplegable no se entendía).
+          Ingresos de sus servicios − comisiones de esas citas − gastos asignados al rubro. */}
+      <Card as="section" label="Ganancia por rubro">
+        <div className={styles.cardHead}>
+          <h2 className={styles.cardTitle}>Ganancia por rubro</h2>
+          <span className={styles.cardMeta}>Ingresos − comisiones − gastos del rubro</span>
         </div>
-      </details>
+        {rubros.length === 0 ? <p className={styles.note}>No hubo cobros ni gastos en el período.</p> : (
+          <div className={styles.cardBody}>
+            <div className={tableStyles.wrap}>
+              <table className={`${tableStyles.table} ${tableStyles.compact} ${tableStyles.stack}`}>
+                <caption className={tableStyles.caption}>Ingresos, comisiones, gastos y ganancia por rubro</caption>
+                <thead><tr><th scope="col">Rubro</th><th scope="col" className={tableStyles.num}>Ingresos</th><th scope="col" className={tableStyles.num}>Comisiones</th><th scope="col" className={tableStyles.num}>Gastos</th><th scope="col" className={tableStyles.num}>Ganancia</th></tr></thead>
+                <tbody>
+                  {rubros.map((r) => (
+                    <tr key={r.serviceCategory ?? "sin-rubro"}>
+                      <th scope="row">{rubroLabel(r.serviceCategory)}</th>
+                      <td data-label="Ingresos" className={tableStyles.num}>{formatMoney(r.income)}</td>
+                      <td data-label="Comisiones" className={tableStyles.num}>{formatMoney(r.commissions)}</td>
+                      <td data-label="Gastos" className={tableStyles.num}>{formatMoney(r.expenses)}</td>
+                      <td data-label="Ganancia" className={`${tableStyles.num} ${r.balance < 0 ? tableStyles.negative : ""}`}><strong>{formatMoney(r.balance)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {rubros.some((r) => r.serviceCategory === null) && (
+              <p className={styles.note}>“Sin rubro” son los gastos que no se asignaron a ningún rubro (alquiler, luz, limpieza): se restan de la ganancia total pero de ningún rubro en particular.</p>
+            )}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

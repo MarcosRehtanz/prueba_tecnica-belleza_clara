@@ -512,3 +512,10 @@
   /* la hora va junto a la fecha, en la misma línea */
   .moves tbody td:nth-child(1) > * { display: inline; margin-left: var(--space-1); }
 }
+
+/* contenido de una tarjeta con varias piezas (tabla + nota) */
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
