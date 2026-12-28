@@ -79,12 +79,12 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
-## F4 · Catálogos: servicios y empleadas
+## F4 · Catálogos: servicios y empleadas ✅
 
-- [ ] Listado de servicios con estados de carga, error y vacío. [6]
-- [ ] Formulario de alta de servicio validado con el esquema compartido. [2]
-- [ ] Listado de empleadas con estados de carga, error y vacío. [6]
-- [ ] Formulario de alta de empleada validado con el esquema compartido. [2]
+- [x] Listado de servicios con estados de carga, error y vacío. [6]
+- [x] Formulario de alta de servicio validado con el esquema compartido. [2]
+- [x] Listado de empleadas con estados de carga, error y vacío. [6]
+- [x] Formulario de alta de empleada validado con el esquema compartido. [2]
 
 **Listo cuando:** se puede cargar un servicio y una empleada nuevos y aparecen en el formulario de citas.
 

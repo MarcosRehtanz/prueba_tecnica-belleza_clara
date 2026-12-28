@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createServiceSchema, type CreateServiceInput, type Service } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
+import { useCatalog } from "../hooks/useCatalog.js";
 import { Field } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { MoneyInput } from "../components/MoneyInput.js";
@@ -12,31 +13,12 @@ import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import styles from "./Servicios.module.css";
 
-type Status = "loading" | "ok" | "error";
 /** Qué edita el modal abierto: cerrado, uno nuevo, o un servicio existente. */
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
 
 export function ServiciosPage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [status, setStatus] = useState<Status>("loading");
-  const [reloadKey, setReloadKey] = useState(0);
+  const { items: services, status, retry, upsert } = useCatalog<Service>("/api/services");
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
-
-  // Consulta al montar y ante cada reintento; cancela la request anterior [5].
-  useEffect(() => {
-    const controller = new AbortController();
-    setStatus("loading");
-    apiFetch<Service[]>("/api/services", { signal: controller.signal })
-      .then((data) => {
-        setServices(data);
-        setStatus("ok");
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setStatus("error");
-      });
-    return () => controller.abort();
-  }, [reloadKey]);
 
   return (
     <div className={styles.page}>
@@ -51,7 +33,7 @@ export function ServiciosPage() {
       <section aria-label="Listado de servicios">
         {status === "loading" && <Loading message="Cargando servicios…" />}
         {status === "error" && (
-          <ErrorState message="No pudimos cargar los servicios." onRetry={() => setReloadKey((k) => k + 1)} />
+          <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />
         )}
         {status === "ok" && services.length === 0 && <EmptyState title="Todavía no hay servicios cargados." />}
         {status === "ok" && services.length > 0 && (
@@ -81,13 +63,9 @@ export function ServiciosPage() {
       {editing.mode !== "closed" && (
         <ServiceForm
           initial={editing.mode === "edit" ? editing.service : undefined}
-          onClose={(result) => {
-            if (result) {
-              setServices(result);
-              setEditing({ mode: "closed" });
-            } else {
-              setEditing({ mode: "closed" });
-            }
+          onClose={(saved) => {
+            if (saved) upsert(saved);
+            setEditing({ mode: "closed" });
           }}
         />
       )}
@@ -96,10 +74,10 @@ export function ServiciosPage() {
 }
 
 /**
- * Formulario en modal (regla 3: confirmar antes de escribir). Devuelve la lista
- * actualizada al cerrar con éxito, o null si se cancela. El reset ocurre al cerrar.
+ * Formulario en modal (regla 3: confirmar antes de escribir). Devuelve la fila
+ * guardada al cerrar con éxito, o null si se cancela. El reset ocurre al desmontar.
  */
-function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (list: Service[] | null) => void }) {
+function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved: Service | null) => void }) {
   const { notify } = useToast();
   const form = useForm<CreateServiceInput>({
     resolver: zodResolver(createServiceSchema),
@@ -110,18 +88,11 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (list: 
 
   async function onSubmit(input: CreateServiceInput) {
     try {
-      if (initial) {
-        const updated = await apiFetch<Service>(`/api/services/${initial.id}`, { method: "PUT", body: input });
-        const list = (await apiFetch<Service[]>("/api/services")).map((s) => (s.id === updated.id ? updated : s));
-        notify("success", "Servicio actualizado.");
-        onClose(list);
-      } else {
-        const created = await apiFetch<Service>("/api/services", { method: "POST", body: input });
-        // Refresca desde la fuente para reflejar el estado real del servidor.
-        const list = [...(await apiFetch<Service[]>("/api/services")), created];
-        notify("success", "Servicio agregado.");
-        onClose(list);
-      }
+      const saved = initial
+        ? await apiFetch<Service>(`/api/services/${initial.id}`, { method: "PUT", body: input })
+        : await apiFetch<Service>("/api/services", { method: "POST", body: input });
+      notify("success", initial ? "Servicio actualizado." : "Servicio agregado.");
+      onClose(saved);
     } catch (error) {
       if (error instanceof ApiError) {
         for (const issue of error.issues) {
