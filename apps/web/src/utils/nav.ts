@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agendaFromSearchSchema } from "@belleza-clara/shared";
+import { agendaFromSearchSchema, agendaSearchSchema, type AgendaSearch } from "@belleza-clara/shared";
 import { getStorage } from "./storage.js";
 
 /** Clave del href de la agenda visitada por última vez (filtros + vista incluidos). */
@@ -20,15 +20,8 @@ export function lastAgendaHref(): string {
 /** Filtros/vista que acompañan la navegación a páginas hermanas (`?from=…`); mismo tipo del schema compartido [2]. */
 export type AgendaFromSearch = NonNullable<z.output<typeof agendaFromSearchSchema>>;
 
-/** Filtros/vista tal como viajan en la URL de /agenda. */
-export interface AgendaBackSearch {
-  q?: string;
-  estado?: string;
-  categoria?: string;
-  fecha?: string;
-  view?: string;
-  page?: number;
-}
+/** Filtros/vista tal como viajan en la URL de /agenda (validados por el schema compartido). */
+export type AgendaBackSearch = AgendaSearch;
 
 /** Convierte un search de TanStack (puede venir coaccionado o crudo) en querystring. */
 function encodeSearch(search: Record<string, unknown>): string {
@@ -42,29 +35,30 @@ function encodeSearch(search: Record<string, unknown>): string {
 
 /**
  * Search de retorno a /agenda [4]: usa el objeto `from` que las páginas hermanas
- * reciben como search param estructurado (`?from[view]=dia&from[fecha]=…`), y si
- * no viene nada, la última agenda recordada. validateSearch ya coaccionó los tipos.
+ * reciben como search param estructurado, y si no viene nada, la última agenda
+ * recordada en localStorage. TODO pasa por `agendaSearchSchema` (con `catch`
+ * por campo): un valor manipulado en localStorage se descarta en vez de
+ * colarse tipado como válido.
  */
-export function agendaBackSearch(from?: Partial<AgendaBackSearch>): AgendaBackSearch {
-  const source: Partial<AgendaBackSearch> = from && Object.keys(from).length > 0 ? from : parseHref(lastAgendaHref());
+export function agendaBackSearch(from?: Partial<Record<keyof AgendaSearch, unknown>>): AgendaBackSearch {
+  const source = from && Object.keys(from).length > 0 ? from : parseHref(lastAgendaHref());
+  const parsed = agendaSearchSchema.parse(source);
   const out: AgendaBackSearch = {};
-  if (source.q) out.q = source.q;
-  if (source.estado) out.estado = source.estado;
-  if (source.categoria) out.categoria = source.categoria;
-  if (source.fecha) out.fecha = source.fecha;
-  if (source.view) out.view = source.view;
-  if (source.page && Number(source.page) > 1) out.page = Number(source.page);
+  if (parsed.q) out.q = parsed.q;
+  if (parsed.estado) out.estado = parsed.estado;
+  if (parsed.categoria) out.categoria = parsed.categoria;
+  if (parsed.fecha) out.fecha = parsed.fecha;
+  if (parsed.view) out.view = parsed.view;
+  if (parsed.page && parsed.page > 1) out.page = parsed.page;
   return out;
 }
 
 /** `/agenda?view=dia&fecha=2026-12-29` → sus search params. */
-function parseHref(href: string): Partial<AgendaBackSearch> {
+function parseHref(href: string): Record<string, string> {
   try {
     const url = new URL(href, window.location.origin);
     if (!url.pathname.startsWith("/agenda")) return {};
-    const out: Partial<AgendaBackSearch> = {};
-    for (const [k, v] of url.searchParams) (out as Record<string, unknown>)[k] = v;
-    return out;
+    return Object.fromEntries(url.searchParams);
   } catch {
     return {};
   }

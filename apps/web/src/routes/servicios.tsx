@@ -1,17 +1,25 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createServiceSchema, SERVICE_CATEGORY_LABELS, type CreateServiceInput, type Service } from "@belleza-clara/shared";
+import { createServiceSchema, SERVICE_CATEGORY_LABELS, type CashSummary, type CreateServiceInput, type Service } from "@belleza-clara/shared";
+import { useFetch } from "../hooks/useFetch.js";
+import { InlineBar } from "../components/charts/Charts.js";
+import { rangeQuery, resolvePeriod } from "../utils/period.js";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
+import { ConfirmDialog } from "../components/ConfirmDialog.js";
 import { MoneyInput } from "../components/MoneyInput.js";
 import { formatMoney } from "../utils/money.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
-import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
-import styles from "./Servicios.module.css";
+import { Button } from "../components/ui/Button.js";
+import { ActiveBadge, Badge } from "../components/ui/Badge.js";
+import { Actions, PageHeader, StatCards, layoutStyles } from "../components/ui/Layout.js";
+import { Pagination } from "../components/ui/Pagination.js";
+import tableStyles from "../components/ui/Table.module.css";
+import formStyles from "../components/ui/Form.module.css";
 
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
 const PAGE_SIZE = 8;
@@ -24,60 +32,75 @@ export function ServiciosPage() {
   const totalPages = Math.max(1, Math.ceil(services.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageItems = services.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  // ventas del mes en curso por servicio (mismo cálculo que Caja)
+  const month = useMemo(() => resolvePeriod({}), []);
+  const monthName = month.label.split(" ")[0];
+  const summary = useFetch<CashSummary>(`/api/cash/summary?${rangeQuery(month)}`);
+  const sold = new Map((summary.data?.byService ?? []).map((x) => [x.serviceId, x]));
+  const maxSold = Math.max(0, ...(summary.data?.byService ?? []).map((x) => x.income));
+  const active = services.filter((x) => x.active);
+  const top = summary.data?.byService[0];
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1>Servicios</h1>
-        <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>
-          <Icon name="crear" /> Nuevo servicio
-        </button>
-      </div>
+    <div className={layoutStyles.page}>
+      <PageHeader title="Servicios" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nuevo servicio</Button>} />
 
-      <section className={styles.tableSection} aria-label="Listado de servicios">
+      {status === "ok" && services.length > 0 && (
+        <StatCards
+          label="Resumen de servicios"
+          items={[
+            { label: "Servicios activos", value: active.length, format: "count", icon: "servicios", hint: `en ${new Set(active.map((x) => x.category)).size} rubros` },
+            { label: "Precio promedio", value: active.length ? active.reduce((t, x) => t + x.price, 0) / active.length : 0, hint: "de los activos" },
+            { label: `Vendido en ${monthName}`, value: summary.data?.income ?? 0, icon: "caja", hint: summary.data ? `${summary.data.completedCount} citas cobradas` : undefined },
+            { label: "El más vendido", value: top?.income ?? 0, icon: "completar", hint: top ? top.serviceName : "Sin ventas este mes" },
+          ]}
+        />
+      )}
+
+      <section className={tableStyles.section} aria-label="Listado de servicios">
         {status === "loading" && <Skeleton rows={5} />}
         {status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />}
         {status === "ok" && services.length === 0 && (
           <EmptyState title="Todavía no hay servicios cargados.">
-            <button type="button" className={styles.submit} onClick={() => setEditing({ mode: "create" })}>Crear el primer servicio</button>
+            <Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Crear el primer servicio</Button>
           </EmptyState>
         )}
         {status === "ok" && services.length > 0 && (
           <>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <caption className={styles.srOnly}>Servicios del estudio</caption>
+            <div className={tableStyles.wrap}>
+              <table className={`${tableStyles.table} ${tableStyles.stack}`}>
+                <caption className={tableStyles.caption}>Servicios del estudio</caption>
                 <thead>
                   <tr>
                     <th scope="col">Servicio</th>
                     <th scope="col">Categoría</th>
-                    <th scope="col" className={styles.num}>Precio</th>
+                    <th scope="col" className={tableStyles.num}>Precio</th>
+                    <th scope="col" className={tableStyles.num}>Citas en {monthName}</th>
+                    <th scope="col" className={tableStyles.num}>Vendido en {monthName}</th>
                     <th scope="col">Estado</th>
-                    <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+                    <th scope="col"><span className={tableStyles.caption}>Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageItems.map((s) => (
-                    <tr key={s.id}>
-                      <td>{s.name}</td>
-                      <td><span className={styles.badge}>{SERVICE_CATEGORY_LABELS[s.category]}</span></td>
-                      <td className={styles.num}>{formatMoney(s.price)}</td>
-                      <td>{s.active ? "Activo" : "Inactivo"}</td>
-                      <td>
-                        <button type="button" className={styles.edit} onClick={() => setEditing({ mode: "edit", service: s })}>
-                          Editar
-                        </button>
+                    <tr key={s.id} className={s.active ? undefined : tableStyles.deleted}>
+                      <td data-label="Servicio"><strong>{s.name}</strong></td>
+                      <td data-label="Categoría"><Badge>{SERVICE_CATEGORY_LABELS[s.category]}</Badge></td>
+                      <td data-label="Precio" className={tableStyles.num}>{formatMoney(s.price)}</td>
+                      <td data-label={`Citas en ${monthName}`} className={tableStyles.num}>{sold.get(s.id)?.completedCount ?? 0}</td>
+                      <td data-label={`Vendido en ${monthName}`} className={tableStyles.num}>
+                        <InlineBar value={sold.get(s.id)?.income ?? 0} max={maxSold}>{formatMoney(sold.get(s.id)?.income ?? 0)}</InlineBar>
+                      </td>
+                      <td data-label="Estado"><ActiveBadge active={s.active} /></td>
+                      <td data-label="Acciones" className={tableStyles.actionsCell}>
+                        <Button variant="secondary" size="sm" icon="editar" onClick={() => setEditing({ mode: "edit", service: s })}>Editar</Button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <nav className={styles.pagination} aria-label="Paginación de servicios">
-              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1}>Anterior</button>
-              <span className={styles.pageInfo}>Página {safePage} de {totalPages}</span>
-              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>Siguiente</button>
-            </nav>
+            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de servicios" />
           </>
         )}
       </section>
@@ -101,10 +124,18 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
     resolver: zodResolver(createServiceSchema),
     defaultValues: initial
       ? { name: initial.name, price: initial.price, category: initial.category, active: initial.active }
-      : { name: "", price: 0, category: "UNAS", active: true },
+      : { name: "", price: Number.NaN, category: "UNAS", active: true },
   });
 
-  async function onSubmit(input: CreateServiceInput) {
+  // Regla de interacción 3: el formulario NO escribe; abre la confirmación.
+  const [pending, setPending] = useState<CreateServiceInput | null>(null);
+  const [saving, setSaving] = useState(false);
+  function onSubmit(input: CreateServiceInput) {
+    setPending(input);
+  }
+
+  async function persist(input: CreateServiceInput) {
+    setSaving(true);
     try {
       const saved = initial
         ? await apiFetch<Service>(`/api/services/${initial.id}`, { method: "PUT", body: input })
@@ -112,18 +143,21 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
       notify("success", initial ? "Servicio actualizado." : "Servicio agregado.");
       onClose(saved);
     } catch (error) {
+      setPending(null);
       if (error instanceof ApiError) {
         for (const issue of error.issues) form.setError(issue.path as keyof CreateServiceInput, { message: issue.message });
         notify("error", error.message);
       } else {
         notify("error", "No se pudo guardar el servicio.");
       }
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <Modal title={initial ? "Editar servicio" : "Nuevo servicio"} onClose={() => onClose(null)}>
-      <form className={styles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form className={formStyles.form} onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <RequiredNote />
         <Field label="Nombre" required error={form.formState.errors.name?.message}>
           {({ id, describedBy, invalid }) => (
@@ -150,14 +184,23 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
             </select>
           )}
         </Field>
-        <label className={styles.checkRow}>
+        <label className={formStyles.checkRow}>
           <input type="checkbox" {...form.register("active")} /> Servicio activo
         </label>
-        <div className={styles.actions}>
-          <button type="button" className={styles.cancel} onClick={() => onClose(null)}>Cancelar</button>
-          <button type="submit" className={styles.submit}>{initial ? "Guardar cambios" : "Agregar"}</button>
-        </div>
+        <Actions>
+          <Button variant="neutral" onClick={() => onClose(null)}>Cancelar</Button>
+          <Button type="submit">{initial ? "Guardar cambios" : "Agregar"}</Button>
+        </Actions>
       </form>
+      {pending && (
+        <ConfirmDialog
+          title={initial ? "Confirmar cambios del servicio" : "Confirmar nuevo servicio"}
+          lines={[["Nombre", pending.name], ["Categoría", SERVICE_CATEGORY_LABELS[pending.category]], ["Precio", formatMoney(pending.price)], ["Estado", pending.active ? "Activo" : "Inactivo"]]}
+          busy={saving}
+          onConfirm={() => void persist(pending)}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </Modal>
   );
 }

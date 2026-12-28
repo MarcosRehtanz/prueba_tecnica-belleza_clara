@@ -34,6 +34,8 @@ export function useAgendaQuery(
 ) {
   const [data, setData] = useState<PagedAppointments | null>(null);
   const [status, setStatus] = useState<AgendaStatus>("loading");
+  // Hay una consulta en vuelo (también con datos en pantalla): alimenta aria-busy.
+  const [fetching, setFetching] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const latestRef = useRef(0);
   const dataRef = useRef<PagedAppointments | null>(null);
@@ -54,6 +56,7 @@ export function useAgendaQuery(
     // (aria-busy informa); esto corta el parpadeo skeleton↔tabla [6].
     const hasData = dataRef.current !== null;
     if (!hasData) setStatus("loading");
+    setFetching(true);
     const isStale = () => seq !== latestRef.current; // ¿nos superó una consulta más nueva?
     const run = fetcherRef.current ?? ((q: string, signal: AbortSignal) => apiFetch<PagedAppointments>(`/api/appointments?${q}`, { signal }));
     run(queryKey, controller.signal)
@@ -61,10 +64,12 @@ export function useAgendaQuery(
         if (isStale()) return; // respuesta vieja descartada [5]
         setData(result);
         setStatus("ok");
+        setFetching(false);
       })
       .catch((error) => {
         if (isAbort(error) || isStale()) return; // cancelado o superado: silencioso
         setStatus("error");
+        setFetching(false);
       });
     return () => controller.abort();
   }, [queryKey, reloadKey]);
@@ -99,12 +104,28 @@ export function useAgendaQuery(
     );
   }, []);
 
-  /** Restaura el summary completo tras una reversión [3]. */
-  const restoreSummary = useCallback((summary: PagedAppointments["summary"]) => {
-    setData((current) => (current ? { ...current, summary } : current));
+  /**
+   * Reversión [3]: deshace SOLO el cambio de esta cita (cambio inverso sobre el
+   * resumen), y solo si la fila sigue en pantalla con el estado optimista.
+   * Restaurar una foto entera del resumen pisaba otros cambios concurrentes o
+   * los datos de un filtro recién cargado; si la fila ya no está, los datos
+   * actuales vinieron del servidor y son la verdad: no se toca nada.
+   */
+  const revertOptimistic = useCallback((
+    id: string,
+    expectedStatus: PagedAppointments["items"][number]["status"],
+    rowPatch: Partial<PagedAppointments["items"][number]>,
+    summaryPatch: (summary: PagedAppointments["summary"]) => PagedAppointments["summary"],
+  ) => {
+    setData((current) => {
+      if (!current) return current;
+      const row = current.items.find((a) => a.id === id);
+      if (!row || row.status !== expectedStatus) return current;
+      return { ...current, items: current.items.map((a) => (a.id === id ? { ...a, ...rowPatch } : a)), summary: summaryPatch(current.summary) };
+    });
   }, []);
 
-  return { data, status, retry, patchRow, patchOptimistic, restoreSummary };
+  return { data, status, fetching, retry, patchRow, patchOptimistic, revertOptimistic };
 }
 
 export type UseAgendaQueryResult = ReturnType<typeof useAgendaQuery>;

@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getRouteApi, useRouterState } from "@tanstack/react-router";
+import { Link, getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
+  SERVICE_CATEGORIES,
   SERVICE_CATEGORY_LABELS,
   buildAppointmentsQuery,
   type Appointment,
   type AppointmentStatus,
   type PagedAppointments,
-  type ServiceCategory,
+  type PaymentMethod,
 } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
-import { useAgendaQuery } from "../hooks/useAgendaQuery.js";
+import { useAgendaQuery, type AgendaFetcher } from "../hooks/useAgendaQuery.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Modal } from "../components/Modal.js";
-import { Icon } from "../components/Icon.js";
+import { StatusChangeDialog } from "../components/StatusChangeDialog.js";
+import { Button, IconButton } from "../components/ui/Button.js";
+import { STATUS_LOOK, StatusBadge } from "../components/ui/Badge.js";
+import { PageHeader, SegmentedControl, StatCards, layoutStyles } from "../components/ui/Layout.js";
+import { Pagination } from "../components/ui/Pagination.js";
+import { PersonCell } from "../components/ui/Avatar.js";
+import tableStyles from "../components/ui/Table.module.css";
 import { useToast } from "../components/Toast.js";
+import { setSimulateError, simulateQuery, useSimulateError } from "../hooks/useSimulateError.js";
 import { NewAppointmentForm } from "./agenda.nueva.js";
 import { formatMoney } from "../utils/money.js";
 import { rememberAgendaLocation } from "../utils/nav.js";
@@ -25,7 +33,7 @@ import {
   type AgendaView,
 } from "@belleza-clara/shared";
 import { CalendarView } from "../components/calendar/CalendarView.js";
-import { addDays, longDate, monthGrid, monthLabel, todayKey, weekDays, weekRangeLabel } from "../utils/calendar.js";
+import { addDays, dayName, formatDateTime, longDate, monthGrid, monthLabel, todayKey, weekDays, weekRangeLabel } from "../utils/calendar.js";
 import calendarStyles from "../components/calendar/Calendar.module.css";
 import styles from "./Agenda.module.css";
 
@@ -36,6 +44,8 @@ type TargetStatus = "completed" | "cancelled";
 interface PendingChange {
   appointment: Appointment;
   status: TargetStatus;
+  /** Solo al completar: cómo pagó la clienta. */
+  paymentMethod?: PaymentMethod;
 }
 
 /** Mueve una cita completada↔otro estado dentro del summary local (optimista [3]). */
@@ -56,8 +66,26 @@ function shiftSummary(
 
 const DEBOUNCE_MS = 300;
 
-/** Persistido en localStorage para que la herramienta sobreviva a los redirects de E2E. */
-const SIMULATE_KEY = "belleza-clara.simulateError";
+/**
+ * El calendario necesita TODAS las citas del período: recorre las páginas de
+ * `RANGE_PAGE_SIZE` (máximo de la API) y las junta. Antes pedía una sola página
+ * de 50 y un mes cargado se cortaba en silencio. Respeta el abort [5].
+ */
+const fetchWholeRange: AgendaFetcher = async (query, signal) => {
+  const first = await apiFetch<PagedAppointments>(`/api/appointments?${query}`, { signal });
+  if (first.totalPages <= 1) return first;
+  const rest = await Promise.all(
+    Array.from({ length: first.totalPages - 1 }, (_, i) =>
+      apiFetch<PagedAppointments>(`/api/appointments?${query}&page=${i + 2}`, { signal }),
+    ),
+  );
+  const items = [first, ...rest].flatMap((page) => page.items);
+  return { ...first, items, page: 1, totalPages: 1, total: Math.max(first.total, items.length) };
+};
+
+/** Consulta vacía para la vista que no se está mostrando (no pide nada a la API). */
+const idleFetcher: AgendaFetcher = async () => ({ items: [], total: 0, page: 1, totalPages: 0, summary: EMPTY_SUMMARY });
+
 
 export function AgendaPage() {
   const search = routeApi.useSearch();
@@ -65,10 +93,10 @@ export function AgendaPage() {
   // Texto de búsqueda local: se debouncea antes de escribirlo en la URL [4][5],
   // así cada tecla no dispara una consulta (y las viejas se cancelan/descartan).
   const [qInput, setQInput] = useState(search.q ?? "");
-  // Debounce con rAF en vez de setTimeout: en entornos headless con reloj
-  // virtual (capturas de docs) los timers no corren y rAF sí; en navegación
-  // real agrupa escrituras rápidas del mismo modo.
-  const debounceRaf = useRef<number | null>(null);
+  // Debounce real: cada tecla reinicia la espera y la URL se escribe recién
+  // cuando la usuaria deja de tipear DEBOUNCE_MS (antes se cancelaba un
+  // requestIdleCallback con cancelAnimationFrame y no se cancelaba nada).
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Sincroniza si la URL cambió por otro medio (botón Limpiar, atrás/adelante):
   // solo cuando el valor de la URL difiere del último aplicado a este input.
   const lastAppliedQ = useRef(search.q ?? "");
@@ -78,20 +106,23 @@ export function AgendaPage() {
     lastAppliedQ.current = urlQ;
     setQInput(urlQ);
   }, [search.q]);
-  useEffect(() => () => { if (debounceRaf.current !== null) cancelAnimationFrame(debounceRaf.current); }, []);
+  useEffect(() => () => { if (debounceTimer.current !== null) clearTimeout(debounceTimer.current); }, []);
   // Clave de consulta derivada de VALORES (no del objeto search, que puede ser
   // una identidad nueva en cada render). Así el efecto solo se re-dispara cuando
   // cambia un filtro real, no en cada parpadeo de navegación.
+  // Vista predeterminada: SEMANA (decisión de producto F4b). En las vistas de
+  // calendario `fecha` es el día ANCLA del período (hoy si no viene) y NO
+  // filtra; en la vista lista `fecha` sí es un filtro de día exacto.
+  const view: AgendaView = search.view ?? "semana";
+  const isList = view === "lista";
+  const anchor = search.fecha ?? todayKey();
   const query = useMemo(
     () => buildAppointmentsQuery({ q: search.q, estado: search.estado, categoria: search.categoria, fecha: search.fecha, page: search.page }),
     [search.q, search.estado, search.categoria, search.fecha, search.page],
   );
-  const { data, status, retry, patchRow, patchOptimistic, restoreSummary } = useAgendaQuery(query);
-
-  // Vista predeterminada: SEMANA (decisión de producto F4b). El ancla es el día
-  // mostrado (hoy si la URL no trae fecha).
-  const view: AgendaView = search.view ?? "semana";
-  const anchor = search.fecha ?? todayKey();
+  // La lista solo consulta cuando se muestra (antes corría también detrás del calendario).
+  const list = useAgendaQuery(isList ? query : "", isList ? undefined : idleFetcher);
+  const { data, status, fetching, retry } = list;
   // Filtros actuales como objeto de retorno: viaja en el search (`from`) de las
   // rutas hermanas para que "Volver" restaure exactamente esta vista. [4]
   const fromSearch = useMemo(
@@ -122,7 +153,18 @@ export function AgendaPage() {
     return buildRangeQuery({ q: search.q, estado: search.estado, categoria: search.categoria }, desde, hasta);
   }, [view, anchor, search.q, search.estado, search.categoria]);
 
-  const calendar = useAgendaQuery(rangeKey ?? "", rangeKey ? undefined : async () => ({ items: [], total: 0, page: 1, totalPages: 0, summary: EMPTY_SUMMARY }));
+  const calendar = useAgendaQuery(rangeKey ?? "", rangeKey ? fetchWholeRange : idleFetcher);
+  // El resumen corresponde SIEMPRE a lo que se ve: el período del calendario
+  // o el conjunto filtrado de la lista (regla "resumen sobre el conjunto filtrado").
+  const summary = isList ? data?.summary : calendar.status === "ok" ? calendar.data?.summary : undefined;
+
+  // Página fuera de rango (p. ej. `?page=99`): la API devuelve la última; la URL
+  // se corrige para que "Anterior" retroceda desde la página real.
+  useEffect(() => {
+    if (!isList || !data || status !== "ok") return;
+    const urlPage = search.page ?? 1;
+    if (data.page < urlPage) void navigate({ search: (prev) => ({ ...prev, page: data.page > 1 ? data.page : undefined }), replace: true });
+  }, [isList, data, status, search.page, navigate]);
 
   const [pending, setPending] = useState<PendingChange | null>(null);
   // Alta como modal a pantalla completa (el deep link /agenda/nueva sigue existiendo).
@@ -136,36 +178,41 @@ export function AgendaPage() {
     requestAnimationFrame(() => nuevaBtnRef.current?.focus());
   }, []);
   // Herramienta de demo/E2E: fuerza el fallo del PATCH para demostrar reversión [3].
-  const [simulateError, setSimulateError] = useState(() => localStorage.getItem(SIMULATE_KEY) === "1");
+  const simulateError = useSimulateError();
   const { notify } = useToast();
 
   /** Click → modal confirmar (fuera) → optimista aquí, después del confirm [3]. */
   const applyChange = useCallback(
-    async ({ appointment, status: next }: PendingChange) => {
+    async ({ appointment, status: next, paymentMethod }: PendingChange) => {
       const previous = appointment.status;
-      const snapshot = data ? structuredClone(data.summary) : null;
-      const calendarSnapshot = view !== "lista" && calendar.data ? structuredClone(calendar.data.summary) : null;
       setPending(null);
 
-      // Optimista: fila y resumen de caja cambian juntos, al instante.
-      const rowPatch = { status: next };
-      const summaryFn = (sm: PagedAppointments["summary"]) => shiftSummary(sm, appointment.precioCobrado, previous, next);
-      patchOptimistic(appointment.id, rowPatch, summaryFn);
-      if (view !== "lista") calendar.patchOptimistic(appointment.id, rowPatch, summaryFn);
+      // Optimista: fila y resumen de caja cambian juntos, al instante (en la
+      // vista visible y en la otra, por si la usuaria cambia de vista).
+      const forward = (sm: PagedAppointments["summary"]) => shiftSummary(sm, appointment.precioCobrado, previous, next);
+      const backward = (sm: PagedAppointments["summary"]) => shiftSummary(sm, appointment.precioCobrado, next, previous);
+      list.patchOptimistic(appointment.id, { status: next, paymentMethod }, forward);
+      calendar.patchOptimistic(appointment.id, { status: next, paymentMethod }, forward);
 
       try {
         await apiFetch<Appointment>(
-          `/api/appointments/${appointment.id}/status${simulateError ? "?simulateError=true" : ""}`,
-          { method: "PATCH", body: { status: next } },
+          `/api/appointments/${appointment.id}/status${simulateQuery(simulateError)}`,
+          { method: "PATCH", body: { status: next, paymentMethod } },
         );
         notify("success", `Cita marcada como ${APPOINTMENT_STATUS_LABELS[next]}.`);
       } catch (error) {
-        // Reversión completa ante fallo real o simulado: la fila vuelve al estado
-        // anterior y el resumen de caja restaura su snapshot previo.
-        patchRow(appointment.id, { status: previous });
-        if (view !== "lista") calendar.patchRow(appointment.id, { status: previous });
-        if (snapshot) restoreSummary(snapshot);
-        if (calendarSnapshot) calendar.restoreSummary(calendarSnapshot);
+        if (error instanceof ApiError && error.status === 409) {
+          // El servidor ya la tiene completada/cancelada (otra pestaña): revertir
+          // mentiría; se recarga la verdad del servidor.
+          list.retry();
+          calendar.retry();
+          notify("error", `No se pudo guardar: ${error.message} Se actualizó la agenda.`);
+          return;
+        }
+        // Reversión ante fallo real o simulado: deshace SOLO este cambio
+        // (cambio inverso), sin pisar otros optimistas en vuelo ni datos nuevos.
+        list.revertOptimistic(appointment.id, next, { status: previous, paymentMethod: undefined }, backward);
+        calendar.revertOptimistic(appointment.id, next, { status: previous, paymentMethod: undefined }, backward);
         notify(
           "error",
           error instanceof ApiError && error.message
@@ -174,10 +221,18 @@ export function AgendaPage() {
         );
       }
     },
-    [data, view, calendar, patchRow, patchOptimistic, restoreSummary, simulateError, notify],
+    [list, calendar, simulateError, notify],
   );
 
-  const filtersActive = Boolean(search.q || search.estado || search.categoria || search.fecha);
+  // En calendario `fecha` es navegación, no filtro: moverse de semana no debe
+  // hacer aparecer "Limpiar filtros".
+  const filtersActive = Boolean(search.q || search.estado || search.categoria || (isList && search.fecha));
+  /** Limpia los filtros conservando la vista (y en calendario, el período mostrado). */
+  function clearFilters() {
+    setQInput("");
+    lastAppliedQ.current = "";
+    void navigate({ search: () => ({ view: search.view, ...(isList ? {} : { fecha: search.fecha }) }) });
+  }
 
   /** Etiqueta del período mostrado según la vista. */
   const periodLabel =
@@ -191,7 +246,7 @@ export function AgendaPage() {
     return addDays(anchor, dir * shiftAmount);
   }
   function shiftPeriod(dir: 1 | -1) {
-    void navigate({ search: (prev) => ({ ...prev, fecha: periodShift(dir), page: 1 }) });
+    void navigate({ search: (prev) => ({ ...prev, fecha: periodShift(dir), page: undefined }) });
   }
   function periodAriaLabel(dir: 1 | -1): string {
     const what = view === "dia" ? "el día" : view === "semana" ? "la semana" : "el mes";
@@ -199,55 +254,52 @@ export function AgendaPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1>Agenda</h1>
-        <button type="button" ref={nuevaBtnRef} className={styles.submit} onClick={() => setNewOpen(true)}>
-          <Icon name="crear" /> Nueva cita
-        </button>
-      </div>
+    <div className={layoutStyles.page}>
+      <PageHeader
+        title="Agenda"
+        actions={<Button ref={nuevaBtnRef} icon="crear" onClick={() => setNewOpen(true)}>Nueva cita</Button>}
+      />
 
       {/* Conmutador de vista sincronizado a la URL [4]. */}
       <div className={calendarStyles.toolbar}>
-        <div className={calendarStyles.viewSwitch} role="group" aria-label="Vista de la agenda">
-          {(["semana", "dia", "mes", "lista"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => void navigate({ search: (prev) => ({ ...prev, view: v === "semana" ? undefined : v, page: 1 }) })}
-            >
-              {AGENDA_VIEW_LABELS[v]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Vista de la agenda"
+          value={view}
+          options={(["semana", "dia", "mes", "lista"] as const).map((v) => [v, AGENDA_VIEW_LABELS[v]])}
+          onChange={(v) =>
+            void navigate({
+              search: (prev) => {
+                // Calendario → lista: el ancla no se convierte en filtro de día.
+                const next = { ...prev, view: v === "semana" ? undefined : v, page: undefined };
+                if (v === "lista" && !isList) delete next.fecha;
+                return next;
+              },
+            })
+          }
+        />
         {view !== "lista" && (
-          <>
-            <nav className={calendarStyles.periodNav} aria-label="Navegación de período">
-              <button type="button" onClick={() => shiftPeriod(-1)} aria-label={periodAriaLabel(-1)}>‹</button>
-              <span className={calendarStyles.periodLabel}>{periodLabel}</span>
-              <button type="button" onClick={() => shiftPeriod(1)} aria-label={periodAriaLabel(1)}>›</button>
-            </nav>
-            {/* `fecha` es REQUIRED en el schema de la ruta; borrarla del objeto
-                (en vez de mandar undefined) la omite de la URL y cae en hoy. */}
-            {anchor !== todayKey() && (
-              <button
-                type="button"
-                className={calendarStyles.todayLink}
-                onClick={() =>
-                  void navigate({
-                    search: (prev) => {
-                      const next = { ...prev };
-                      delete next.fecha;
-                      return { ...next, page: 1 };
-                    },
-                  })
-                }
-              >
-                Hoy
-              </button>
-            )}
-          </>
+          // Hoy y las flechas van juntos y ANTES del rótulo: no cambian de lugar
+          // aunque el rótulo del período cambie de largo.
+          <nav className={calendarStyles.periodNav} aria-label="Navegación de período">
+            <Button
+              variant="neutral"
+              disabled={anchor === todayKey()}
+              onClick={() =>
+                void navigate({
+                  search: (prev) => {
+                    const next = { ...prev };
+                    delete next.fecha; // sin fecha = hoy
+                    return { ...next, page: undefined };
+                  },
+                })
+              }
+            >
+              Hoy
+            </Button>
+            <IconButton icon="anterior" label={periodAriaLabel(-1)} onClick={() => shiftPeriod(-1)} />
+            <IconButton icon="siguiente" label={periodAriaLabel(1)} onClick={() => shiftPeriod(1)} />
+            <h2 className={calendarStyles.periodLabel} aria-live="polite">{periodLabel}</h2>
+          </nav>
         )}
       </div>
 
@@ -260,26 +312,22 @@ export function AgendaPage() {
       >
         <label className={styles.filterField}>
           <span className={styles.filterLabel}>Búsqueda</span>
+          {/* El nombre accesible empieza con la etiqueta visible (WCAG 2.5.3). */}
           <input
             type="search"
             placeholder="Nombre o teléfono"
-            aria-label="Buscar por nombre o teléfono"
+            aria-label="Búsqueda por nombre o teléfono"
             value={qInput}
             onChange={(e) => {
               const v = e.target.value;
               setQInput(v);
-              if (debounceRaf.current !== null) cancelAnimationFrame(debounceRaf.current);
-              const apply = () => {
-                debounceRaf.current = null;
+              if (debounceTimer.current !== null) clearTimeout(debounceTimer.current);
+              debounceTimer.current = setTimeout(() => {
+                debounceTimer.current = null;
                 const nextQ = v.trim() || undefined;
                 lastAppliedQ.current = nextQ ?? "";
-                void navigate({ search: (prev) => ({ ...prev, q: nextQ, page: 1 }), replace: true });
-              };
-              if (typeof requestIdleCallback === "function") {
-                debounceRaf.current = requestIdleCallback(apply, { timeout: DEBOUNCE_MS }) as unknown as number;
-              } else {
-                debounceRaf.current = requestAnimationFrame(() => apply());
-              }
+                void navigate({ search: (prev) => ({ ...prev, q: nextQ, page: undefined }), replace: true });
+              }, DEBOUNCE_MS);
             }}
           />
         </label>
@@ -287,7 +335,10 @@ export function AgendaPage() {
           <span className={styles.filterLabel}>Estado</span>
           <select
             value={search.estado ?? ""}
-            onChange={(e) => void navigate({ search: (prev) => ({ ...prev, estado: (e.target.value || undefined) as typeof prev.estado, page: 1 }) })}
+            onChange={(e) => {
+              const estado = APPOINTMENT_STATUSES.find((st) => st === e.target.value);
+              void navigate({ search: (prev) => ({ ...prev, estado, page: undefined }) });
+            }}
           >
             <option value="">Todos</option>
             {APPOINTMENT_STATUSES.map((st) => (
@@ -299,7 +350,10 @@ export function AgendaPage() {
           <span className={styles.filterLabel}>Categoría</span>
           <select
             value={search.categoria ?? ""}
-            onChange={(e) => void navigate({ search: (prev) => ({ ...prev, categoria: (e.target.value || undefined) as ServiceCategory | undefined, page: 1 }) })}
+            onChange={(e) => {
+              const categoria = SERVICE_CATEGORIES.find((c) => c === e.target.value);
+              void navigate({ search: (prev) => ({ ...prev, categoria, page: undefined }) });
+            }}
           >
             <option value="">Todas</option>
             {Object.entries(SERVICE_CATEGORY_LABELS).map(([value, label]) => (
@@ -308,38 +362,33 @@ export function AgendaPage() {
           </select>
         </label>
         <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Fecha</span>
+          <span className={styles.filterLabel}>{isList ? "Fecha" : "Ir a la fecha"}</span>
           <input
             type="date"
-            value={search.fecha ?? ""}
-            onChange={(e) => void navigate({ search: (prev) => ({ ...prev, fecha: e.target.value || undefined, page: 1 }) })}
+            value={isList ? (search.fecha ?? "") : anchor}
+            onChange={(e) => void navigate({ search: (prev) => ({ ...prev, fecha: e.target.value || undefined, page: undefined }) })}
           />
         </label>
         {filtersActive && (
-          <button
-            type="button"
-            className={styles.clear}
-            onClick={() => void navigate({ search: () => ({}) })}
-          >
-            Limpiar filtros
-          </button>
+          <Button variant="secondary" onClick={clearFilters}>Limpiar filtros</Button>
         )}
       </form>
 
-      {/* Resumen de caja sobre el conjunto filtrado (se mueve con el optimista [3]). */}
-      {data && (
-        <section className={styles.summary} aria-label="Resumen de caja">
-          <div className={styles.summaryCard}>
-            <span className={styles.summaryLabel}>Ingresos (completadas por fecha de cita)</span>
-            <strong>{formatMoney(data.summary.completedRevenue)}</strong>
-          </div>
-          {APPOINTMENT_STATUSES.map((st) => (
-            <div key={st} className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>{APPOINTMENT_STATUS_LABELS[st]}</span>
-              <strong>{data.summary.countByStatus[st]}</strong>
-            </div>
-          ))}
-        </section>
+      {/* Resumen de caja de lo que se está viendo: período del calendario o
+          conjunto filtrado de la lista (se mueve con el optimista [3]). */}
+      {summary && (
+        <StatCards
+          items={[
+            {
+              label: `Ingresos ${isList ? (filtersActive ? "del filtro" : "totales") : view === "dia" ? "del día" : view === "semana" ? "de la semana" : "del mes"}`,
+              value: summary.completedRevenue,
+              icon: "caja",
+              wide: true,
+              hint: `${summary.countByStatus.completed} ${summary.countByStatus.completed === 1 ? "cita cobrada" : "citas cobradas"}`,
+            },
+            ...APPOINTMENT_STATUSES.map((st) => ({ label: APPOINTMENT_STATUS_LABELS[st], value: summary.countByStatus[st], format: "count" as const, icon: STATUS_LOOK[st].icon })),
+          ]}
+        />
       )}
 
       {view !== "lista" ? (
@@ -348,61 +397,70 @@ export function AgendaPage() {
           anchor={anchor}
           state={calendar}
           from={fromSearch}
+          filtersActive={filtersActive}
+          onClearFilters={clearFilters}
           onCreateSlot={(fecha, hora) => {
             setNewPrecarga({ fecha, hora });
             setNewOpen(true);
           }}
         />
       ) : (
-      <section className={styles.tableSection} aria-label="Listado de citas" aria-busy={status === "loading"}>
+      <section className={tableStyles.section} aria-label="Listado de citas" aria-busy={fetching}>
         {status === "loading" && <Skeleton rows={6} />}
         {status === "error" && <ErrorState message="No pudimos cargar la agenda." onRetry={retry} />}
         {status === "ok" && data && data.items.length === 0 && (
           <EmptyState title={filtersActive ? "Ninguna cita coincide con los filtros." : "Todavía no hay citas cargadas."}>
             {filtersActive ? (
-              <button type="button" className={styles.clear} onClick={() => void navigate({ search: () => ({}) })}>Limpiar filtros</button>
+              <Button variant="secondary" onClick={clearFilters}>Limpiar filtros</Button>
             ) : (
-              <button type="button" className={styles.submit} onClick={() => setNewOpen(true)}>Crear la primera cita</button>
+              <Button icon="crear" onClick={() => setNewOpen(true)}>Crear la primera cita</Button>
             )}
           </EmptyState>
         )}
         {status === "ok" && data && data.items.length > 0 && (
           <>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <caption className={styles.srOnly}>Citas del estudio</caption>
+            <div className={tableStyles.wrap}>
+              <table className={`${tableStyles.table} ${tableStyles.stack}`}>
+                <caption className={tableStyles.caption}>Citas del estudio</caption>
                 <thead>
                   <tr>
                     <th scope="col">Fecha y hora</th>
                     <th scope="col">Clienta</th>
                     <th scope="col">Servicio</th>
                     <th scope="col">Empleada</th>
-                    <th scope="col" className={styles.num}>Precio cobrado</th>
+                    <th scope="col" className={tableStyles.num}>Precio cobrado</th>
                     <th scope="col">Estado</th>
-                    <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
+                    <th scope="col"><span className={tableStyles.caption}>Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.items.map((a) => (
                     <tr key={a.id}>
-                      <td>{formatDateTime(a.dateTime)}</td>
-                      <td>{a.clientName}<br /><small>{a.clientPhone}</small></td>
-                      <td>{a.serviceName}</td>
-                      <td>{a.employeeName}</td>
-                      <td className={styles.num}>{formatMoney(a.precioCobrado)}</td>
-                      <td><span className={`${styles.statusPill} ${styles[a.status]}`}>{APPOINTMENT_STATUS_LABELS[a.status]}</span></td>
-                      <td>
+                      <td data-label="Fecha y hora"><strong className="tabular">{a.dateTime.slice(11, 16)}</strong><span className={tableStyles.secondaryLine}>{dayName(a.dateTime.slice(0, 10))} {formatDateTime(a.dateTime).slice(0, 10)}</span></td>
+                      <td data-label="Clienta" className={tableStyles.lead}>
+                        <PersonCell
+                          name={a.clientName}
+                          muted={a.status === "cancelled"}
+                          label={<Link to="/agenda/cita/$id" params={{ id: a.id }} search={{ from: fromSearch }} className={tableStyles.rowLink}>{a.clientName}</Link>}
+                          sub={a.clientPhone}
+                        />
+                      </td>
+                      <td data-label="Servicio">{a.serviceName}</td>
+                      <td data-label="Empleada">{a.employeeName}</td>
+                      <td data-label="Precio cobrado" className={tableStyles.num}>{formatMoney(a.precioCobrado)}</td>
+                      <td data-label="Estado"><StatusBadge status={a.status} /></td>
+                      <td data-label="Acciones" className={tableStyles.actionsCell}>
                         {a.status === "pending" ? (
-                          <div className={styles.rowActions}>
-                            <button type="button" className={styles.complete} onClick={() => setPending({ appointment: a, status: "completed" })}>
-                              <Icon name="completar" /> Completar
-                            </button>
-                            <button type="button" className={styles.cancelBtn} onClick={() => setPending({ appointment: a, status: "cancelled" })}>
+                          <div className={tableStyles.rowActions}>
+                            <Button variant="success" size="sm" icon="completar" onClick={() => setPending({ appointment: a, status: "completed" })}>
+                              Completar
+                            </Button>
+                            <Button variant="dangerOutline" size="sm" onClick={() => setPending({ appointment: a, status: "cancelled" })}>
                               Cancelar
-                            </button>
+                            </Button>
                           </div>
                         ) : (
-                          <span className={styles.muted}>—</span>
+                          <span className={tableStyles.muted}>—</span>
                         )}
                       </td>
                     </tr>
@@ -411,23 +469,14 @@ export function AgendaPage() {
               </table>
             </div>
 
-            <nav className={styles.pagination} aria-label="Paginación de citas">
-              <button
-                type="button"
-                disabled={(search.page ?? 1) <= 1}
-                onClick={() => void navigate({ search: (prev) => ({ ...prev, page: Math.max(1, (prev.page ?? 1) - 1) }) })}
-              >
-                Anterior
-              </button>
-              <span className={styles.pageInfo}>Página {data.page} de {Math.max(1, data.totalPages)} · {data.total} citas</span>
-              <button
-                type="button"
-                disabled={data.page >= data.totalPages}
-                onClick={() => void navigate({ search: (prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }) })}
-              >
-                Siguiente
-              </button>
-            </nav>
+            <Pagination
+              label="Paginación de citas"
+              page={data.page}
+              pageCount={data.totalPages}
+              total={data.total}
+              noun="citas"
+              onChange={(page) => void navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })}
+            />
           </>
         )}
       </section>
@@ -435,23 +484,12 @@ export function AgendaPage() {
 
       {/* Confirmación ANTES de escribir (regla de interacción) — optimiza recién al confirmar. */}
       {pending && (
-        <Modal title={pending.status === "completed" ? "Completar cita" : "Cancelar cita"} onClose={() => setPending(null)}>
-          <p>
-            {pending.status === "completed"
-              ? `¿Marcar la cita de ${pending.appointment.clientName} (${formatDateTime(pending.appointment.dateTime)}) como completada?`
-              : `¿Cancelar la cita de ${pending.appointment.clientName} (${formatDateTime(pending.appointment.dateTime)})?`}
-          </p>
-          <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={() => setPending(null)}>Volver</button>
-            <button
-              type="button"
-              className={pending.status === "completed" ? styles.complete : styles.danger}
-              onClick={() => void applyChange(pending)}
-            >
-              Confirmar
-            </button>
-          </div>
-        </Modal>
+        <StatusChangeDialog
+          appointment={pending.appointment}
+          status={pending.status}
+          onCancel={() => setPending(null)}
+          onConfirm={(paymentMethod) => void applyChange({ ...pending, paymentMethod })}
+        />
       )}
 
       {/* Alta en modal a pantalla completa: no abandona la vista de la agenda. */}
@@ -460,42 +498,30 @@ export function AgendaPage() {
           <NewAppointmentForm
             precarga={newPrecarga}
             returnFocus={nuevaBtnRef.current}
+            fromSearch={fromSearch}
             onCancel={closeNew}
             onCreated={() => {
               setNewOpen(false);
               setNewPrecarga(undefined);
-              retry();
+              list.retry();
               calendar.retry();
             }}
           />
         </Modal>
       )}
 
-      {/* Herramienta discreta de demo: provoca el 500 del servidor para ver la reversión [3]. */}
-      <footer className={styles.demoTools}>
-        <label>
-          <input
-            type="checkbox"
-            checked={simulateError}
-            onChange={(e) => {
-              setSimulateError(e.target.checked);
-              localStorage.setItem(SIMULATE_KEY, e.target.checked ? "1" : "0");
-            }}
-          />
-          Simular error de servidor (demostración de reversión optimista)
+      {/* Herramienta de demostración del punto [3], plegada y lejos del uso diario. */}
+      <details className={styles.demoTools}>
+        <summary>Herramientas de prueba</summary>
+        <label className={styles.demoToggle}>
+          <input type="checkbox" checked={simulateError} onChange={(e) => setSimulateError(e.target.checked)} />
+          Simular error al guardar cambios de estado (para ver cómo se revierte)
         </label>
-      </footer>
+      </details>
     </div>
   );
 }
 
-/** `2027-03-10T09:30` → `10/03/2027 09:30`. */
-function formatDateTime(value: string): string {
-  const date = value.slice(0, 10);
-  const time = value.slice(11, 16);
-  const [y, m, d] = date.split("-");
-  return `${d}/${m}/${y} ${time}`;
-}
 
 const EMPTY_SUMMARY: PagedAppointments["summary"] = {
   completedRevenue: 0,

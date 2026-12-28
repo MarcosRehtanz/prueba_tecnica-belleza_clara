@@ -1,22 +1,32 @@
-import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
-import { RootLayout } from "./routes/__root.js";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/react-router";
+import { RootLayout, NotFoundPage, RouteErrorPage } from "./routes/__root.js";
 import { AgendaPage } from "./routes/agenda.js";
 import { ServiciosPage } from "./routes/servicios.js";
 import { EmpleadasPage } from "./routes/empleadas.js";
 import { ClientasPage } from "./routes/clientas.js";
-import { CajaPage } from "./routes/caja.js";
+import { CajaLayout, CajaResumenPage } from "./routes/caja.js";
+import { CajaCuentasPage } from "./routes/caja.cuentas.js";
+import { CajaGastosPage } from "./routes/caja.gastos.js";
+import { CajaComisionesPage } from "./routes/caja.comisiones.js";
 import { AgendaNuevaPage } from "./routes/agenda.nueva.js";
 import { AgendaCitaPage } from "./routes/agenda.cita.js";
-import { agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema } from "@belleza-clara/shared";
+import { agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema, cajaSearchSchema } from "@belleza-clara/shared";
 
-const rootRoute = createRootRoute({ component: RootLayout });
+const rootRoute = createRootRoute({
+  component: RootLayout,
+  // Páginas propias en español en vez del "Not Found"/"Something went wrong!"
+  // genéricos de la librería (que además mostraban el error crudo en JSON).
+  notFoundComponent: NotFoundPage,
+  errorComponent: RouteErrorPage,
+});
 
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", beforeLoad: () => { throw redirect({ to: "/agenda", search: {} }); } });
 const agendaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/agenda",
   component: AgendaPage,
-  // Filtros validados con Zod compartido [4]: una URL inválida no rompe la vista.
+  // Filtros validados con Zod compartido [4]: cada campo inválido se descarta
+  // (`catch` en el schema), así una URL manipulada abre la agenda igual.
   validateSearch: (search) => agendaSearchSchema.parse(search),
 });
 const agendaNuevaRoute = createRoute({
@@ -34,11 +44,34 @@ const agendaCitaRoute = createRoute({
 const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage });
 const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage });
 const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage });
-const cajaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/caja", component: CajaPage });
+// Caja: el período vive en la URL (validado con Zod, valores inválidos se
+// descartan) y lo comparten sus cuatro pestañas.
+const cajaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/caja",
+  component: CajaLayout,
+  validateSearch: (search) => cajaSearchSchema.parse(search),
+});
+const cajaTabs = [
+  createRoute({ getParentRoute: () => cajaRoute, path: "/", component: CajaResumenPage }),
+  createRoute({ getParentRoute: () => cajaRoute, path: "cuentas", component: CajaCuentasPage }),
+  createRoute({ getParentRoute: () => cajaRoute, path: "gastos", component: CajaGastosPage }),
+  createRoute({ getParentRoute: () => cajaRoute, path: "comisiones", component: CajaComisionesPage }),
+];
 
-const routeTree = rootRoute.addChildren([indexRoute, agendaRoute, agendaNuevaRoute, agendaCitaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute]);
+// Catálogo del sistema de diseño: solo en desarrollo. Con `import.meta.env.DEV`
+// en false el build elimina este bloque y el import dinámico: el código de
+// /estilos no viaja a producción.
+const devRoutes = import.meta.env.DEV
+  ? [createRoute({ getParentRoute: () => rootRoute, path: "/estilos", component: lazyRouteComponent(() => import("./routes/estilos.js"), "EstilosPage") })]
+  : [];
 
-export const router = createRouter({ routeTree });
+const routeTree = rootRoute.addChildren([
+  indexRoute, agendaRoute, agendaNuevaRoute, agendaCitaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute.addChildren(cajaTabs),
+  ...devRoutes,
+]);
+
+export const router = createRouter({ routeTree, defaultNotFoundComponent: NotFoundPage, defaultErrorComponent: RouteErrorPage });
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -12,6 +12,10 @@ describe("formatAmount / formatMoney", () => {
   it("incluye el símbolo con espacio fino", () => {
     expect(formatMoney(1000.5)).toBe("$\u00A01.000,50");
   });
+
+  it("negativos con el signo antes del símbolo", () => {
+    expect(formatMoney(-2500)).toBe("-$\u00A02.500,00");
+  });
 });
 
 describe("maskMoneyInput", () => {
@@ -31,8 +35,12 @@ describe("maskMoneyInput", () => {
     expect(maskMoneyInput("1,,23").masked).toBe("1,23");
   });
 
-  it("vacío o solo coma vuelven a cero", () => {
-    expect(maskMoneyInput("")).toEqual({ masked: "", numeric: 0 });
-    expect(maskMoneyInput(",")).toEqual({ masked: "", numeric: 0 });
+  it("vacío o solo coma reportan NaN (el schema exige un monto, no guarda $0)", () => {
+    expect(maskMoneyInput("")).toEqual({ masked: "", numeric: Number.NaN });
+    expect(maskMoneyInput(",")).toEqual({ masked: "", numeric: Number.NaN });
+  });
+
+  it("corta en 2 decimales", () => {
+    expect(maskMoneyInput("19,999")).toEqual({ masked: "19,99", numeric: 19.99 });
   });
 });
