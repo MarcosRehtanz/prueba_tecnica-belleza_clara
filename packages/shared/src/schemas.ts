@@ -3,6 +3,13 @@ import { z } from "zod";
 /** Estados posibles de una cita. */
 export const APPOINTMENT_STATUSES = ["pending", "completed", "cancelled"] as const;
 
+/** Etiqueta legible en español para cada estado de cita. */
+export const APPOINTMENT_STATUS_LABELS: Record<(typeof APPOINTMENT_STATUSES)[number], string> = {
+  pending: "Pendiente",
+  completed: "Completada",
+  cancelled: "Cancelada",
+};
+
 /** Estados aceptados por `PATCH /api/appointments/:id/status` (solo se avisa desde `pending`). */
 export const TARGET_STATUSES = ["completed", "cancelled"] as const;
 
@@ -253,15 +260,51 @@ export const appointmentFiltersSchema = z.object({
     .default(10),
 });
 
+/**
+ * Filtros tal como viven en la URL de `/agenda` [4]. Clave única por concepto
+ * (sin aliases) y sin defaults: los valores vacíos se omiten de la querystring.
+ * `validateSearch` (web) y `appointmentFiltersSchema` (API) validan contra los
+ * mismos enums/mensajes compartidos.
+ */
+export const agendaSearchSchema = z.object({
+  q: z.string().trim().max(100, "La búsqueda no puede superar los 100 caracteres").optional(),
+  estado: appointmentStatusSchema.optional(),
+  categoria: serviceCategorySchema.optional(),
+  fecha: dateSchema.optional(),
+  // Opcional en la URL (su ausencia significa página 1); `catch` evita que un
+  // valor inválido roto rompa la navegación.
+  page: z.coerce.number({ error: "La página debe ser un número" }).int("La página debe ser un número entero").min(1, "La página debe ser 1 o más").optional().catch(undefined),
+});
+
+/** Filtros ya validados/coaccionados desde la URL. */
+export type AgendaSearch = z.output<typeof agendaSearchSchema>;
+
+/** Convierte los filtros de la URL en la querystring que consume `GET /api/appointments`. */
+export function buildAppointmentsQuery(search: AgendaSearch): string {
+  const parts: string[] = [];
+  if (search.q) parts.push(`q=${encodeURIComponent(search.q)}`);
+  if (search.estado) parts.push(`estado=${search.estado}`);
+  if (search.categoria) parts.push(`categoria=${search.categoria}`);
+  if (search.fecha) parts.push(`fecha=${search.fecha}`);
+  if (search.page && search.page > 1) parts.push(`page=${search.page}`);
+  return parts.join("&");
+}
+
 /** Resumen de caja calculado sobre el conjunto filtrado. */
 export const appointmentSummarySchema = z.object({
   completedRevenue: z.number().min(0, "Los ingresos no pueden ser negativos"),
   countByStatus: z.record(appointmentStatusSchema, z.number().int().min(0)),
 });
 
+/** Fila de la lista anotada por la API con nombres (join de solo lectura para la tabla). */
+export const listedAppointmentSchema = appointmentSchema.extend({
+  serviceName: z.string(),
+  employeeName: z.string(),
+});
+
 /** Respuesta de `GET /api/appointments`. */
 export const pagedAppointmentsSchema = z.object({
-  items: z.array(appointmentSchema),
+  items: z.array(listedAppointmentSchema),
   total: z.number().int().min(0, "El total no puede ser negativo"),
   page: z.number().int().min(1, "La página debe ser 1 o más"),
   totalPages: z.number().int().min(0, "La cantidad de páginas no puede ser negativa"),

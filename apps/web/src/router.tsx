@@ -5,17 +5,26 @@ import { ServiciosPage } from "./routes/servicios.js";
 import { EmpleadasPage } from "./routes/empleadas.js";
 import { ClientasPage } from "./routes/clientas.js";
 import { CajaPage } from "./routes/caja.js";
+import { AgendaNuevaPage } from "./routes/agenda.nueva.js";
+import { agendaSearchSchema } from "@belleza-clara/shared";
 
 const rootRoute = createRootRoute({ component: RootLayout });
 
-const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", beforeLoad: () => { throw redirect({ to: "/agenda" }); } });
-const agendaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/agenda", component: AgendaPage });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", beforeLoad: () => { throw redirect({ to: "/agenda", search: {} }); } });
+const agendaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/agenda",
+  component: AgendaPage,
+  // Filtros validados con Zod compartido [4]: una URL inválida no rompe la vista.
+  validateSearch: (search) => agendaSearchSchema.parse(search),
+});
+const agendaNuevaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/agenda/nueva", component: AgendaNuevaPage });
 const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage });
 const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage });
 const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage });
 const cajaRoute = createRoute({ getParentRoute: () => rootRoute, path: "/caja", component: CajaPage });
 
-const routeTree = rootRoute.addChildren([indexRoute, agendaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, agendaRoute, agendaNuevaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute]);
 
 export const router = createRouter({ routeTree });
 

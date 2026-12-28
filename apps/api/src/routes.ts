@@ -153,7 +153,15 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
-    res.json({ items: items.slice(start, start + limit), total, page: safePage, totalPages, summary });
+    // Anotación de solo lectura para la tabla: nombre del servicio y de la empleada.
+    const serviceNames = new Map(store.listServices().map((sv) => [sv.id, sv.name]));
+    const employeeNames = new Map(store.listEmployees().map((e) => [e.id, e.name]));
+    const annotated = items.slice(start, start + limit).map((a) => ({
+      ...a,
+      serviceName: serviceNames.get(a.serviceId) ?? "—",
+      employeeName: employeeNames.get(a.employeeId) ?? "—",
+    }));
+    res.json({ items: annotated, total, page: safePage, totalPages, summary });
   });
 
   router.post("/appointments", validate(schemas.create), (req, res) => {

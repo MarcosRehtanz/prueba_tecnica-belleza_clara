@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   appointmentFiltersSchema,
+  listedAppointmentSchema,
   appointmentSchema,
   appointmentStatusSchema,
   appointmentSummarySchema,
@@ -39,6 +40,8 @@ export type Expense = z.infer<typeof expenseSchema>;
 export type CreateExpenseInput = z.input<typeof createExpenseSchema>;
 
 export type Appointment = z.infer<typeof appointmentSchema>;
+/** Fila de la lista de agenda con nombres de servicio/empleada anotados por la API. */
+export type ListedAppointment = z.infer<typeof listedAppointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
 export type UpdateStatusInput = z.input<typeof updateStatusSchema>;

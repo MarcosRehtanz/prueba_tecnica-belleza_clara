@@ -149,7 +149,7 @@ describe("appointmentFiltersSchema (coerción desde la URL)", () => {
 describe("pagedAppointmentsSchema", () => {
   it("valida una respuesta paginada completa (con precioCobrado)", () => {
     const respuesta = {
-      items: [{ id: "cit-1", clientId: "cli-1", clientName: "María", clientPhone: "1155551234", serviceId: "srv-1", employeeId: "emp-1", dateTime: "2026-12-20T09:30", status: "completed", precioCobrado: 8000 }],
+      items: [{ id: "cit-1", clientId: "cli-1", clientName: "María", clientPhone: "1155551234", serviceId: "srv-1", employeeId: "emp-1", dateTime: "2026-12-20T09:30", status: "completed", precioCobrado: 8000, serviceName: "Manicura", employeeName: "Lucía" }],
       total: 1,
       page: 1,
       totalPages: 1,
