@@ -263,9 +263,13 @@
 /* el alta es más larga que la pantalla: scrollea DENTRO del contenido,
    nunca la página (sidebar y filtros quedan fijos) */
 .formScroll {
-  flex: 1;
+  /* El scroller debe quedar SIEMPRE dentro de la ventana: se le da un tope duro
+     relativo al viewport (no depende de que los padres midan bien en el flex). */
+  flex: 1 1 auto;
   min-height: 0;
+  max-height: calc(100dvh - 180px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding-right: 4px;
 }
 
