@@ -4,6 +4,7 @@ import {
   listedAppointmentSchema,
   appointmentSchema,
   appointmentStatusSchema,
+  agendaViewSchema,
   appointmentSummarySchema,
   cashSummarySchema,
   clientSchema,
@@ -47,6 +48,7 @@ export type CreateAppointmentInput = z.input<typeof createAppointmentSchema>;
 export type UpdateStatusInput = z.input<typeof updateStatusSchema>;
 /** Filtros de `GET /api/appointments` ya coercidos desde los strings de la URL. */
 export type AppointmentFilters = z.infer<typeof appointmentFiltersSchema>;
+export type AgendaView = z.infer<typeof agendaViewSchema>;
 /** Filtros tal como llegan desde el formulario/URL (strings sin coercir). */
 export type AppointmentFiltersInput = z.input<typeof appointmentFiltersSchema>;
 export type AppointmentSummary = z.infer<typeof appointmentSummarySchema>;

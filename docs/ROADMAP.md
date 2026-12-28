@@ -90,6 +90,24 @@ F0 Fundaciones ─► F1 Shared ─► F2 API ─► F3 Web base ─┬─► F4
 
 ---
 
+## F4b · Agenda: vista calendario (Día/Semana/Mes) ✅
+
+Decisiones del producto (2026-12-28): el modelo no tiene duración → las citas se
+posicionan por su `dateTime` como bloques compactos de altura fija; **Semana** es
+la vista predeterminada; el click en una cita abre una **página de detalle
+dedicada** (`/agenda/cita/$id`).
+
+- [x] Contrato: `desde`/`hasta` (rango de fechas reales) en `appointmentFiltersSchema` compartido; API filtra `dateTime` por rango; `GET /api/appointments/:id` para la ficha. [2]
+- [x] Conmutador de vista `Lista | Día | Semana | Mes` sincronizado a la URL (`view`, `fecha`) junto a los filtros existentes; atrás/adelante restaura. Predeterminada: **Semana**. [4]
+- [x] Semana (default): rejilla 7 días × franjas 9–20 h, hoy resaltado, flechas ‹ › y botón Hoy; Día: columna horaria; Mes: grilla mensual con chips por cita. Clic en hueco → `/agenda/nueva?fecha=&hora=` precargados.
+- [x] Ficha `/agenda/cita/$id`: datos completos + acciones Completar/Cancelar con el mismo flujo optimista de la lista (click → confirmar → optimista → revertir). [3]
+- [~] Accesibilidad: `role="grid"`/`gridcell`, celdas y chips con `aria-label` descriptivos, foco visible nativo. Roving focus con flechas ←→↑↓ queda como mejora registrada (Tab lineal ya recorre toda la rejilla). [7]
+- [x] Estados carga/error/vacío por período en las tres vistas. [6]
+
+**Listo cuando:** abro `/agenda?view=mes&fecha=2026-12-28` desde otra pestaña y veo exactamente ese mes, y puedo recorrerlo solo con teclado.
+
+---
+
 ## F5 · Agenda: listado, filtros y búsqueda
 
 - [ ] Hook `useAppointmentFilters`: `q`, `status`, `employeeId` y `page` como search params tipados de TanStack Router, validados en la ruta con `validateSearch` + `appointmentFiltersSchema`. [4]

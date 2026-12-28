@@ -177,12 +177,44 @@ describe("GET /api/appointments — filtros, orden y summary [4]", () => {
     expect(res.body.issues.some((i: { path: string }) => i.path === "categoria" || i.path === "category")).toBe(true);
   });
 
+  it("filtra por rango desde/hasta (vista calendario)", async () => {
+    const res = await agent.get("/api/appointments?desde=2026-01-01&hasta=2099-12-31&limit=50").expect(200);
+    expect(res.body.total).toBeGreaterThan(0);
+    for (const a of res.body.items) {
+      const day = a.dateTime.slice(0, 10);
+      expect(day >= "2026-01-01" && day <= "2099-12-31").toBe(true);
+    }
+    const vacio = await agent.get("/api/appointments?desde=2000-01-01&hasta=2000-01-31&limit=50").expect(200);
+    expect(vacio.body.total).toBe(0);
+  });
+
+  it("400 si el rango tiene una fecha que no existe en el calendario [2]", async () => {
+    const res = await agent.get("/api/appointments?desde=2026-02-30").expect(400);
+    expect(res.body.issues.some((i: { path: string }) => i.path === "desde")).toBe(true);
+  });
+
   it("el summary respeta el filtro de estado", async () => {
     const todas = await agent.get("/api/appointments?limit=50").expect(200);
     const soloCompletadas = await agent.get("/api/appointments?estado=completed&limit=50").expect(200);
     expect(soloCompletadas.body.summary.countByStatus.pending).toBe(0);
     expect(soloCompletadas.body.summary.completedRevenue).toBeGreaterThan(0);
     expect(soloCompletadas.body.summary.countByStatus.completed).toBe(todas.body.summary.countByStatus.completed);
+  });
+});
+
+describe("GET /api/appointments/:id — ficha", () => {
+  it("devuelve la cita anotada con nombres y categoría", async () => {
+    const list = await agent.get("/api/appointments?limit=1").expect(200);
+    const id = list.body.items[0].id;
+    const res = await agent.get(`/api/appointments/${id}`).expect(200);
+    expect(res.body.id).toBe(id);
+    expect(res.body.serviceName).toBeTruthy();
+    expect(res.body.employeeName).toBeTruthy();
+  });
+
+  it("404 con el formato estándar si no existe", async () => {
+    const res = await agent.get("/api/appointments/no-existe").expect(404);
+    expect(res.body.message).toBe("La cita no existe.");
   });
 });
 

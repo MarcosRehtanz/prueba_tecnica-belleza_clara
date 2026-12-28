@@ -106,3 +106,5 @@ export function useAgendaQuery(
 
   return { data, status, retry, patchRow, patchOptimistic, restoreSummary };
 }
+
+export type UseAgendaQueryResult = ReturnType<typeof useAgendaQuery>;

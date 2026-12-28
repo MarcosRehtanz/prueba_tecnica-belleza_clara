@@ -33,8 +33,10 @@ interface FormValues {
   notes: string;
 }
 
-/** `2027-03-10T09:30` local → valores separados para inputs date/time. */
-function defaults(): Pick<FormValues, "fecha" | "hora"> {
+/** `2027-03-10T09:30` local → valores separados para inputs date/time.
+ *  Si la URL trae `fecha`/`hora` (click en un hueco del calendario), precarga esos. */
+function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues, "fecha" | "hora"> {
+  if (precarga?.fecha && precarga?.hora) return { fecha: precarga.fecha, hora: precarga.hora };
   const now = new Date();
   now.setDate(now.getDate() + 1); // mañana, para que el default no sea pasado
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -46,6 +48,7 @@ function defaults(): Pick<FormValues, "fecha" | "hora"> {
 
 export function AgendaNuevaPage() {
   const navigate = routeApi.useNavigate();
+  const precarga = routeApi.useSearch();
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
   const services = useCatalog<Service>("/api/services");
@@ -85,10 +88,12 @@ export function AgendaNuevaPage() {
     [],
   );
 
+  // Los valores por defecto se congelan en el primer render (useState/useForm):
+  // los incluyo explícitamente para precargar desde la URL del calendario.
   const form = useForm<FormValues>({
     // biome-ignore lint: resolver tipado por el esquema compuesto
     resolver: zodResolver(composedSchema) as never,
-    defaultValues: { clientName: "", clientPhone: "", serviceId: "", employeeId: "", ...defaults(), precioCobrado: 0, notes: "" },
+    defaultValues: { clientName: "", clientPhone: "", serviceId: "", employeeId: "", ...defaults(precarga), precioCobrado: 0, notes: "" },
   });
 
   // Solo activos (regla de negocio): los inactivos no se pueden elegir para citas nuevas.
@@ -204,12 +209,24 @@ export function AgendaNuevaPage() {
             <div className={styles.inlineRow}>
               <Field label="Fecha" required error={form.formState.errors.fecha?.message}>
                 {({ id, describedBy, invalid }) => (
-                  <input id={id} type="date" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("fecha")} />
+                  <Controller
+                  control={form.control}
+                  name="fecha"
+                  render={({ field }) => (
+                    <input id={id} type="date" aria-invalid={invalid} aria-describedby={describedBy} value={field.value} onChange={field.onChange} onBlur={field.onBlur} name={field.name} />
+                  )}
+                />
                 )}
               </Field>
               <Field label="Hora de inicio" required error={form.formState.errors.hora?.message}>
                 {({ id, describedBy, invalid }) => (
-                  <input id={id} type="time" aria-invalid={invalid} aria-describedby={describedBy} {...form.register("hora")} />
+                  <Controller
+                  control={form.control}
+                  name="hora"
+                  render={({ field }) => (
+                    <input id={id} type="time" aria-invalid={invalid} aria-describedby={describedBy} value={field.value} onChange={field.onChange} onBlur={field.onBlur} name={field.name} />
+                  )}
+                />
                 )}
               </Field>
             </div>

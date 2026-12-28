@@ -247,6 +247,9 @@ export const appointmentFiltersSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : undefined))
     .pipe(dateSchema.optional()),
+  /** rango inclusivo por día para la vista calendario (Semana/Mes) */
+  desde: dateSchema.optional(),
+  hasta: dateSchema.optional(),
   page: z
     .coerce.number({ error: "La página debe ser un número" })
     .int("La página debe ser un número entero")
@@ -260,6 +263,21 @@ export const appointmentFiltersSchema = z.object({
     .default(10),
 });
 
+/** Vistas disponibles de la Agenda. `semana` es la predeterminada del producto. */
+export const AGENDA_VIEWS = ["lista", "dia", "semana", "mes"] as const;
+
+export const agendaViewSchema = z.enum(AGENDA_VIEWS, {
+  error: "La vista debe ser lista, dia, semana o mes",
+});
+
+/** Etiqueta legible de cada vista. */
+export const AGENDA_VIEW_LABELS: Record<(typeof AGENDA_VIEWS)[number], string> = {
+  lista: "Lista",
+  dia: "Día",
+  semana: "Semana",
+  mes: "Mes",
+};
+
 /**
  * Filtros tal como viven en la URL de `/agenda` [4]. Clave única por concepto
  * (sin aliases) y sin defaults: los valores vacíos se omiten de la querystring.
@@ -270,10 +288,21 @@ export const agendaSearchSchema = z.object({
   q: z.string().trim().max(100, "La búsqueda no puede superar los 100 caracteres").optional(),
   estado: appointmentStatusSchema.optional(),
   categoria: serviceCategorySchema.optional(),
+  /** En vista lista: día exacto. En calendario: día ANCLA del período mostrado. */
   fecha: dateSchema.optional(),
+  view: agendaViewSchema.optional(),
   // Opcional en la URL (su ausencia significa página 1); `catch` evita que un
   // valor inválido roto rompa la navegación.
   page: z.coerce.number({ error: "La página debe ser un número" }).int("La página debe ser un número entero").min(1, "La página debe ser 1 o más").optional().catch(undefined),
+});
+
+/** Búsqueda de `/agenda/nueva`: fecha y hora precargadas cuando se entra desde un hueco del calendario. */
+export const agendaNuevaSearchSchema = z.object({
+  fecha: dateSchema.optional(),
+  hora: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, "La hora debe tener el formato HH:mm")
+    .optional(),
 });
 
 /** Filtros ya validados/coaccionados desde la URL. */
@@ -287,6 +316,19 @@ export function buildAppointmentsQuery(search: AgendaSearch): string {
   if (search.categoria) parts.push(`categoria=${search.categoria}`);
   if (search.fecha) parts.push(`fecha=${search.fecha}`);
   if (search.page && search.page > 1) parts.push(`page=${search.page}`);
+  return parts.join("&");
+}
+
+/** Mismos filtros pero SIN `fecha` fija y SIN paginación, con rango [desde, hasta] inclusive. */
+export function buildRangeQuery(
+  search: Pick<AgendaSearch, "q" | "estado" | "categoria">,
+  desde: string,
+  hasta: string,
+): string {
+  const parts: string[] = [`desde=${desde}`, `hasta=${hasta}`, "limit=50"];
+  if (search.q) parts.push(`q=${encodeURIComponent(search.q)}`);
+  if (search.estado) parts.push(`estado=${search.estado}`);
+  if (search.categoria) parts.push(`categoria=${search.categoria}`);
   return parts.join("&");
 }
 

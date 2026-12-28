@@ -118,7 +118,7 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
   const router = Router();
 
   router.get("/appointments", validate(schemas.filters, "query"), (req, res) => {
-    const { q, status, estado, employeeId, category, categoria, fecha, page, limit } = req.query as unknown as AppointmentFilters;
+    const { q, status, estado, employeeId, category, categoria, fecha, desde, hasta, page, limit } = req.query as unknown as AppointmentFilters;
     const statusFilter = status ?? estado;
     const categoryFilter = category ?? categoria;
 
@@ -130,6 +130,9 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     if (statusFilter) items = items.filter((a) => a.status === statusFilter);
     if (employeeId) items = items.filter((a) => a.employeeId === employeeId);
     if (fecha) items = items.filter((a) => a.dateTime.startsWith(fecha));
+    // Rango inclusivo por día (vista calendario Semana/Mes): compara el AAAA-MM-DD del dateTime.
+    if (desde) items = items.filter((a) => a.dateTime.slice(0, 10) >= desde);
+    if (hasta) items = items.filter((a) => a.dateTime.slice(0, 10) <= hasta);
     if (categoryFilter) {
       const idsOfCategory = new Set(store.listServices().filter((s) => s.category === categoryFilter).map((s) => s.id));
       items = items.filter((a) => idsOfCategory.has(a.serviceId));
@@ -162,6 +165,19 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
       employeeName: employeeNames.get(a.employeeId) ?? "—",
     }));
     res.json({ items: annotated, total, page: safePage, totalPages, summary });
+  });
+
+  router.get("/appointments/:id", (req, res) => {
+    const appointment = store.getAppointment(String(req.params.id));
+    if (!appointment) throw new HttpError(404, "La cita no existe.");
+    const service = store.getService(appointment.serviceId);
+    const employee = store.getEmployee(appointment.employeeId);
+    res.json({
+      ...appointment,
+      serviceName: service?.name ?? "—",
+      employeeName: employee?.name ?? "—",
+      serviceCategory: service?.category ?? null,
+    });
   });
 
   router.post("/appointments", validate(schemas.create), (req, res) => {

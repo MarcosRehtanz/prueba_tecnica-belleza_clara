@@ -17,6 +17,14 @@ import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
+import {
+  AGENDA_VIEW_LABELS,
+  buildRangeQuery,
+  type AgendaView,
+} from "@belleza-clara/shared";
+import { CalendarView } from "../components/calendar/CalendarView.js";
+import { addDays, longDate, monthGrid, monthLabel, todayKey, weekDays, weekRangeLabel } from "../utils/calendar.js";
+import calendarStyles from "../components/calendar/Calendar.module.css";
 import styles from "./Agenda.module.css";
 
 const routeApi = getRouteApi("/agenda");
@@ -78,6 +86,32 @@ export function AgendaPage() {
   );
   const { data, status, retry, patchRow, patchOptimistic, restoreSummary } = useAgendaQuery(query);
 
+  // Vista predeterminada: SEMANA (decisión de producto F4b). El ancla es el día
+  // mostrado (hoy si la URL no trae fecha).
+  const view: AgendaView = search.view ?? "semana";
+  const anchor = search.fecha ?? todayKey();
+
+  // Para Día/Semana/Mes consultamos el RANGO completo (una sola request por vista):
+  // semana = lunes→domingo del ancla; mes = grilla completa; día = ese día.
+  const rangeKey = useMemo(() => {
+    if (view === "lista") return null;
+    let desde: string;
+    let hasta: string;
+    if (view === "dia") desde = hasta = anchor;
+    else if (view === "semana") {
+      const w = weekDays(anchor);
+      desde = w[0] ?? anchor;
+      hasta = w[6] ?? anchor;
+    } else {
+      const g = monthGrid(anchor);
+      desde = g[0] ?? anchor;
+      hasta = g[g.length - 1] ?? anchor;
+    }
+    return buildRangeQuery({ q: search.q, estado: search.estado, categoria: search.categoria }, desde, hasta);
+  }, [view, anchor, search.q, search.estado, search.categoria]);
+
+  const calendar = useAgendaQuery(rangeKey ?? "", rangeKey ? undefined : async () => ({ items: [], total: 0, page: 1, totalPages: 0, summary: EMPTY_SUMMARY }));
+
   const [pending, setPending] = useState<PendingChange | null>(null);
   // Herramienta de demo/E2E: fuerza el fallo del PATCH para demostrar reversión [3].
   const [simulateError, setSimulateError] = useState(() => localStorage.getItem(SIMULATE_KEY) === "1");
@@ -88,10 +122,14 @@ export function AgendaPage() {
     async ({ appointment, status: next }: PendingChange) => {
       const previous = appointment.status;
       const snapshot = data ? structuredClone(data.summary) : null;
+      const calendarSnapshot = view !== "lista" && calendar.data ? structuredClone(calendar.data.summary) : null;
       setPending(null);
 
       // Optimista: fila y resumen de caja cambian juntos, al instante.
-      patchOptimistic(appointment.id, { status: next }, (s) => shiftSummary(s, appointment.precioCobrado, previous, next));
+      const rowPatch = { status: next };
+      const summaryFn = (sm: PagedAppointments["summary"]) => shiftSummary(sm, appointment.precioCobrado, previous, next);
+      patchOptimistic(appointment.id, rowPatch, summaryFn);
+      if (view !== "lista") calendar.patchOptimistic(appointment.id, rowPatch, summaryFn);
 
       try {
         await apiFetch<Appointment>(
@@ -103,7 +141,9 @@ export function AgendaPage() {
         // Reversión completa ante fallo real o simulado: la fila vuelve al estado
         // anterior y el resumen de caja restaura su snapshot previo.
         patchRow(appointment.id, { status: previous });
+        if (view !== "lista") calendar.patchRow(appointment.id, { status: previous });
         if (snapshot) restoreSummary(snapshot);
+        if (calendarSnapshot) calendar.restoreSummary(calendarSnapshot);
         notify(
           "error",
           error instanceof ApiError && error.message
@@ -112,10 +152,29 @@ export function AgendaPage() {
         );
       }
     },
-    [data, patchRow, patchOptimistic, restoreSummary, simulateError, notify],
+    [data, view, calendar, patchRow, patchOptimistic, restoreSummary, simulateError, notify],
   );
 
   const filtersActive = Boolean(search.q || search.estado || search.categoria || search.fecha);
+
+  /** Etiqueta del período mostrado según la vista. */
+  const periodLabel =
+    view === "dia" ? longDate(anchor) : view === "mes" ? monthLabel(anchor) : weekRangeLabel(weekDays(anchor));
+  const shiftAmount = view === "dia" ? 1 : view === "semana" ? 7 : 30; // mes ≈ 30 días, se recalcula abajo
+  function periodShift(dir: 1 | -1): string {
+    if (view === "mes") {
+      const d = new Date(Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7)) - 1 + dir, Math.min(Number(anchor.slice(8, 10)), 28));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+    }
+    return addDays(anchor, dir * shiftAmount);
+  }
+  function shiftPeriod(dir: 1 | -1) {
+    void navigate({ search: (prev) => ({ ...prev, fecha: periodShift(dir), page: 1 }) });
+  }
+  function periodAriaLabel(dir: 1 | -1): string {
+    const what = view === "dia" ? "el día" : view === "semana" ? "la semana" : "el mes";
+    return dir === -1 ? `Ir a ${what} anterior` : `Ir a ${what} siguiente`;
+  }
 
   return (
     <div className={styles.page}>
@@ -124,6 +183,36 @@ export function AgendaPage() {
         <Link to="/agenda/nueva" className={styles.submit}>
           <Icon name="crear" /> Nueva cita
         </Link>
+      </div>
+
+      {/* Conmutador de vista sincronizado a la URL [4]. */}
+      <div className={calendarStyles.toolbar}>
+        <div className={calendarStyles.viewSwitch} role="group" aria-label="Vista de la agenda">
+          {(["semana", "dia", "mes", "lista"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => void navigate({ search: (prev) => ({ ...prev, view: v === "semana" ? undefined : v, page: 1 }) })}
+            >
+              {AGENDA_VIEW_LABELS[v]}
+            </button>
+          ))}
+        </div>
+        {view !== "lista" && (
+          <>
+            <nav className={calendarStyles.periodNav} aria-label="Navegación de período">
+              <button type="button" onClick={() => shiftPeriod(-1)} aria-label={periodAriaLabel(-1)}>‹</button>
+              <span className={calendarStyles.periodLabel}>{periodLabel}</span>
+              <button type="button" onClick={() => shiftPeriod(1)} aria-label={periodAriaLabel(1)}>›</button>
+            </nav>
+            {anchor !== todayKey() && (
+              <button type="button" className={calendarStyles.todayLink} onClick={() => void navigate({ search: (prev) => ({ ...prev, fecha: undefined, page: 1 }) })}>
+                Hoy
+              </button>
+            )}
+          </>
+        )}
       </div>
 
       {/* Filtros sincronizados a la URL [4]: cada control escribe su search param. */}
@@ -217,7 +306,10 @@ export function AgendaPage() {
         </section>
       )}
 
-      <section className={styles.tableSection} aria-label="Listado de citas" aria-live="polite" aria-busy={status === "loading"}>
+      {view !== "lista" ? (
+        <CalendarView view={view} anchor={anchor} state={calendar} />
+      ) : (
+      <section className={styles.tableSection} aria-label="Listado de citas" aria-busy={status === "loading"}>
         {status === "loading" && <Skeleton rows={6} />}
         {status === "error" && <ErrorState message="No pudimos cargar la agenda." onRetry={retry} />}
         {status === "ok" && data && data.items.length === 0 && (
@@ -294,6 +386,7 @@ export function AgendaPage() {
           </>
         )}
       </section>
+      )}
 
       {/* Confirmación ANTES de escribir (regla de interacción) — optimiza recién al confirmar. */}
       {pending && (
@@ -341,3 +434,8 @@ function formatDateTime(value: string): string {
   const [y, m, d] = date.split("-");
   return `${d}/${m}/${y} ${time}`;
 }
+
+const EMPTY_SUMMARY: PagedAppointments["summary"] = {
+  completedRevenue: 0,
+  countByStatus: { pending: 0, completed: 0, cancelled: 0 },
+};
