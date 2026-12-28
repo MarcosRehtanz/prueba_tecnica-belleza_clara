@@ -18,7 +18,6 @@ import { MoneyInput } from "../components/MoneyInput.js";
 import { ErrorState, Skeleton } from "../components/states.js";
 import { useToast } from "../components/Toast.js";
 import { formatMoney } from "../utils/money.js";
-import { agendaBackSearch } from "../utils/nav.js";
 import { AgendaBackLink } from "../components/calendar/AgendaBackLink.js";
 import styles from "./Agenda.module.css";
 
@@ -72,11 +71,11 @@ function defaults(precarga?: { fecha?: string; hora?: string }): Pick<FormValues
   };
 }
 
-export function AgendaNuevaPage() {
-  const navigate = routeApi.useNavigate();
-  // `from`: filtros de la agenda de origen viajan en el search [4].
-  const { from } = routeApi.useSearch();
-  const precarga = routeApi.useSearch();
+/**
+ * Formulario de alta, usable como página (/agenda/nueva) y como modal desde la
+ * agenda. `onCreated` avisa al llamador para cerrar/refrescar sin navegar.
+ */
+export function NewAppointmentForm({ precarga, onCreated, onCancel }: { precarga?: { fecha?: string; hora?: string }; onCreated?: () => void; onCancel?: () => void }) {
   const { notify } = useToast();
   const pendingInput = useRef<CreateAppointmentInput | null>(null);
   const services = useCatalog<Service>("/api/services");
@@ -150,7 +149,7 @@ export function AgendaNuevaPage() {
     try {
       await apiFetch("/api/appointments", { method: "POST", body: input });
       notify("success", "Cita creada.");
-      void navigate({ to: "/agenda", search: agendaBackSearch(from) as never });
+      if (onCreated) onCreated(); // modal: cierra y refresca la agenda subyacente
     } catch (error) {
       if (error instanceof ApiError) {
         for (const issue of error.issues) {
@@ -192,12 +191,7 @@ export function AgendaNuevaPage() {
   const failed = services.status === "error" || employees.status === "error";
 
   return (
-    <div className={styles.nuevaPage}>
-      <div className={styles.header}>
-        <h1>Nueva cita</h1>
-        <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>
-      </div>
-
+    <>
       {loading && <Skeleton rows={5} />}
       {failed && <ErrorState message="No pudimos cargar servicios o empleadas." onRetry={() => { services.retry(); employees.retry(); }} />}
 
@@ -316,7 +310,7 @@ export function AgendaNuevaPage() {
           </fieldset>
 
           <div className={styles.actions}>
-            <AgendaBackLink className={styles.cancelBtn} from={from}>Cancelar</AgendaBackLink>
+            {!onCreated && <button type="button" className={styles.cancelBtn} onClick={onCancel ?? (() => undefined)}>Cancelar</button>}
             <button type="submit" className={styles.submit} disabled={submitting}>Crear cita</button>
           </div>
         </form>
@@ -346,6 +340,20 @@ export function AgendaNuevaPage() {
           </div>
         </Modal>
       )}
+    </>
+  );
+}
+
+/** Página /agenda/nueva (deep link/copy-paste): monta el mismo formulario con su header. */
+export function AgendaNuevaPage() {
+  const search = routeApi.useSearch();
+  return (
+    <div className={styles.nuevaPage}>
+      <div className={styles.header}>
+        <h1>Nueva cita</h1>
+        <AgendaBackLink from={search.from}>Volver a la agenda</AgendaBackLink>
+      </div>
+      <NewAppointmentForm precarga={{ fecha: search.fecha, hora: search.hora }} />
     </div>
   );
 }

@@ -18,6 +18,8 @@ interface CalendarViewProps {
   state: UseAgendaQueryResult;
   /** Filtros de la agenda para que el retorno los restaure [4]. */
   from?: AgendaFromSearch;
+  /** Abrir el alta en modal con el hueco precargado (en vez de navegar). */
+  onCreateSlot?: (fecha: string, hora: string) => void;
 }
 
 /** Agrupa las citas por día (clave AAAA-MM-DD). */
@@ -34,7 +36,7 @@ function byDay(items: ListedAppointment[]): Map<string, ListedAppointment[]> {
 }
 
 /** Vista calendario Día/Semana/Mes compartiendo la consulta de rango ya cargada. */
-export function CalendarView({ view, anchor, state, from }: CalendarViewProps): JSX.Element {
+export function CalendarView({ view, anchor, state, from, onCreateSlot }: CalendarViewProps): JSX.Element {
   const navigate = routeApi.useNavigate();
   const { data, status, retry } = state;
   const today = todayKey();
@@ -112,7 +114,7 @@ export function CalendarView({ view, anchor, state, from }: CalendarViewProps): 
                     role="gridcell"
                     className={styles.slotCell}
                     aria-label={`Crear cita el ${day} a las ${slot}`}
-                    onClick={() => void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot, from } })}
+                    onClick={() => (onCreateSlot ? onCreateSlot(day, slot) : void navigate({ to: "/agenda/nueva", search: { fecha: day, hora: slot, from } }))}
                   />
                 );
               }

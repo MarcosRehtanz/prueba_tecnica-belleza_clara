@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, getRouteApi, useRouterState } from "@tanstack/react-router";
+import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Modal } from "../components/Modal.js";
 import { Icon } from "../components/Icon.js";
 import { useToast } from "../components/Toast.js";
+import { NewAppointmentForm } from "./agenda.nueva.js";
 import { formatMoney } from "../utils/money.js";
 import { rememberAgendaLocation } from "../utils/nav.js";
 import {
@@ -124,6 +125,9 @@ export function AgendaPage() {
   const calendar = useAgendaQuery(rangeKey ?? "", rangeKey ? undefined : async () => ({ items: [], total: 0, page: 1, totalPages: 0, summary: EMPTY_SUMMARY }));
 
   const [pending, setPending] = useState<PendingChange | null>(null);
+  // Alta como modal a pantalla completa (el deep link /agenda/nueva sigue existiendo).
+  const [newOpen, setNewOpen] = useState(false);
+  const [newPrecarga, setNewPrecarga] = useState<{ fecha?: string; hora?: string } | undefined>();
   // Herramienta de demo/E2E: fuerza el fallo del PATCH para demostrar reversión [3].
   const [simulateError, setSimulateError] = useState(() => localStorage.getItem(SIMULATE_KEY) === "1");
   const { notify } = useToast();
@@ -191,9 +195,9 @@ export function AgendaPage() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h1>Agenda</h1>
-        <Link to="/agenda/nueva" search={{ from: fromSearch }} className={styles.submit}>
+        <button type="button" className={styles.submit} onClick={() => setNewOpen(true)}>
           <Icon name="crear" /> Nueva cita
-        </Link>
+        </button>
       </div>
 
       {/* Conmutador de vista sincronizado a la URL [4]. */}
@@ -332,7 +336,16 @@ export function AgendaPage() {
       )}
 
       {view !== "lista" ? (
-        <CalendarView view={view} anchor={anchor} state={calendar} from={fromSearch} />
+        <CalendarView
+          view={view}
+          anchor={anchor}
+          state={calendar}
+          from={fromSearch}
+          onCreateSlot={(fecha, hora) => {
+            setNewPrecarga({ fecha, hora });
+            setNewOpen(true);
+          }}
+        />
       ) : (
       <section className={styles.tableSection} aria-label="Listado de citas" aria-busy={status === "loading"}>
         {status === "loading" && <Skeleton rows={6} />}
@@ -342,7 +355,7 @@ export function AgendaPage() {
             {filtersActive ? (
               <button type="button" className={styles.clear} onClick={() => void navigate({ search: () => ({}) })}>Limpiar filtros</button>
             ) : (
-              <Link to="/agenda/nueva" search={{ from: fromSearch }} className={styles.submit}>Crear la primera cita</Link>
+              <button type="button" className={styles.submit} onClick={() => setNewOpen(true)}>Crear la primera cita</button>
             )}
           </EmptyState>
         )}
@@ -431,6 +444,22 @@ export function AgendaPage() {
               Confirmar
             </button>
           </div>
+        </Modal>
+      )}
+
+      {/* Alta en modal a pantalla completa: no abandona la vista de la agenda. */}
+      {newOpen && (
+        <Modal title="Nueva cita" size="full" onClose={() => setNewOpen(false)}>
+          <NewAppointmentForm
+            precarga={newPrecarga}
+            onCancel={() => setNewOpen(false)}
+            onCreated={() => {
+              setNewOpen(false);
+              setNewPrecarga(undefined);
+              retry();
+              calendar.retry();
+            }}
+          />
         </Modal>
       )}
 

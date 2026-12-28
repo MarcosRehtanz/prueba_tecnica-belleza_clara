@@ -6,10 +6,12 @@ interface ModalProps {
   children: ReactNode;
   /** Cerrar al pulsar Escape o el fondo. */
   onClose: () => void;
+  /** "full": ocupa toda la pantalla (para formularios largos como el alta de cita). */
+  size?: "normal" | "full";
 }
 
 /** Diálogo modal accesible [7]: foco atrapado, cierra con Escape, aria-modal + labelledby. */
-export function Modal({ title, children, onClose }: ModalProps): JSX.Element {
+export function Modal({ title, children, onClose, size = "normal" }: ModalProps): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Al abrir: enfoca el primer control del diálogo.
@@ -35,7 +37,7 @@ export function Modal({ title, children, onClose }: ModalProps): JSX.Element {
     <>
       {/* Botón de fondo: cerrar con clic fuera del panel, accesible por teclado nativo. */}
       <button type="button" className={styles.backdrop} aria-label="Cerrar" onClick={onClose} tabIndex={-1} />
-      <div ref={panelRef} className={styles.panel} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={panelRef} className={`${styles.panel} ${size === "full" ? styles.full : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2 id="modal-title" className={styles.title}>{title}</h2>
         {children}
       </div>
