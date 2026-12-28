@@ -35,8 +35,26 @@ const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{4,18}[0-9]$/;
 
 // ------------------------------------------------------------------ servicios
 
+/** Categorías de servicio del estudio (enum cerrado, filtrable en agenda). */
+export const SERVICE_CATEGORIES = ["PELO", "UNAS", "FACIALES", "DEPILACION", "MAQUILLAJE", "CORPORAL"] as const;
+
+/** Etiqueta legible en español para cada categoría. */
+export const SERVICE_CATEGORY_LABELS: Record<(typeof SERVICE_CATEGORIES)[number], string> = {
+  PELO: "Cabello",
+  UNAS: "Uñas",
+  FACIALES: "Faciales",
+  DEPILACION: "Depilación",
+  MAQUILLAJE: "Maquillaje",
+  CORPORAL: "Corporal",
+};
+
+export const serviceCategorySchema = z.enum(SERVICE_CATEGORIES, {
+  error: "La categoría debe ser Cabello, Uñas, Faciales, Depilación, Maquillaje o Corporal",
+});
+
 export const serviceSchema = z.object({
   id: z.string().min(1),
+  category: serviceCategorySchema,
   name: z
     .string()
     .min(2, "El nombre del servicio debe tener al menos 2 caracteres")
@@ -130,6 +148,7 @@ export const appointmentFiltersSchema = z.object({
     .transform((value) => (value ? value : undefined)),
   status: appointmentStatusSchema.optional(),
   employeeId: z.string().min(1, "Seleccioná una empleada").optional(),
+  category: serviceCategorySchema.optional(),
   page: z
     .coerce.number({ error: "La página debe ser un número" })
     .int("La página debe ser un número entero")

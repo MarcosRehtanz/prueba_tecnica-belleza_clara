@@ -10,6 +10,7 @@ interface SeedService {
   name: string;
   durationMin: number;
   price: number;
+  category: Service["category"];
 }
 interface SeedEmployee {
   id: string;

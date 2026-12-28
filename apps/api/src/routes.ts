@@ -58,12 +58,17 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
   const router = Router();
 
   router.get("/appointments", validate(schemas.filters, "query"), (req, res) => {
-    const { q, status, employeeId, page, limit } = req.query as unknown as AppointmentFilters;
+    const { q, status, employeeId, category, page, limit } = req.query as unknown as AppointmentFilters;
 
     let items = store.listAppointments();
     if (q) items = items.filter((a) => a.clientName.toLowerCase().includes(q.toLowerCase()));
     if (status) items = items.filter((a) => a.status === status);
     if (employeeId) items = items.filter((a) => a.employeeId === employeeId);
+    // La categoría vive en el servicio de la cita: se filtra cruzando serviceId.
+    if (category) {
+      const idsOfCategory = new Set(store.listServices().filter((s) => s.category === category).map((s) => s.id));
+      items = items.filter((a) => idsOfCategory.has(a.serviceId));
+    }
 
     // Orden: más recientes primero (dateTime descendente).
     items.sort((a, b) => b.dateTime.localeCompare(a.dateTime));

@@ -24,14 +24,20 @@ const citaValida = {
 
 describe("createServiceSchema", () => {
   it("acepta un servicio válido", () => {
-    expect(createServiceSchema.safeParse({ name: "Manicura", durationMin: 45, price: 8000 }).success).toBe(true);
+    expect(createServiceSchema.safeParse({ name: "Manicura", durationMin: 45, price: 8000, category: "UNAS" }).success).toBe(true);
+  });
+
+  it("rechaza una categoría fuera del enum con mensaje en español", () => {
+    const result = createServiceSchema.safeParse({ name: "Masaje", durationMin: 60, price: 12000, category: "spa" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.some((i) => i.message.startsWith("La categoría debe ser"))).toBe(true);
   });
 
   it.each([
-    [{ name: "M", durationMin: 45, price: 8000 }, "name", "El nombre del servicio debe tener al menos 2 caracteres"],
-    [{ name: "Manicura", durationMin: 3, price: 8000 }, "durationMin", "La duración mínima es de 5 minutos"],
-    [{ name: "Manicura", durationMin: 45.5, price: 8000 }, "durationMin", "La duración debe ser una cantidad entera de minutos"],
-    [{ name: "Manicura", durationMin: 45, price: -1 }, "price", "El precio no puede ser negativo"],
+    [{ name: "M", durationMin: 45, price: 8000, category: "UNAS" }, "name", "El nombre del servicio debe tener al menos 2 caracteres"],
+    [{ name: "Manicura", durationMin: 3, price: 8000, category: "UNAS" }, "durationMin", "La duración mínima es de 5 minutos"],
+    [{ name: "Manicura", durationMin: 45.5, price: 8000, category: "UNAS" }, "durationMin", "La duración debe ser una cantidad entera de minutos"],
+    [{ name: "Manicura", durationMin: 45, price: -1, category: "UNAS" }, "price", "El precio no puede ser negativo"],
   ])("rechaza %j con el mensaje en el campo %j", (input, path, message) => {
     const result = createServiceSchema.safeParse(input);
     expect(result.success).toBe(false);

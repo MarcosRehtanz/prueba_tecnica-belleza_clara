@@ -77,6 +77,7 @@ prueba_tecnica-belleza_clara/
 
 | Ítem | Regla |
 |---|---|
+| Categoría de servicio | Enum cerrado `PELO, UNAS, FACIALES, DEPILACION, MAQUILLAJE, CORPORAL` (etiquetas en español). Obligatoria al crear/editar. Filtrable en la agenda vía el servicio de cada cita |
 | Nombre de clienta | 2–80 caracteres; error: *"El nombre de la clienta debe tener al menos 2 caracteres"* |
 | Teléfono | 6–20 caracteres; solo dígitos, espacios, `+` y `-` |
 | Fecha/hora de cita | Formato `AAAA-MM-DDTHH:mm` (la salida de `datetime-local`); **al crear se rechaza una fecha pasada**; cambiar el estado de una cita pasada sí está permitido |

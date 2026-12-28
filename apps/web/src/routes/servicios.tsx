@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createServiceSchema, type CreateServiceInput, type Service } from "@belleza-clara/shared";
+import { createServiceSchema, SERVICE_CATEGORY_LABELS, type CreateServiceInput, type Service } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
@@ -40,12 +40,13 @@ export function ServiciosPage() {
           <table className={styles.table}>
             <caption className={styles.srOnly}>Servicios del estudio</caption>
             <thead>
-              <tr><th scope="col">Servicio</th><th scope="col">Duración</th><th scope="col" className={styles.num}>Precio</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
+              <tr><th scope="col">Servicio</th><th scope="col">Categoría</th><th scope="col">Duración</th><th scope="col" className={styles.num}>Precio</th><th scope="col"><span className={styles.srOnly}>Acciones</span></th></tr>
             </thead>
             <tbody>
               {services.map((s) => (
                 <tr key={s.id}>
                   <td>{s.name}</td>
+                  <td><span className={styles.badge}>{SERVICE_CATEGORY_LABELS[s.category]}</span></td>
                   <td>{s.durationMin} min</td>
                   <td className={styles.num}>{formatMoney(s.price)}</td>
                   <td>
@@ -82,8 +83,8 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
   const form = useForm<CreateServiceInput>({
     resolver: zodResolver(createServiceSchema),
     defaultValues: initial
-      ? { name: initial.name, durationMin: initial.durationMin, price: initial.price }
-      : { name: "", durationMin: 30, price: 0 },
+      ? { name: initial.name, durationMin: initial.durationMin, price: initial.price, category: initial.category }
+      : { name: "", durationMin: 30, price: 0, category: "UNAS" },
   });
 
   async function onSubmit(input: CreateServiceInput) {
@@ -134,6 +135,15 @@ function ServiceForm({ initial, onClose }: { initial?: Service; onClose: (saved:
                 />
               )}
             />
+          )}
+        </Field>
+        <Field label="Categoría" required error={form.formState.errors.category?.message}>
+          {({ id, describedBy, invalid }) => (
+            <select id={id} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("category")}>
+              {Object.entries(SERVICE_CATEGORY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
           )}
         </Field>
         <div className={styles.actions}>

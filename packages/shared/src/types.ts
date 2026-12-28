@@ -9,6 +9,7 @@ import {
   createServiceSchema,
   employeeSchema,
   pagedAppointmentsSchema,
+  serviceCategorySchema,
   serviceSchema,
   updateEmployeeSchema,
   updateServiceSchema,
@@ -18,6 +19,7 @@ import {
 export type Service = z.infer<typeof serviceSchema>;
 export type CreateServiceInput = z.input<typeof createServiceSchema>;
 export type UpdateServiceInput = z.input<typeof updateServiceSchema>;
+export type ServiceCategory = z.infer<typeof serviceCategorySchema>;
 export type Employee = z.infer<typeof employeeSchema>;
 export type CreateEmployeeInput = z.input<typeof createEmployeeSchema>;
 export type UpdateEmployeeInput = z.input<typeof updateEmployeeSchema>;

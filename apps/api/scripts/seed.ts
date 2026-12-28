@@ -6,7 +6,7 @@ import { fakerES as faker } from "@faker-js/faker";
 /** Semilla fija: cada corrida del seeder produce exactamente el mismo seed.json. */
 faker.seed(20261227);
 
-interface SeedService { id: string; name: string; durationMin: number; price: number }
+interface SeedService { id: string; name: string; durationMin: number; price: number; category: "PELO" | "UNAS" | "FACIALES" | "DEPILACION" | "MAQUILLAJE" | "CORPORAL" }
 interface SeedEmployee { id: string; name: string; specialty: string }
 interface SeedAppointment {
   id: string; clientName: string; clientPhone: string; serviceId: string; employeeId: string;
@@ -14,12 +14,14 @@ interface SeedAppointment {
 }
 
 const SERVICIOS: Omit<SeedService, "id">[] = [
-  { name: "Manicura clásica", durationMin: 45, price: 8000 },
-  { name: "Pedicura", durationMin: 60, price: 11000 },
-  { name: "Uñas acrílicas", durationMin: 90, price: 24000 },
-  { name: "Limpieza facial", durationMin: 60, price: 18000 },
-  { name: "Depilación con cera", durationMin: 30, price: 6500 },
-  { name: "Maquillaje social", durationMin: 50, price: 15000 },
+  { name: "Corte de damas", durationMin: 40, price: 9000, category: "PELO" },
+  { name: "Tinte global", durationMin: 120, price: 35000, category: "PELO" },
+  { name: "Manicura clásica", durationMin: 45, price: 8000, category: "UNAS" },
+  { name: "Uñas acrílicas", durationMin: 90, price: 24000, category: "UNAS" },
+  { name: "Limpieza facial profunda", durationMin: 60, price: 18000, category: "FACIALES" },
+  { name: "Depilación con cera (piernas)", durationMin: 30, price: 6500, category: "DEPILACION" },
+  { name: "Maquillaje social", durationMin: 50, price: 15000, category: "MAQUILLAJE" },
+  { name: "Masaje descontracturante", durationMin: 60, price: 14000, category: "CORPORAL" },
 ];
 
 const EMPLEADAS: Omit<SeedEmployee, "specialty">[] = [

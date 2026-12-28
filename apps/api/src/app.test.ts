@@ -49,7 +49,7 @@ describe("PUT /api/services/:id — edición", () => {
     const target = servicios.body[0];
     const res = await agent
       .put(`/api/services/${target.id}`)
-      .send({ name: "Manicura premium", durationMin: 50, price: 12000 })
+      .send({ name: "Manicura premium", durationMin: 50, price: 12000, category: target.category })
       .expect(200);
     expect(res.body).toMatchObject({ id: target.id, name: "Manicura premium", price: 12000 });
   });
@@ -64,7 +64,7 @@ describe("PUT /api/services/:id — edición", () => {
   });
 
   it("404 si el servicio no existe", async () => {
-    await agent.put("/api/services/no-existe").send({ name: "Nuevo", durationMin: 30, price: 5000 }).expect(404);
+    await agent.put("/api/services/no-existe").send({ name: "Nuevo", durationMin: 30, price: 5000, category: "UNAS" }).expect(404);
   });
 });
 
@@ -116,6 +116,22 @@ describe("GET /api/appointments — filtros, orden y summary [4]", () => {
     const fechas = res.body.items.map((a: { dateTime: string }) => a.dateTime);
     const sorted = [...fechas].sort((a, b) => b.localeCompare(a));
     expect(fechas).toEqual(sorted);
+  });
+
+  it("filtra por categoría cruzando con el servicio de la cita", async () => {
+    const servicios = await agent.get("/api/services").expect(200);
+    const peluqueria = servicios.body.find((s: { category: string }) => s.category === "PELO");
+    const res = await agent.get("/api/appointments?category=PELO&limit=50").expect(200);
+    // Todas las citas devueltas deben apuntar a un servicio PELO.
+    const idsPelo = new Set(servicios.body.filter((s: { category: string }) => s.category === "PELO").map((s: { id: string }) => s.id));
+    expect(res.body.items.length).toBeGreaterThan(0);
+    for (const a of res.body.items) expect(idsPelo.has(a.serviceId)).toBe(true);
+    expect(peluqueria).toBeDefined();
+  });
+
+  it("400 si la categoría del filtro no existe en el enum", async () => {
+    const res = await agent.get("/api/appointments?category=spa").expect(400);
+    expect(res.body.issues.some((i: { path: string }) => i.path === "category")).toBe(true);
   });
 
   it("el summary respeta el filtro de estado", async () => {
