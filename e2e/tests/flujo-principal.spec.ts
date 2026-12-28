@@ -6,7 +6,6 @@ import { api, openAgenda, waitForLoaded } from "./helpers.js";
 
 /** Datos propios y únicos por corrida: los E2E escriben en el store JSON compartido. */
 const SUFIJO = Date.now().toString(36);
-const FUTURA = "2027-03-15T10:00";
 const CLIENTA = `Ana Test ${SUFIJO}`;
 
 test.describe.configure({ mode: "serial" });
@@ -152,5 +151,16 @@ test("caja registra gasto y ajusta balance neto", async ({ page }) => {
   const despues = await (await page.request.get(api("/api/cash/summary"))).json();
   expect(Math.round(despues.expenses * 100)).toBe(Math.round((antes.expenses + MONTO) * 100));
   expect(despues.balance).toBe(despues.income - despues.expenses);
-  await expect(page.getByRole("cell", { name: CONCEPTO })).toBeVisible();
+  // el listado ordena por fecha desc: si cae en otra página, navegar hasta encontrarlo
+  let visible = false;
+  for (let i = 0; i < 4 && !visible; i++) {
+    if (await page.getByRole("cell", { name: CONCEPTO }).count()) visible = true;
+    else {
+      const next = page.getByRole("button", { name: "Siguiente" });
+      if (await next.isDisabled()) break;
+      await next.click();
+      await page.waitForTimeout(300);
+    }
+  }
+  expect(visible).toBe(true);
 });

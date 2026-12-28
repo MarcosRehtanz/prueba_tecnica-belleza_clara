@@ -45,6 +45,7 @@ const cita = (id: string): PagedAppointments["items"][number] => ({
   dateTime: "2027-01-01T10:00",
   status: "pending",
   precioCobrado: 1000,
+  notes: undefined,
   serviceName: "Manicura",
   employeeName: "Lucía",
 });

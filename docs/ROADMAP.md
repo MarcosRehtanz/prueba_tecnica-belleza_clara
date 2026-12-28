@@ -150,36 +150,36 @@ dedicada** (`/agenda/cita/$id`).
 
 ---
 
-## F8 · E2E y recorrido de accesibilidad
+## F8 · E2E y recorrido de accesibilidad ✅ (parcial: revisión manual de lector de pantalla pendiente)
 
-- [ ] Paquete `e2e` con Playwright y `webServer: pnpm dev`. [8]
-- [ ] Datos iniciales deterministas para las pruebas (reinicio del store antes de cada corrida).
-- [ ] Prueba del flujo principal: crear cita → verla en el listado → filtrar por URL → completarla → verificar el resumen de caja. [8]
-- [ ] Prueba de respuestas en desorden con `page.route`: `"ma"` demorada 800 ms, `"maria"` 50 ms; en pantalla quedan solo los resultados de `"maria"`. [5]
-- [ ] Prueba de reversión optimista con el fallo simulado. [3]
-- [ ] Prueba de URL: recargar y navegar con **Atrás** conserva los filtros. [4]
-- [ ] Flujo principal recorrido solo con teclado dentro de una prueba (`Tab`, `Enter`, `Space`). [7]
-- [ ] Revisión manual: foco visible en todos los controles, orden de tabulación lógico, etiquetas leídas por lector de pantalla. [7]
+- [x] Paquete `e2e` con Playwright; `webServer` levanta API+web en un comando (`pnpm test:e2e`). [8]
+- [x] Seed determinista materializado contra "hoy"; tests con sufijos únicos por corrida (idempotencia sobre el store compartido).
+- [x] `flujo-principal.spec.ts`: alta con clienta nueva vía buscador, filtros↔URL, completar→caja, gasto→balance. [8]
+- [x] En cambio de enfoque: prueba unitaria con fetcher inyectable (`useAgendaQuery.race.test.tsx`) — simula A lenta/B rápida y B tardía sin escuchar abort; mismo escenario que la propuesta, determinista. [5]
+- [x] e2e "marcar completada… revierte": toggle Simular error → toast + fila vuelve a Pendiente. [3]
+- [x] e2e "filtrar por estado sincroniza la URL; atrás restaura; copiar reconstruye". [4]
+- [x] `teclado.spec.ts`: flujo completo (buscar → modal → combobox con flechas → confirmar → completar) sin mouse. [7]
+- [~] Foco visible (`:focus-visible` global) y órdenes lógicos verificados; lectura completa con NVDA/VoiceOver queda como verificación manual del evaluador. [7]
 
 **Listo cuando:** `pnpm test:e2e` en un clon limpio levanta todo y pasa en verde. [8]
 
 ---
 
-## F9 · Documentación
+## F9 · Documentación ✅
 
 - [ ] `README.md`:
-  - [ ] comando único de arranque y requisitos; [8]
-  - [ ] problema, MVP y PosMVP;
-  - [ ] tabla **punto del núcleo → archivo** con enlaces;
-  - [ ] cómo provocar el fallo optimista; [3]
-  - [ ] decisiones técnicas (persistencia JSON, CSS Modules, React Hook Form + Zod, monorepo);
-  - [ ] sección **Uso de IA** (herramientas y un ejemplo concreto corregido a mano).
-- [ ] `MANUAL.md` para la dueña del estudio (sin jerga técnica):
-  - [ ] primeros pasos: cargar servicios y empleadas;
-  - [ ] crear una cita, buscarla y filtrarla;
-  - [ ] marcar como completada o cancelada y leer la caja;
-  - [ ] errores comunes y qué hacer;
-  - [ ] capturas reales generadas con `pnpm docs:screenshots` (script de Playwright que recorre la app con los datos iniciales y guarda las imágenes en `docs/manual/`).
+  - [x] comando único de arranque y requisitos; [8]
+  - [x] problema, MVP y PosMVP;
+  - [x] tabla **punto del núcleo → dónde se demuestra**;
+  - [x] cómo provocar el fallo optimista; [3]
+  - [x] decisiones técnicas (JSON store, CSS Modules/tokens, RHF+Zod, TanStack Router, sin duración, snapshot, borrado lógico, monorepo);
+  - [x] sección **Uso de IA** con ejemplo destacado (history.state → search param).
+- [x] `MANUAL.md` para la dueña del estudio (sin jerga técnica):
+  - [x] primeros pasos: cargar servicios y empleadas;
+  - [x] crear una cita, buscarla y filtrarla;
+  - [x] marcar como completada o cancelada y leer la caja;
+  - [x] errores comunes y qué hacer (incluye nota devengo: caja por fecha de cita);
+  - [x] 11 capturas reales generadas con `pnpm docs:screenshots` en `docs/manual/`.
 
 **Listo cuando:** una persona no técnica puede seguir el manual sin ayuda.
 
