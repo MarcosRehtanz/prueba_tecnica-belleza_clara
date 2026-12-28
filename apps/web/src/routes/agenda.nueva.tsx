@@ -175,7 +175,7 @@ export function AgendaNuevaPage() {
   const failed = services.status === "error" || employees.status === "error";
 
   return (
-    <div className={styles.page}>
+    <div className={styles.nuevaPage}>
       <div className={styles.header}>
         <h1>Nueva cita</h1>
         <AgendaBackLink from={from}>Volver a la agenda</AgendaBackLink>

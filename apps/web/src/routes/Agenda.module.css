@@ -262,15 +262,26 @@
 
 /* el alta es más larga que la pantalla: scrollea DENTRO del contenido,
    nunca la página (sidebar y filtros quedan fijos) */
-.formScroll {
-  /* ocupa exactamente el espacio restante del contenido: sin topos duros ni huecos.
-     Si el formulario es más alto, aparece su propia barra; si cabe, no sobra nada. */
-  flex: 1;
+/* La página de alta usa un layout propio: header fijo + scroller hasta el fondo
+   real del viewport. Con .page (flex dentro de main recortado) la altura nunca
+   quedaba dura: o no scrolleaba o dejaba espacio muerto según la pantalla. */
+.nuevaPage {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
+}
+
+.formScroll {
+  /* altura dura desde el viewport: garantiza barra cuando no entra nada;
+     nunca deja hueco porque .form ocupa 100% del scroller y las acciones se
+     anclan a su pie (margin-top:auto) */
+  height: calc(100dvh - 172px); /* header de la vista (~52) + paddings de main (~56) + margen */
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
-  display: flex; /* para que el form pueda estirarse y anclar acciones abajo */
+  display: flex;
 }
 
 /* formulario /agenda/nueva */
