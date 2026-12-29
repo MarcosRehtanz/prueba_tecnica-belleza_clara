@@ -27,6 +27,18 @@
   overflow-x: hidden;
 }
 
+.logo {
+  width: var(--space-8);
+  height: var(--space-8);
+  flex: none;
+}
+
+.logoSm {
+  width: var(--space-6);
+  height: var(--space-6);
+  flex: none;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -80,8 +92,8 @@
   flex-direction: column;
 }
 
-/* selector de tema: al pie del menú lateral */
-.theme {
+/* al pie del menú lateral: descargar el manual y, debajo, el selector de tema */
+.manualSidebar {
   margin-top: auto;
 }
 
@@ -125,14 +137,15 @@
     gap: 12px;
   }
 
-  /* el ícono de la marca es el mismo calendario de "Agenda": en la columna de
-     íconos confundía. Arriba queda solo el botón para expandir el menú. */
+  /* en la columna de íconos la marca queda solo como logo (el nombre sigue
+     siendo accesible, visualmente oculto) */
   .brand {
-    display: none;
+    justify-content: center;
   }
 
   .brandText,
-  .railNav .navLabel {
+  .railNav .navLabel,
+  .railLabel {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -143,6 +156,12 @@
 
   .expandButton {
     display: inline-flex;
+  }
+
+  .manualSidebar {
+    justify-content: center;
+    width: var(--control-h-md);
+    padding: 0;
   }
 
   .railNav .navLink {

@@ -124,7 +124,7 @@ test("accesibilidad: títulos, h1, foco al cambiar de pantalla y modal con zoom 
   // título de la pestaña por pantalla (WCAG 2.4.2)
   for (const [ruta, titulo] of [["/agenda", "Agenda"], ["/servicios", "Servicios"], ["/caja", "Caja"], ["/no-existe", "Página no encontrada"]] as const) {
     await page.goto(ruta);
-    await expect(page).toHaveTitle(`${titulo} — Belleza Clara`);
+    await expect(page).toHaveTitle(`${titulo} — Ciruela`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   }
 

@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "test:e2e": "pnpm build:shared && pnpm --filter e2e test",
     "docs:screenshots": "pnpm build:shared && pnpm --filter e2e screenshots",
+    "docs:manual": "pnpm build:shared && pnpm --filter e2e manual",
     "test:visual": "pnpm build:shared && pnpm --filter e2e visual",
     "test:visual:update": "pnpm build:shared && pnpm --filter e2e visual:update",
     "db:backup": "pnpm --filter @belleza-clara/api db:backup"

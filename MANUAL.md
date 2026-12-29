@@ -1,4 +1,4 @@
-# Belleza Clara — Manual para la dueña del estudio
+# Ciruela — Manual para la dueña del estudio
 
 Todo se maneja desde el navegador (computadora, tablet o celular). No hace falta saber nada de computación más allá de escribir y hacer clic. Los campos tienen `*` cuando el dato es obligatorio, y **nada se guarda sin que confirmes**: cada alta, cambio o baja muestra primero un resumen con el botón "Confirmar".
 

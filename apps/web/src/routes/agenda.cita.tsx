@@ -151,6 +151,7 @@ export function AgendaCitaPage() {
     <div className={layoutStyles.page}>
       <PageHeader
         title={`Cita · ${data.clientName}`}
+        manual="completar"
         actions={<AgendaBackLink from={from} className={buttonClass({ variant: "neutral" })}>Volver a la agenda</AgendaBackLink>}
       />
 

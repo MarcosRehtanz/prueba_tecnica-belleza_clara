@@ -6,10 +6,14 @@
   "scripts": {
     "test": "playwright test --project=chromium",
     "screenshots": "playwright test --project=docs",
+    "manual": "playwright test -c playwright.manual.config.ts",
     "visual": "playwright test -c playwright.visual.config.ts",
     "visual:update": "playwright test -c playwright.visual.config.ts --update-snapshots"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.1"
+    "@playwright/test": "^1.56.1",
+    "marked": "^18.4.4",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   }
 }

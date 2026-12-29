@@ -21,6 +21,7 @@ import { formatMoney } from "../utils/money.js";
 import { addDays, dayName, formatDay, todayKey } from "../utils/calendar.js";
 import { daysBetween, rangeQuery, resolvePeriod, shiftPeriod } from "../utils/period.js";
 import calendarStyles from "../components/calendar/Calendar.module.css";
+import type { ManualSeccion } from "../manual/paginas.js";
 import styles from "./Caja.module.css";
 
 const routeApi = getRouteApi("/caja");
@@ -31,6 +32,14 @@ const TABS = [
   ["/caja/gastos", "Gastos"],
   ["/caja/comisiones", "Comisiones"],
 ] as const;
+
+/** Sección del manual en PDF de cada pestaña. */
+const MANUAL_TAB: Record<(typeof TABS)[number][0], ManualSeccion> = {
+  "/caja": "caja-resumen",
+  "/caja/cuentas": "caja-cuentas",
+  "/caja/gastos": "caja-gastos",
+  "/caja/comisiones": "caja-comisiones",
+};
 
 const SHIFT_LABELS: Record<CashPeriod, [string, string]> = {
   dia: ["Día anterior", "Día siguiente"],
@@ -53,11 +62,15 @@ export function CajaLayout(): JSX.Element {
   const [expenseOpen, setExpenseOpen] = useState(false);
   const expenseBtn = useRef<HTMLButtonElement>(null);
   const value = useMemo(() => ({ period, reloadKey, refresh }), [period, reloadKey, refresh]);
+  // el enlace al manual lleva a la sección de la pestaña visible
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const tab = TABS.find(([to]) => to !== "/caja" && pathname.startsWith(to))?.[0] ?? "/caja";
+  const seccionManual = MANUAL_TAB[tab];
 
   return (
     <CajaContext.Provider value={value}>
       <div className={layoutStyles.page}>
-        <PageHeader title="Caja" actions={<Button ref={expenseBtn} icon="crear" onClick={() => setExpenseOpen(true)}>Registrar gasto</Button>} />
+        <PageHeader title="Caja" manual={seccionManual} actions={<Button ref={expenseBtn} icon="crear" onClick={() => setExpenseOpen(true)}>Registrar gasto</Button>} />
         <PeriodBar />
         <TabNav label="Secciones de caja">
           {TABS.map(([to, label]) => (

@@ -1,4 +1,8 @@
-# Belleza Clara — Mini-ERP para estudios de estética
+# Ciruela — Mini-ERP para estudios de estética
+
+<img src="apps/web/public/favicon.svg" alt="Logo de Ciruela" width="72">
+
+> El enunciado de la prueba técnica llama al producto "Belleza Clara"; la marca pasó a ser **Ciruela**, como la paleta del sistema de diseño. Los identificadores técnicos (paquetes `@belleza-clara/*`, nombre del repositorio) se mantienen.
 
 Agenda, servicios, empleadas, clientas y caja en una sola herramienta: la operación diaria del estudio unida al control financiero real (lo que se cobró por cita, menos las comisiones de las empleadas y lo que se gastó; cuánto hay en el cajón y en la cuenta), sin turnero rígido ni inventario.
 
@@ -103,6 +107,8 @@ docs            PLAN_TECNICO · ROADMAP · MODELO_DATOS · DISENO · USO_DE_IA �
 ## Manual de usuario
 
 Para la dueña del estudio, sin jerga técnica: **[MANUAL.md](MANUAL.md)** (capturas reales en [`docs/manual/`](docs/manual/), regenerables con `pnpm docs:screenshots`).
+
+**Manual del sistema en PDF** ([`apps/web/public/manual/ciruela-manual.pdf`](apps/web/public/manual/ciruela-manual.pdf)): recorrido completo con capturas y, en recuadros "Detrás de escena", cómo está hecho cada parte. La app lo ofrece en cada pantalla (enlace **Manual** junto al título, que abre la página de esa sección) y en el menú (**Descargar manual**). Se genera con `pnpm docs:manual` a partir de [`docs/manual-sistema/manual.md`](docs/manual-sistema/manual.md): saca las capturas sobre la demo con fecha fija, arma el PDF y actualiza `apps/web/src/manual/paginas.ts` con la página de cada sección.
 
 ## Uso de IA
 

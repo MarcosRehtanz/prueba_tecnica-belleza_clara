@@ -43,6 +43,7 @@ export function ClientaFichaPage(): JSX.Element {
     <div className={layoutStyles.page}>
       <PageHeader
         title={`Clienta · ${c.name}`}
+        manual="clientas"
         actions={<Link to="/clientas" className={buttonClass({ variant: "neutral" })}>Volver a Clientas</Link>}
       />
 

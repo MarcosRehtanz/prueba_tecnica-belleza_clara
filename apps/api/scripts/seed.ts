@@ -15,7 +15,7 @@ import {
 } from "@belleza-clara/shared";
 
 /**
- * Demo de Belleza Clara: ~2 meses de historia, hoy y 3 semanas por delante.
+ * Demo de Ciruela: ~2 meses de historia, hoy y 3 semanas por delante.
  *
  * Todas las fechas son `dayOffset` contra HOY (la API las expande al cargar),
  * así la demo siempre está viva. La semilla es fija: cada corrida produce
