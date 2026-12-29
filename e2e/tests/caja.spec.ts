@@ -16,6 +16,17 @@ test("período en la URL y pestañas que lo conservan", async ({ page }) => {
   await expect(page).toHaveURL(/\/caja\/gastos\?.*periodo=semana/);
   await expect(page.getByRole("link", { name: "Gastos" })).toHaveAttribute("aria-current", "page");
 
+  // cambiar el período (o moverse con las flechas) se queda en la pestaña actual
+  await page.getByRole("navigation", { name: "Secciones de caja" }).getByRole("link", { name: "Comisiones" }).click();
+  await expect(page).toHaveURL(/\/caja\/comisiones/);
+  await page.getByRole("button", { name: "Día", exact: true }).click();
+  await expect(page).toHaveURL(/\/caja\/comisiones\?.*periodo=dia/);
+  await page.getByRole("button", { name: "Día anterior" }).click();
+  await expect(page).toHaveURL(/\/caja\/comisiones\?.*periodo=dia/);
+  await page.getByRole("button", { name: "Mes", exact: true }).click();
+  await expect(page).toHaveURL(/\/caja\/comisiones/);
+  await expect(page.getByRole("link", { name: "Comisiones" })).toHaveAttribute("aria-current", "page");
+
   // una URL manipulada no rompe: valores inválidos se descartan (vuelve a Mes)
   await page.goto("/caja?periodo=anio&fecha=2026-02-30");
   await waitForLoaded(page);
