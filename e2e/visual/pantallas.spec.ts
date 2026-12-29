@@ -86,3 +86,48 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
     });
   });
 }
+
+/**
+ * Tema oscuro: las pantallas con más variedad de colores (estados, gráficos,
+ * etiquetas, avisos), en escritorio y celular. El tema se fija por
+ * localStorage, como lo guarda el selector.
+ */
+const OSCURAS: Array<[nombre: string, ruta: string]> = [
+  ["agenda-semana", "/agenda"],
+  ["agenda-lista", "/agenda?view=lista"],
+  ["ficha-cita", "/agenda/cita/apt-seed-014"],
+  ["clientas", "/clientas"],
+  ["caja", "/caja"],
+  ["caja-cuentas", "/caja/cuentas"],
+  ["caja-comisiones", "/caja/comisiones"],
+];
+
+for (const vpName of ["escritorio", "movil"] as const) {
+  test.describe(`oscuro ${vpName}`, () => {
+    test.use({ viewport: VIEWPORTS[vpName] });
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(NOW);
+      await page.addInitScript(() => { localStorage.clear(); localStorage.setItem("bc-theme", "dark"); });
+    });
+    for (const [nombre, ruta] of OSCURAS) {
+      test(nombre, async ({ page }) => {
+        await page.goto(ruta);
+        await settled(page);
+        await expect(page).toHaveScreenshot(`oscuro-${nombre}-${vpName}.png`, { fullPage: true });
+      });
+    }
+  });
+}
+
+test.describe("oscuro escritorio modal", () => {
+  test.use({ viewport: VIEWPORTS.escritorio });
+  test("modal-completar-medio-de-pago", async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.addInitScript(() => { localStorage.clear(); localStorage.setItem("bc-theme", "dark"); });
+    await page.goto(`/agenda?view=lista&estado=pending&fecha=${FIXED_TODAY}`);
+    await settled(page);
+    await page.getByRole("button", { name: /Completar/ }).first().click();
+    await expect(page.getByRole("dialog", { name: "Completar cita" })).toBeVisible();
+    await expect(page).toHaveScreenshot("oscuro-modal-completar-escritorio.png");
+  });
+});

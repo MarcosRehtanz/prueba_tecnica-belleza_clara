@@ -317,6 +317,14 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 - [x] Casos para la demo: una cita de ayer sin cerrar, una cancelación reprogramada y un turno superpuesto a propósito.
 - [x] El generador simula día por día los saldos (mismo criterio que la API) y aborta si alguno queda negativo, si hay una completada en el futuro o una superposición no buscada. El formato del seed suma minutos, retiros y pases, y arqueos por diferencia.
 
+## F18 · Tema oscuro ✅ (29/12/2026)
+
+- [x] Tokens oscuros en `[data-theme="dark"]`, con contraste AA verificado por par. Selector Claro / Oscuro / Sistema guardado en el navegador; "Sistema" sigue al sistema operativo en vivo.
+- [x] Sin destello al cargar (script en `index.html`) y `color-scheme` para los controles nativos.
+- [x] Paleta de gráficos propia para fondo oscuro, validada con `validate_palette.js --mode dark`; tokens nuevos para el globo de ayuda y el fondo del azul (no quedan colores sueltos).
+- [x] Navegación nueva por ancho: menú lateral en escritorio, columna de íconos expandible en tablet y menú hamburguesa en celular. El menú se desliza desde la izquierda (`Modal` "drawer", accesible) y lleva el selector de tema.
+- [x] `e2e/tests/tema.spec.ts`, la verificación de tablet en `responsive.spec.ts` y 15 capturas visuales en oscuro (75 en total).
+
 ## Decisiones tomadas
 
 | Tema | Decisión | Motivo |

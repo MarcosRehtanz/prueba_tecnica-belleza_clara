@@ -1,46 +1,102 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Modal } from "../components/Modal.js";
 import { Link, Outlet, useRouter, useRouterState, type ErrorComponentProps } from "@tanstack/react-router";
 import { EmptyState, ErrorState } from "../components/states.js";
 import { Button, ButtonLink } from "../components/ui/Button.js";
 import { useDocumentTitle } from "../components/ui/Layout.js";
 import { setSimulateError, useSimulateError } from "../hooks/useSimulateError.js";
 import styles from "./RootLayout.module.css";
+import { ThemeToggle } from "../components/ThemeToggle.js";
 import { Icon, type IconName } from "../components/Icon.js";
 
-/** Layout con sidebar de navegación accesible (link activo vía aria-current). */
+const DESTINOS: Array<{ to: "/agenda" | "/servicios" | "/empleadas" | "/clientas" | "/caja"; icon: IconName; label: string }> = [
+  { to: "/agenda", icon: "agenda", label: "Agenda" },
+  { to: "/servicios", icon: "servicios", label: "Servicios" },
+  { to: "/empleadas", icon: "empleadas", label: "Empleadas" },
+  { to: "/clientas", icon: "clientas", label: "Clientas" },
+  { to: "/caja", icon: "caja", label: "Caja" },
+];
+
+/**
+ * Navegación según el ancho:
+ * - escritorio (≥ 1100 px): menú lateral completo, con el selector de tema al pie;
+ * - tablet (601–1099 px): columna angosta de íconos (el nombre aparece al pasar o
+ *   enfocar) con un botón para expandir el menú completo, que se desliza desde la izquierda;
+ * - celular (≤ 600 px): barra superior con el botón de menú (hamburguesa) que abre
+ *   el mismo menú deslizable.
+ * El menú deslizable es un diálogo (Modal "drawer"): foco atrapado, fondo inerte,
+ * Escape para cerrar, y se cierra solo al elegir un destino.
+ */
 export function RootLayout() {
   usePageFocus();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // al navegar desde el menú, el foco va al título de la pantalla nueva (no al botón del menú)
+  const navigated = useRef(false);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  useEffect(() => setMenuOpen(false), [pathname]);
+  const openMenu = () => { navigated.current = false; setMenuOpen(true); };
+
   return (
     <div className={styles.app}>
+      {/* celular: barra superior con el botón de menú */}
+      <header className={styles.topbar}>
+        <button type="button" className={styles.menuButton} aria-label="Abrir el menú" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
+          <Icon name="menu" size={22} />
+        </button>
+        <span className={styles.topbarBrand}><Icon name="agenda" size={18} />Belleza Clara</span>
+      </header>
+
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <Icon name="agenda" size={20} />
-          <span>Belleza Clara</span>
+          <span className={styles.brandText}>Belleza Clara</span>
         </div>
+        {/* tablet: expandir la columna de íconos al menú completo */}
+        <button type="button" className={styles.expandButton} aria-label="Expandir el menú" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu} title="Expandir el menú">
+          <Icon name="menu" size={20} />
+        </button>
         <nav aria-label="Principal">
-          <ul className={styles.nav}>
-            <li><NavItem to="/agenda" icon="agenda">Agenda</NavItem></li>
-            <li><NavItem to="/servicios" icon="servicios">Servicios</NavItem></li>
-            <li><NavItem to="/empleadas" icon="empleadas">Empleadas</NavItem></li>
-            <li><NavItem to="/clientas" icon="clientas">Clientas</NavItem></li>
-            <li><NavItem to="/caja" icon="caja">Caja</NavItem></li>
-          </ul>
+          <MainNav rail />
         </nav>
+        <ThemeToggle className={styles.theme} />
       </aside>
+
       <main className={styles.main}>
         <SimulationBanner />
         <Outlet />
       </main>
+
+      {menuOpen && (
+        <Modal title="Menú" size="drawer" onClose={() => setMenuOpen(false)} restoreFocus={() => !navigated.current}>
+          <nav aria-label="Principal" className={styles.drawerNav}>
+            <MainNav onNavigate={() => { navigated.current = true; }} />
+          </nav>
+          <ThemeToggle />
+        </Modal>
+      )}
     </div>
   );
 }
 
-function NavItem({ to, icon, children }: { to: "/agenda" | "/servicios" | "/empleadas" | "/clientas" | "/caja"; icon: IconName; children: React.ReactNode }) {
+/** Lista de destinos. En la columna de íconos (`rail`) el nombre se oculta a la vista pero sigue siendo el nombre accesible. */
+function MainNav({ rail = false, onNavigate }: { rail?: boolean; onNavigate?: () => void }) {
   return (
-    <Link to={to} className={styles.navLink} activeProps={{ "aria-current": "page", className: `${styles.navLink} ${styles.active}` }}>
-      <Icon name={icon} size={18} />
-      <span>{children}</span>
-    </Link>
+    <ul className={`${styles.nav} ${rail ? styles.railNav : ""}`}>
+      {DESTINOS.map((d) => (
+        <li key={d.to}>
+          <Link
+            to={d.to}
+            className={styles.navLink}
+            title={rail ? d.label : undefined}
+            onClick={onNavigate}
+            activeProps={{ "aria-current": "page", className: `${styles.navLink} ${styles.active}` }}
+          >
+            <Icon name={d.icon} size={18} />
+            <span className={styles.navLabel}>{d.label}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

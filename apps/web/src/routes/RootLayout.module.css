@@ -1,12 +1,20 @@
 .app {
-  /* grilla de dos columnas anclada al viewport: cada zona gestiona su scroll */
+  /* escritorio: menú lateral + contenido; cada zona gestiona su scroll */
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
 
+/* barra superior y botón de expandir: solo en celular y tablet */
+.topbar,
+.expandButton {
+  display: none;
+}
+
 .sidebar {
+  grid-row: 1;
   align-self: stretch;
   min-height: 0;
   background: var(--surface);
@@ -42,6 +50,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--control-h-md);
   padding: 10px 12px;
   border-radius: var(--radius-md);
   color: var(--muted);
@@ -61,8 +70,8 @@
 }
 
 .main {
-  /* celda derecha: alto restante del viewport con padding mínimo; si el contenido
-     no entra, scrollea el propio main — sin alturas calculadas a mano */
+  grid-row: 1;
+  /* alto restante del viewport; si el contenido no entra, scrollea el propio main */
   min-height: 0;
   padding: 16px 20px;
   overflow-y: auto;
@@ -71,59 +80,59 @@
   flex-direction: column;
 }
 
-/* Tablet y móvil: el menú pasa a una barra superior con navegación horizontal
-   (antes el sidebar fijo de 220 px se comía media pantalla y cortaba el contenido). */
-@media (max-width: 860px) {
+/* selector de tema: al pie del menú lateral */
+.theme {
+  margin-top: auto;
+}
+
+/* dentro del menú deslizable: la lista ocupa el alto y el tema queda abajo */
+.drawerNav {
+  flex: 1;
+}
+
+/* botones de menú (hamburguesa y expandir): objetivo de 44 px */
+.menuButton,
+.expandButton {
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-subtle);
+}
+
+.menuButton:hover,
+.expandButton:hover {
+  background: var(--primary-subtle-hover);
+  color: var(--primary);
+}
+
+/*
+ * Tablet (601–1099 px): columna angosta de íconos. El nombre de cada destino se
+ * oculta a la vista (sigue siendo el nombre accesible y aparece al pasar el
+ * mouse) y el botón de arriba expande el menú completo deslizándolo.
+ */
+@media (max-width: 1099px) {
   .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 
   .sidebar {
-    flex-direction: row;
     align-items: center;
+    padding: 12px 8px;
     gap: 12px;
-    padding: 8px 12px;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    overflow: visible;
   }
 
+  /* el ícono de la marca es el mismo calendario de "Agenda": en la columna de
+     íconos confundía. Arriba queda solo el botón para expandir el menú. */
   .brand {
-    padding: 4px;
-    flex-shrink: 0;
+    display: none;
   }
 
-  /* OJO: con clase. Un selector `nav` suelto en un CSS Module es GLOBAL y
-     alcanzaba a las paginaciones (<nav>), que crecían a cientos de px de alto. */
-  .sidebar > nav {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .nav {
-    flex-direction: row;
-    overflow-x: auto;
-    /* barra fina visible: indica que hay más opciones a la derecha */
-    scrollbar-width: thin;
-    padding-bottom: var(--space-1);
-  }
-
-  .navLink {
-    padding: 8px 10px;
-    white-space: nowrap;
-    font-size: var(--fs-md);
-    /* objetivo de toque cómodo en pantallas táctiles (token: 44 px) */
-    min-height: var(--control-h-md);
-  }
-
-  .main {
-    padding: 12px;
-  }
-}
-
-@media (max-width: 560px) {
-  .brand span {
+  .brandText,
+  .railNav .navLabel {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -132,34 +141,59 @@
     white-space: nowrap;
   }
 
-  .navLink {
-    flex-direction: column;
-    gap: 2px;
-    padding: 6px 8px;
-    font-size: var(--fs-xs);
+  .expandButton {
+    display: inline-flex;
+  }
+
+  .railNav .navLink {
+    justify-content: center;
+    width: var(--control-h-md);
+    padding: 0;
+  }
+
+  /* el tema se elige dentro del menú expandido */
+  .sidebar .theme {
+    display: none;
   }
 }
 
-/* Celular angosto: los 5 destinos se reparten el ancho en partes iguales (antes
-   el menú se desplazaba de costado y a 320 px "Caja" quedaba fuera de la vista,
-   sin pista de que existía). El logo se oculta: el título de cada pantalla ya dice dónde estás. */
-@media (max-width: 420px) {
-  .brand {
+/* Celular (≤ 600 px): barra superior con el menú hamburguesa; sin columna lateral. */
+@media (max-width: 600px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sidebar {
     display: none;
   }
 
-  .nav {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0;
-    overflow: visible;
-    padding-bottom: 0;
+  .topbar {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
   }
 
-  .navLink {
-    padding: 6px 0;
-    justify-content: center;
-    letter-spacing: -0.01em;
+  .menuButton {
+    display: inline-flex;
+  }
+
+  .topbarBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-base);
+    color: var(--primary);
+  }
+
+  .main {
+    grid-row: 2;
+    padding: 12px;
   }
 }
 

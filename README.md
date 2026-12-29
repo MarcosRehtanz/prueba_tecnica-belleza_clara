@@ -32,7 +32,7 @@ Otros comandos (desde la raíz):
 | `pnpm typecheck` | `tsc --noEmit` estricto en los tres paquetes |
 | `pnpm lint` | ESLint flat config (rechaza `any`/`@ts-ignore`) |
 | `pnpm docs:screenshots` | Regenera las capturas de `docs/manual/` |
-| `pnpm test:visual` | Regresión visual: 17 pantallas + 3 estados × escritorio/tablet/móvil (60 capturas) contra referencias (fecha fija), con límite estricto (`maxDiffPixels: 100` por captura). `pnpm test:visual:update` las regenera |
+| `pnpm test:visual` | Regresión visual: 17 pantallas + 3 estados × escritorio/tablet/móvil, más 15 en tema oscuro (75 capturas) contra referencias (fecha fija), con límite estricto (`maxDiffPixels: 100` por captura). `pnpm test:visual:update` las regenera |
 | `pnpm db:backup` | Copia de la base a `apps/api/data/backups/belleza-AAAA-MM-DD-HHmm.db` (se puede correr con la API andando) |
 
 `dev`, `test`, `typecheck`, `test:e2e`, `test:visual` y `docs:screenshots` compilan `shared` antes de arrancar.
@@ -87,6 +87,7 @@ docs            PLAN_TECNICO · ROADMAP · MODELO_DATOS · DISENO · USO_DE_IA �
 - **Confirmación de toda escritura** (`ConfirmDialog`): altas, ediciones, bajas y cambios de estado muestran un resumen antes de guardar.
 - **Resumen = lo que se ve**: en el calendario, el período mostrado; en la lista, el conjunto filtrado. En el calendario `fecha` es el día ancla, no un filtro. En Caja, el período (`periodo`, `fecha`, `desde`, `hasta`) también vive en la URL (`cajaSearchSchema`) y lo comparten las cuatro pestañas.
 - **Borrado lógico generalizado** (servicios, empleadas, gastos): `active:false` preserva integridad referencial de citas históricas.
+- **Tema oscuro** (claro / oscuro / sistema): los mismos tokens semánticos reasignados en `[data-theme="dark"]`, con contraste AA verificado por par y una paleta de gráficos propia validada para fondo oscuro. Sin destello al cargar (script en `index.html`). Ver [`docs/DISENO.md`](docs/DISENO.md).
 - **Sistema de diseño v2** ([`docs/DISENO.md`](docs/DISENO.md)): tokens completos (tipografía, espaciado, color semántico, elevación, capas) en `styles/tokens.css` y componentes base en `components/ui/` (`Button`, `Badge`/`StatusBadge`, `StatCards` con comparación, `PageHeader`, `TabNav`, `Toolbar`, `Pagination`, tabla única que en móvil se vuelve tarjetas; `ChoiceGroup` para opciones excluyentes). Ningún módulo CSS usa colores, tamaños o sombras sueltas. Catálogo vivo en `/estilos` (solo desarrollo). CSS Modules, cero runtime de estilos, íconos SVG propios.
 - **Monorepo pnpm workspaces**: `shared` se consume compilado (`dist`), que se genera solo al instalar y antes de cada comando; un `pnpm -r typecheck/test` cubre todo. Los paquetes autorizados a correr scripts de instalación (`esbuild`) se declaran en `allowBuilds` de `pnpm-workspace.yaml`: pnpm ≥ 11 ya no lee `pnpm.onlyBuiltDependencies` de `package.json` y sin eso `pnpm install` fallaba en un clon limpio.
 - **Carga diferida por pantalla** (F17): la Agenda va en el paquete principal y el resto de las pantallas se descarga al abrirlas (`lazyRouteComponent` en `router.tsx`); React y las demás librerías van en archivos propios (`vite.config.ts`). El archivo principal pasó de 567 KB a 85 KB.

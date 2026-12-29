@@ -8,10 +8,12 @@
  * success/success-bg 5.6 · warning/warning-bg 4.7 · danger/danger-bg 6.14 ·
  * muted/neutral-bg 5.16 · text-subtle/surface-sunken 9.03 · border-strong/blanco 3.94 (controles, ≥ 3:1).
  *
- * Preparado para un tema oscuro: los componentes solo usan tokens semánticos,
- * así que un `[data-theme="dark"]` que reasigne estas variables alcanzaría.
+ * Tema oscuro: `[data-theme="dark"]` (abajo) reasigna estas mismas variables;
+ * los componentes solo usan tokens semánticos, así que no cambia nada más.
  */
 :root {
+  /* controles nativos (fecha, scroll) en el esquema del tema */
+  color-scheme: light;
   /* ------------------------------------------------------------- superficies */
   --bg: #faf7f5;
   --surface: #ffffff;
@@ -115,6 +117,8 @@
 
   /* ---------------------------------------------------------------- movimiento */
   --duration-fast: 120ms;
+  /* el menú deslizable entra un poco más lento que un cambio de color */
+  --duration-drawer: 200ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ------------------------------------------------------------- gráficos */
@@ -131,6 +135,12 @@
   --viz-2-on: #241c1f;
   --viz-3-on: #ffffff;
   --viz-grid: #ece6e2;
+  /* fondo suave del azul (ícono de Cuenta) */
+  --viz-3-subtle: #e6eef7;
+
+  /* globo de ayuda de los gráficos: fondo oscuro con texto claro */
+  --tooltip-bg: #241c1f;
+  --tooltip-text: #ffffff;
 
   /* --------------------------------------------- alias v1 (migración, no usar) */
   --ok: var(--success);
@@ -140,6 +150,73 @@
   --bad: var(--danger);
   --bad-bg: var(--danger-bg);
   --radius: var(--radius-lg);
+}
+
+/*
+ * Tema oscuro. Lo aplica `data-theme="dark"` en <html> (elección guardada o, en
+ * "Sistema", la preferencia del sistema operativo; ver hooks/useTheme.ts y el
+ * script de index.html, que lo pone antes de dibujar para que no haya destello).
+ *
+ * No es un "invertido": cada color se eligió para fondo oscuro. Contraste (WCAG AA)
+ * verificado por par: text/surface 15.2 · muted/surface 6.7 · muted/neutral-bg 5.8 ·
+ * primary/surface 7.8 · primary/primary-subtle 6.3 · primary-contrast sobre
+ * primary 7.9, success 9.7 y danger 7.7 · success/success-bg 7.6 · warning/warning-bg
+ * 7.6 · danger/danger-bg 6.6 · border-strong/surface 4.8 (≥ 3:1) · focus/bg 9.9.
+ * Gráficos: paleta propia validada contra #1d171a (validate_palette.js --mode dark:
+ * banda, croma, daltonismo ΔE ≥ 14, visión normal ≥ 17,6, contraste ≥ 3:1); el
+ * texto dentro de las barras va oscuro (4,7–6:1).
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141012;
+  --surface: #1d171a;
+  --surface-sunken: #181316;
+  --border: #3a3035;
+  --border-strong: #8f8187;
+  --border-faint: #2a2226;
+  --overlay: rgba(0, 0, 0, 0.6);
+
+  --text: #f3ecef;
+  --text-subtle: #d8cbd0;
+  --muted: #ab9ca2;
+
+  /* en oscuro la marca se aclara; los botones sólidos llevan texto oscuro */
+  --primary: #e892bb;
+  --primary-hover: #f0aecd;
+  --primary-contrast: #24121b;
+  --primary-subtle: #3b2331;
+  --primary-subtle-hover: #2d1d26;
+  --primary-muted: #3d2433;
+  --highlight: #5a2f45;
+
+  --success: #72d29b;
+  --success-bg: #163126;
+  --success-hover: #8fddb0;
+  --warning: #eab651;
+  --warning-bg: #352a13;
+  --danger: #f28e8e;
+  --danger-hover: #f6aaaa;
+  --danger-bg: #3b1d1d;
+  --neutral-bg: #2b2427;
+
+  --focus-ring: #f0a6c8;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
+
+  --viz-1: #c45f92;
+  --viz-2: #c78530;
+  --viz-3: #4a8fd8;
+  --viz-1-on: #1a1216;
+  --viz-2-on: #1a1216;
+  --viz-3-on: #1a1216;
+  --viz-grid: #2e262a;
+  --viz-3-subtle: #1c2a3b;
+
+  --tooltip-bg: #f3ecef;
+  --tooltip-text: #1d171a;
 }
 
 /* Pantallas táctiles: objetivos más grandes (WCAG 2.5.8 pide ≥ 24 px; 44 es la guía cómoda). */

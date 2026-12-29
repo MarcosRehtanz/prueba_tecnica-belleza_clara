@@ -4,6 +4,10 @@ Todo se maneja desde el navegador (computadora, tablet o celular). No hace falta
 
 Para empezar: pedile a quien te instaló el sistema que corra `pnpm dev` y abrí `http://localhost:5173`.
 
+**El menú:** en la computadora está siempre a la izquierda. En la tablet se ve como una columna de íconos (pasá el dedo o el mouse para ver el nombre); el botón **☰** de arriba lo despliega completo. En el celular, tocá **☰** arriba a la izquierda y el menú se desliza desde el costado; se cierra solo al elegir a dónde ir (o con la ✕).
+
+**Tema claro u oscuro:** al pie del menú (en tablet y celular, dentro del menú desplegado) elegís **Claro**, **Oscuro** o **Sistema**. Con "Sistema" la pantalla sigue lo que tengas configurado en la computadora o el celular (por ejemplo, oscuro de noche). Tu elección queda guardada en ese navegador.
+
 **Copia de seguridad:** de vez en cuando (por ejemplo, al cerrar la semana) pedile que corra `pnpm db:backup`. Guarda una copia de todos tus datos con la fecha y la hora; se puede hacer con el sistema abierto.
 
 ![Agenda semanal](docs/manual/01-agenda-semana.png)
