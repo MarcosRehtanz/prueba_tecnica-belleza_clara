@@ -113,6 +113,8 @@
     padding: 8px 10px;
     white-space: nowrap;
     font-size: var(--fs-md);
+    /* objetivo de toque cómodo en pantallas táctiles (token: 44 px) */
+    min-height: var(--control-h-md);
   }
 
   .main {
@@ -135,6 +137,29 @@
     gap: 2px;
     padding: 6px 8px;
     font-size: var(--fs-xs);
+  }
+}
+
+/* Celular angosto: los 5 destinos se reparten el ancho en partes iguales (antes
+   el menú se desplazaba de costado y a 320 px "Caja" quedaba fuera de la vista,
+   sin pista de que existía). El logo se oculta: el título de cada pantalla ya dice dónde estás. */
+@media (max-width: 420px) {
+  .brand {
+    display: none;
+  }
+
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .navLink {
+    padding: 6px 0;
+    justify-content: center;
+    letter-spacing: -0.01em;
   }
 }
 

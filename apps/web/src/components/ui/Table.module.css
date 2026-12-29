@@ -72,12 +72,45 @@
   display: block;
   font-size: var(--fs-sm);
   color: var(--muted);
+  /* teléfono, fecha: no se parten ("+54 11 7805-" / "4097") */
+  white-space: nowrap;
 }
 
 /* acciones de fila: al final de la celda */
+/* Acciones fijas a la derecha: si la tabla es más ancha que la pantalla (tablet),
+   Editar / Completar siguen a la vista mientras se desplaza el resto. */
+.actionsCell,
+.table thead th:last-child:has(.caption) {
+  position: sticky;
+  right: 0;
+}
+
 .actionsCell {
   width: 1%;
   white-space: nowrap;
+  z-index: var(--z-sticky);
+  background: var(--surface);
+  box-shadow: -1px 0 0 var(--border-faint);
+}
+
+.table thead th:last-child:has(.caption) {
+  z-index: var(--z-sticky-3);
+}
+
+.table tbody tr:hover > .actionsCell {
+  background: var(--primary-subtle-hover);
+}
+
+.deleted > .actionsCell {
+  background: var(--surface-sunken);
+}
+
+/* Enlace dentro de una fila (nombre de clienta, fecha de la cita): alto mínimo
+   de toque de 24 px (WCAG 2.5.8) aunque el texto sea más bajo. */
+.rowLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 .rowActions {
@@ -253,6 +286,13 @@
     order: -1;
   }
 
+  /* apiladas: las acciones vuelven al flujo de la tarjeta */
+  .stack .actionsCell {
+    position: static;
+    background: transparent;
+    box-shadow: none;
+  }
+
   /* celdas vacías (columnas sin total) no ocupan lugar */
   .stack td:empty {
     display: none;
@@ -307,4 +347,16 @@
 .rowLink:hover {
   color: var(--primary);
   text-decoration-color: currentColor;
+}
+
+/* Táctil: los enlaces de las filas (nombre, fecha) también llegan a 44 px. */
+@media (pointer: coarse) {
+  .rowLink {
+    min-height: var(--control-h-sm);
+  }
+}
+
+/* celda que no se parte (fecha y hora de la cita) */
+.nowrap {
+  white-space: nowrap;
 }

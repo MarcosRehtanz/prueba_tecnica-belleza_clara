@@ -488,7 +488,7 @@
 @media (max-width: 600px) {
   .moves tbody tr {
     display: grid;
-    grid-template-columns: auto auto 1fr auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "detail detail detail amount"
       "type date account account";
@@ -509,6 +509,9 @@
   .moves tbody td:nth-child(3) { grid-area: detail; font-weight: var(--fw-semibold); }
   .moves tbody td:nth-child(4) { grid-area: account; font-size: var(--fs-xs); color: var(--muted); text-align: right; }
   .moves tbody td:nth-child(5) { grid-area: amount; font-weight: var(--fw-bold); text-align: right; white-space: nowrap; }
+  /* acciones (anular retiros y pases): línea propia, abajo */
+  .moves tbody td:nth-child(6) { grid-column: 1 / -1; }
+  .moves tbody td { min-width: 0; }
   /* la hora va junto a la fecha, en la misma línea */
   .moves tbody td:nth-child(1) > * { display: inline; margin-left: var(--space-1); }
 }

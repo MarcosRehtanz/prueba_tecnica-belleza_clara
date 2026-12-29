@@ -440,7 +440,7 @@ export function AgendaPage() {
                 <tbody>
                   {data.items.map((a) => (
                     <tr key={a.id}>
-                      <td data-label="Fecha y hora"><strong className="tabular">{a.dateTime.slice(11, 16)}</strong><span className={tableStyles.secondaryLine}>{dayName(a.dateTime.slice(0, 10))} {formatDateTime(a.dateTime).slice(0, 10)}</span></td>
+                      <td data-label="Fecha y hora" className={tableStyles.nowrap}><strong className="tabular">{a.dateTime.slice(11, 16)}</strong><span className={tableStyles.secondaryLine}>{dayName(a.dateTime.slice(0, 10))} {formatDateTime(a.dateTime).slice(0, 10)}</span></td>
                       <td data-label="Clienta" className={tableStyles.lead}>
                         <PersonCell
                           name={a.clientName}

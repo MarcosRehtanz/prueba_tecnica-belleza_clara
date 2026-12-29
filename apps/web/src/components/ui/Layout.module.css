@@ -281,3 +281,33 @@
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+
+/* Celular: los botones de una barra de herramientas ocupan el ancho y su texto
+   puede ir en dos líneas ("Repetir gastos fijos de febrero (3)" se salía a 320 px). */
+@media (max-width: 600px) {
+  .toolbar > button {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Pantallas táctiles: el conmutador de vistas/períodos llega a 44 px de alto. */
+@media (pointer: coarse) {
+  .segmented button {
+    min-height: var(--control-h-md);
+  }
+}
+
+/* Celular angosto: las pestañas van en una grilla de 2 × 2 (antes se desplazaban
+   de costado y a 320 px "Comisiones" quedaba oculta). */
+@media (max-width: 420px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .tabs a {
+    justify-content: center;
+  }
+}
