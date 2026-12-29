@@ -14,7 +14,10 @@ Catálogo vivo: **`/estilos`** con `pnpm dev` (solo existe en desarrollo).
 ## Reglas
 
 1. **Nada suelto**: en los `.module.css` no van colores hex, tamaños de letra en
-   px, sombras ni z-index numéricos. Si falta algo, se agrega un token.
+   px, sombras de elevación ni z-index numéricos. Si falta algo, se agrega un token.
+   Quedan permitidas las medidas de maquetación en px (anchos de columna, alturas
+   de franja, bordes de 1 px) y los `box-shadow` que dibujan líneas o anillos de
+   foco con colores de los tokens.
 2. **El rojo es solo para errores, acciones destructivas y negativos.** Los
    estados normales usan marca (pendiente), éxito (completada) o neutro (cancelada).
 3. **Nunca solo color**: cada estado lleva ícono y texto (cancelada además tachada).

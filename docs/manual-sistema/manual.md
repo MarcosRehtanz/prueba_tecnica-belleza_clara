@@ -133,7 +133,7 @@ Una cita **pendiente** se puede editar o reprogramar desde su ficha (**Editar o 
 
 > **Detrás de escena.**
 > - **Búsqueda de clienta en el servidor** con `AbortController`: no se descarga la cartera entera; cada tecla cancela la consulta anterior [5]. El combobox es accesible: `aria-activedescendant`, flechas y Enter [7].
-> - **Mismo esquema** `createAppointmentSchema` en el formulario y en la API [2]. Una fecha pasada se rechaza al crear y al reprogramar (el minuto en curso se acepta), calculada en la zona del estudio.
+> - **Mismo esquema** `createAppointmentSchema` en el formulario y en la API [2]. Una fecha pasada se rechaza al crear y al reprogramar (el minuto en curso se acepta), calculada en la zona del estudio; al editar, la fecha que la cita ya tenía se acepta aunque haya pasado (`updateAppointmentSchemaFor`, que usan el formulario y la API).
 > - **Teléfono único**: `GET /api/clients/lookup` avisa antes de confirmar; la base lo garantiza con `phone_normalized UNIQUE` y la API responde `409` en vez de renombrar a nadie en silencio.
 > - **Superposición**: `GET /api/appointments/conflicts` busca citas no canceladas de la misma empleada a menos de 30 min con `round(abs(julianday(a) − julianday(b)) × 1440)`; sin el `round`, 30 minutos exactos daban 29,9999 y contaban como superpuestos. Al editar, la propia cita no cuenta.
 > - **Snapshots**: la cita guarda el precio cobrado, el precio de lista y el nombre y teléfono de la clienta al reservar. Cambiar el catálogo después no altera la caja histórica. La diferencia lista − cobrado es el descuento.
@@ -303,7 +303,7 @@ Además: **toda escritura pasa por `ConfirmDialog`**; borrado lógico; dinero en
 
 # Sistema de diseño {#diseno}
 
-Todo lo visual sale de **tokens** (`apps/web/src/styles/tokens.css`) y de los componentes base de `components/ui/`: un único `Button`, una única tabla, un único `StatCards` para Agenda y Caja. En los `.module.css` no hay colores sueltos; tipografía, espaciado, sombras y capas salen de los tokens, salvo algunas medidas puntuales de maquetación en px. El catálogo vivo está en `/estilos` (solo en desarrollo).
+Todo lo visual sale de **tokens** (`apps/web/src/styles/tokens.css`) y de los componentes base de `components/ui/`: un único `Button`, una única tabla, un único `StatCards` para Agenda y Caja. En los `.module.css` no hay colores, tamaños de letra, sombras de elevación ni capas sueltas: salen de los tokens. Las medidas de maquetación (anchos de columna, alturas de franja) sí van en px. El catálogo vivo está en `/estilos` (solo en desarrollo).
 
 - **El rojo es solo para errores, acciones destructivas y negativos.** Los estados usan marca (pendiente), éxito (completada) o neutro (cancelada), siempre con ícono y texto.
 - **Contraste AA** verificado para cada par texto/fondo, en claro y en oscuro.
