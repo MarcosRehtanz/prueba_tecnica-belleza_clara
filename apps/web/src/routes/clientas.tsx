@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createClientSchema, type CreateClientInput } from "@belleza-clara/shared";
+import { PAGE_SIZES, createClientSchema, type ClientWithStats, type ClientsSummary, type CreateClientInput, type Paged } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
+import { useFetch } from "../hooks/useFetch.js";
+import { SearchField } from "../components/ui/SearchField.js";
 import { ApiError, apiFetch } from "../api/client.js";
-import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.js";
@@ -15,54 +17,68 @@ import { InlineBar } from "../components/charts/Charts.js";
 import { PersonCell } from "../components/ui/Avatar.js";
 import { Badge } from "../components/ui/Badge.js";
 import { Button } from "../components/ui/Button.js";
-import { Actions, PageHeader, StatCards, layoutStyles } from "../components/ui/Layout.js";
+import { Actions, PageHeader, StatCards, Toolbar, layoutStyles } from "../components/ui/Layout.js";
 import { Pagination } from "../components/ui/Pagination.js";
 import tableStyles from "../components/ui/Table.module.css";
 import formStyles from "../components/ui/Form.module.css";
 
-interface ClientRow { id: string; name: string; phone: string; appointmentsCount: number; lastVisit?: string; totalCompleted: number }
+type ClientRow = ClientWithStats;
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; client: ClientRow };
-const PAGE_SIZE = 8;
 
+const routeApi = getRouteApi("/clientas");
 
+/** Clientas paginadas en el servidor: búsqueda y página en la URL [4]. */
 export function ClientasPage() {
-  const { items, status, retry } = useCatalog<ClientRow>("/api/clients");
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  // resumen de toda la cartera (no solo la página)
-  const withVisits = items.filter((c) => c.appointmentsCount > 0).length;
-  const avgVisits = withVisits ? Math.round(items.reduce((t, c) => t + c.appointmentsCount, 0) / withVisits) : 0;
-  const billed = items.reduce((t, c) => t + c.totalCompleted, 0);
-  const maxBilled = Math.max(0, ...items.map((c) => c.totalCompleted));
+  const [reload, setReload] = useState(0);
+  const query = new URLSearchParams({ limit: String(PAGE_SIZES.clients), ...(search.q ? { q: search.q } : {}), ...(search.page ? { page: String(search.page) } : {}) });
+  const list = useFetch<Paged<ClientRow>>(`/api/clients?${query.toString()}`, reload);
+  // resumen de TODA la cartera (lo calcula la API, no depende de la página)
+  const summary = useFetch<ClientsSummary>("/api/clients/summary", reload);
+  const data = list.data;
+  const s = summary.data;
+  const maxBilled = Math.max(0, ...(data?.items ?? []).map((c) => c.totalCompleted));
 
   return (
     <div className={layoutStyles.page}>
       <PageHeader title="Clientas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva clienta</Button>} />
 
-      {status === "ok" && items.length > 0 && (
+      {s && s.total > 0 && (
         <StatCards
           label="Resumen de clientas"
           items={[
-            { label: "Clientas", value: items.length, format: "count", icon: "clientas", hint: `${withVisits} con citas` },
-            { label: "Citas por clienta", value: avgVisits, format: "count", icon: "agenda", hint: "promedio, de las que vinieron" },
-            { label: "Sin citas todavía", value: items.length - withVisits, format: "count", icon: "pendiente" },
-            { label: "Total cobrado", value: billed, icon: "caja", hint: withVisits ? `${formatMoney(billed / withVisits)} por clienta` : undefined },
+            { label: "Clientas", value: s.total, format: "count", icon: "clientas", hint: `${s.withVisits} con citas` },
+            { label: "Citas por clienta", value: s.withVisits ? Math.round(s.appointments / s.withVisits) : 0, format: "count", icon: "agenda", hint: "promedio, de las que vinieron" },
+            { label: "Sin citas todavía", value: s.total - s.withVisits, format: "count", icon: "pendiente" },
+            { label: "Total cobrado", value: s.billed, icon: "caja", hint: s.withVisits ? `${formatMoney(s.billed / s.withVisits)} por clienta` : undefined },
           ]}
         />
       )}
 
-      <section className={tableStyles.section} aria-label="Listado de clientas">
-        {status === "loading" && <Skeleton rows={5} />}
-        {status === "error" && <ErrorState message="No pudimos cargar las clientas." onRetry={retry} />}
-        {status === "ok" && items.length === 0 && (
+      <Toolbar>
+        <SearchField
+          label="Buscar clienta"
+          placeholder="Nombre o teléfono"
+          value={search.q}
+          onSearch={(q) => void navigate({ search: { q, page: undefined } })}
+        />
+      </Toolbar>
+
+      <section className={tableStyles.section} aria-label="Listado de clientas" data-loading={list.status === "loading" ? "" : undefined}>
+        {list.status === "error" && <ErrorState message="No pudimos cargar las clientas." onRetry={list.retry} />}
+        {list.status !== "error" && !data && <Skeleton rows={5} />}
+        {data && data.total === 0 && (search.q ? (
+          <EmptyState icon="buscar" title={`Ninguna clienta coincide con “${search.q}”.`}>
+            <Button variant="secondary" onClick={() => void navigate({ search: {} })}>Limpiar búsqueda</Button>
+          </EmptyState>
+        ) : (
           <EmptyState title="Todavía no hay clientas cargadas.">
             <Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Crear la primera clienta</Button>
           </EmptyState>
-        )}
-        {status === "ok" && items.length > 0 && (
+        ))}
+        {data && data.total > 0 && (
           <>
             <div className={tableStyles.wrap}>
               <table className={`${tableStyles.table} ${tableStyles.stack}`}>
@@ -77,7 +93,7 @@ export function ClientasPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageItems.map((c) => (
+                  {data.items.map((c) => (
                     <tr key={c.id}>
                       <td data-label="Clienta" className={tableStyles.lead}>
                         <PersonCell
@@ -102,7 +118,14 @@ export function ClientasPage() {
                 </tbody>
               </table>
             </div>
-            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de clientas" />
+            <Pagination
+              page={data.page}
+              pageCount={data.totalPages}
+              total={data.total}
+              noun={data.total === 1 ? "clienta" : "clientas"}
+              onChange={(page) => void navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })}
+              label="Paginación de clientas"
+            />
           </>
         )}
       </section>
@@ -111,8 +134,8 @@ export function ClientasPage() {
         <ClientForm
           initial={editing.mode === "edit" ? editing.client : undefined}
           onClose={(saved) => {
-            // refrescamos el listado completo porque el server calcula historial
-            if (saved) { void saved; retry(); }
+            // el historial lo calcula el servidor: se recarga la página y el resumen
+            if (saved) setReload((k) => k + 1);
             setEditing({ mode: "closed" });
           }}
         />

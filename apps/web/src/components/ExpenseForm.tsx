@@ -40,9 +40,13 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
   const categoryListId = useId();
   // Categorías existentes como sugerencias (se puede escribir una nueva: la API la crea).
   const categories = useCatalog<ExpenseCategory>("/api/expense-categories");
-  const employees = useCatalog<Employee>("/api/employees");
-  // Empleadas elegibles: las activas, más la ya asignada aunque se haya dado de baja.
-  const employeeOptions = employees.items.filter((e) => e.active || e.id === initial?.employeeId);
+  const employees = useCatalog<Employee>("/api/employees/options");
+  // Empleadas elegibles: las activas, más la ya asignada aunque se haya dado de baja
+  // (no viene en las opciones: se arma con el nombre que trae el gasto).
+  const keepInactive = initial?.employeeId && !employees.items.some((e) => e.id === initial.employeeId)
+    ? [{ id: initial.employeeId, name: initial.employeeName ?? "Empleada", active: false }]
+    : [];
+  const employeeOptions = [...employees.items, ...keepInactive];
 
   const form = useForm<CreateExpenseInput, unknown, ExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
@@ -76,7 +80,7 @@ export function ExpenseForm({ initial, onClose }: { initial?: Expense; onClose: 
     }
   }
 
-  const employeeName = (id?: string) => employees.items.find((e) => e.id === id)?.name ?? "—";
+  const employeeName = (id?: string) => employeeOptions.find((e) => e.id === id)?.name ?? "—";
 
   return (
     <Modal title={initial ? "Editar gasto" : "Registrar gasto"} onClose={() => onClose(null)}>

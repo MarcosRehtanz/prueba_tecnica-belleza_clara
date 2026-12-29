@@ -148,7 +148,7 @@ La **liquidación** muestra, por empleada: su %, las citas completadas del perí
 
 ## 5. Clientas
 
-La pestaña **Clientas** muestra todas, aunque la cita las haya creado: cuántas veces vino, cuándo fue su última visita y cuánto gastó en total (solo completadas). Podés corregir nombre/teléfono con "Editar". El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
+La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 por página. Arriba hay un buscador: escribí parte del nombre o del teléfono (con o sin espacios y guiones) y la lista se filtra sola. Para cada una ves cuántas veces vino, cuándo fue su última visita y cuánto gastó en total (solo completadas). Podés corregir nombre/teléfono con "Editar". El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
 
 ![Clientas](docs/manual/10-clientas.png)
 

@@ -21,6 +21,16 @@ import {
   type ExpenseKind,
   type PaymentMethod,
   type ServiceSummary,
+  type ClientsQuery,
+  type ClientsSummary,
+  type EmployeesQuery,
+  type ExpensesPage,
+  type ExpensesQuery,
+  type MovementsPage,
+  type MovementsQuery,
+  type Paged,
+  type PaymentsQuery,
+  type ServicesQuery,
   type Appointment,
   type AppointmentStatus,
   type CashSummary,
@@ -207,6 +217,13 @@ function rangeWhere(range: { fecha?: string } & DayRange, column: string, dateTi
   return { where, params };
 }
 const and = (clauses: string[]) => (clauses.length ? clauses.join(" AND ") : "1 = 1");
+
+/** Página pedida acotada a las que existen (pedir la 9 de 3 devuelve la 3, como la agenda). */
+function pageWindow(total: number, page: number, limit: number) {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const current = Math.min(Math.max(1, page), totalPages);
+  return { page: current, totalPages, offset: (current - 1) * limit };
+}
 const nowIso = () => new Date().toISOString();
 
 // ------------------------------------------------------------------- store
@@ -230,6 +247,8 @@ export class SqliteStore implements Store {
     if (path !== ":memory:") this.db.exec("PRAGMA journal_mode = WAL;"); // lectores no bloquean al escritor
     // lower() de SQLite solo entiende ASCII ("MARÍA" → "marÍa"): búsqueda con tildes vía JS.
     this.db.function("js_lower", { deterministic: true }, (value) => (typeof value === "string" ? value.toLowerCase() : value));
+    // created_at se guarda en UTC: hora local del estudio para mostrar (movimientos)
+    this.db.function("studio_hhmm", { deterministic: true }, (value) => (typeof value === "string" ? studioNow(new Date(value)).slice(11, 16) : value));
     migrate(this.db);
     if (initialData && this.isEmpty()) {
       const data = initialData();
@@ -315,6 +334,14 @@ export class SqliteStore implements Store {
   listServices(): Service[] {
     return this.all("SELECT * FROM services ORDER BY rowid").map(toService);
   }
+  queryServices(query: ServicesQuery): Paged<Service> {
+    const where = query.q ? "WHERE js_lower(name) LIKE ? ESCAPE '\\'" : "";
+    const params: SQLInputValue[] = query.q ? [likeContains(query.q.toLowerCase())] : [];
+    const total = num(this.one(`SELECT count(*) AS n FROM services ${where}`, ...params) ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    const items = this.all(`SELECT * FROM services ${where} ORDER BY rowid LIMIT ? OFFSET ?`, ...params, query.limit, w.offset).map(toService);
+    return { items, total, page: w.page, totalPages: w.totalPages };
+  }
   getService(id: string): Service | undefined {
     const r = this.one("SELECT * FROM services WHERE id = ?", id);
     return r ? toService(r) : undefined;
@@ -340,6 +367,13 @@ export class SqliteStore implements Store {
   listEmployees(): Employee[] {
     return this.all("SELECT * FROM employees ORDER BY rowid").map(toEmployee);
   }
+  queryEmployees(query: EmployeesQuery): Paged<Employee> {
+    const total = num(this.one("SELECT count(*) AS n FROM employees") ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    // activas primero, después las dadas de baja; dentro, en el orden de carga
+    const items = this.all("SELECT * FROM employees ORDER BY active DESC, rowid LIMIT ? OFFSET ?", query.limit, w.offset).map(toEmployee);
+    return { items, total, page: w.page, totalPages: w.totalPages };
+  }
   getEmployee(id: string): Employee | undefined {
     const r = this.one("SELECT * FROM employees WHERE id = ?", id);
     return r ? toEmployee(r) : undefined;
@@ -362,7 +396,8 @@ export class SqliteStore implements Store {
 
   // ---------------------------------------------------------------- clientas
 
-  listClientsWithStats(): ClientWithStats[] {
+  /** Clientas con historial agregado (citas, última cita, total cobrado). */
+  private clientStats(where: string, params: SQLInputValue[], tail = "", tailParams: SQLInputValue[] = []): ClientWithStats[] {
     return this.all(`
       SELECT c.id, c.name, c.phone,
              count(a.id) AS appointments_count,
@@ -370,14 +405,44 @@ export class SqliteStore implements Store {
              coalesce(sum(CASE WHEN a.status = 'completed' THEN a.precio_cobrado_cents END), 0) AS completed_cents
       FROM clients c
       LEFT JOIN appointments a ON a.client_id = c.id
+      ${where}
       GROUP BY c.id
       ORDER BY c.rowid
-    `).map((r) => ({
+      ${tail}
+    `, ...params, ...tailParams).map((r) => ({
       ...toClient(r),
       appointmentsCount: num(r, "appointments_count"),
       lastVisit: optStr(r, "last_visit"),
       totalCompleted: fromCents(num(r, "completed_cents")),
     }));
+  }
+  listClientsWithStats(): ClientWithStats[] {
+    return this.clientStats("", []);
+  }
+  queryClients(query: ClientsQuery): Paged<ClientWithStats> {
+    const where: string[] = [];
+    const params: SQLInputValue[] = [];
+    if (query.q) {
+      // nombre (sin distinguir mayúsculas ni tildes de caja) o teléfono sin espacios ni guiones
+      where.push("(js_lower(c.name) LIKE ? ESCAPE '\\' OR c.phone_normalized LIKE ? ESCAPE '\\')");
+      params.push(likeContains(query.q.toLowerCase()), likeContains(normPhone(query.q)));
+    }
+    const clause = where.length ? `WHERE ${and(where)}` : "";
+    const total = num(this.one(`SELECT count(*) AS n FROM clients c ${clause}`, ...params) ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    const items = this.clientStats(clause, params, "LIMIT ? OFFSET ?", [query.limit, w.offset]);
+    return { items, total, page: w.page, totalPages: w.totalPages };
+  }
+  clientsSummary(): ClientsSummary {
+    const r = this.one(`
+      SELECT (SELECT count(*) FROM clients) AS total,
+             (SELECT count(DISTINCT client_id) FROM appointments) AS with_visits,
+             (SELECT count(*) FROM appointments) AS appointments,
+             (SELECT coalesce(sum(precio_cobrado_cents), 0) FROM appointments WHERE status = 'completed') AS billed
+    `);
+    return r
+      ? { total: num(r, "total"), withVisits: num(r, "with_visits"), appointments: num(r, "appointments"), billed: fromCents(num(r, "billed")) }
+      : { total: 0, withVisits: 0, appointments: 0, billed: 0 };
   }
   getClient(id: string): Client | undefined {
     const r = this.one("SELECT * FROM clients WHERE id = ?", id);
@@ -409,6 +474,33 @@ export class SqliteStore implements Store {
   listExpenses(range: DayRange = {}): Expense[] {
     const { where, params } = rangeWhere(range, "x.date");
     return this.all(`${EXPENSE_SELECT} WHERE ${and(where)} ORDER BY x.date DESC, x.rowid`, ...params).map(toExpense);
+  }
+  queryExpenses(query: ExpensesQuery): ExpensesPage {
+    const { where, params } = rangeWhere(query, "x.date");
+    if (query.q) {
+      where.push("(js_lower(x.concept) LIKE ? ESCAPE '\\' OR js_lower(c.name) LIKE ? ESCAPE '\\')");
+      const needle = likeContains(query.q.toLowerCase());
+      params.push(needle, needle);
+    }
+    const from = `FROM expenses x JOIN expense_categories c ON c.id = x.category_id WHERE ${and(where)}`;
+    const total = num(this.one(`SELECT count(*) AS n ${from}`, ...params) ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    const items = this.all(`${EXPENSE_SELECT} WHERE ${and(where)} ORDER BY x.date DESC, x.rowid LIMIT ? OFFSET ?`, ...params, query.limit, w.offset).map(toExpense);
+    // totales de los ACTIVOS del filtro (no de la página): las tarjetas de arriba
+    const t = this.one(
+      `SELECT count(*) AS n, coalesce(sum(x.amount_cents), 0) AS total,
+              coalesce(sum(CASE WHEN x.kind = 'fixed' THEN x.amount_cents END), 0) AS fixed,
+              coalesce(sum(CASE WHEN x.kind = 'variable' THEN x.amount_cents END), 0) AS variable,
+              coalesce(sum(CASE WHEN x.payment_method = 'cash' THEN x.amount_cents END), 0) AS cash,
+              coalesce(sum(CASE WHEN x.payment_method = 'transfer' THEN x.amount_cents END), 0) AS transfer
+       ${from} AND x.active = 1`,
+      ...params,
+    );
+    const v = (key: string) => (t ? fromCents(num(t, key)) : 0);
+    return {
+      items, total, page: w.page, totalPages: w.totalPages,
+      summary: { count: t ? num(t, "n") : 0, total: v("total"), fixed: v("fixed"), variable: v("variable"), cash: v("cash"), transfer: v("transfer") },
+    };
   }
   getExpense(id: string): Expense | undefined {
     const r = this.one(`${EXPENSE_SELECT} WHERE x.id = ?`, id);
@@ -753,6 +845,13 @@ export class SqliteStore implements Store {
     const { where, params } = rangeWhere(range, "p.date");
     return this.all(`${this.paymentSelect} WHERE ${and(where)} ORDER BY p.date DESC, p.rowid DESC`, ...params).map((r) => this.toPayment(r));
   }
+  queryCommissionPayments(query: PaymentsQuery): Paged<CommissionPayment> {
+    const { where, params } = rangeWhere(query, "p.date");
+    const total = num(this.one(`SELECT count(*) AS n FROM commission_payments p WHERE ${and(where)}`, ...params) ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    const items = this.all(`${this.paymentSelect} WHERE ${and(where)} ORDER BY p.date DESC, p.rowid DESC LIMIT ? OFFSET ?`, ...params, query.limit, w.offset).map((r) => this.toPayment(r));
+    return { items, total, page: w.page, totalPages: w.totalPages };
+  }
   getCommissionPayment(id: string): CommissionPayment | undefined {
     const r = this.one(`${this.paymentSelect} WHERE p.id = ?`, id);
     return r ? this.toPayment(r) : undefined;
@@ -830,33 +929,67 @@ export class SqliteStore implements Store {
     return this.insertBalanceCheck(newId("arq"), input);
   }
 
-  cashMovements(range: DayRange): CashMovement[] {
+  /**
+   * Movimientos del período como UNA consulta (UNION ALL de cobros, gastos,
+   * pagos de comisión y arqueos): así se ordena y pagina en la base.
+   */
+  private movementsUnion(range: DayRange): { sql: string; params: SQLInputValue[] } {
     const appt = rangeWhere(range, "a.date_time", true);
     const exp = rangeWhere(range, "x.date");
     const pay = rangeWhere(range, "p.date");
     const chk = rangeWhere(range, "b.date");
-    const movements: CashMovement[] = [];
+    const sql = `
+      SELECT 'cobro-' || a.id AS id, 'income' AS kind, substr(a.date_time, 1, 10) AS date, substr(a.date_time, 12, 5) AS time,
+             a.client_name_snapshot || ' · ' || s.name AS description, a.payment_method AS account, a.precio_cobrado_cents AS cents
+      FROM appointments a JOIN services s ON s.id = a.service_id
+      WHERE ${and(["a.status = 'completed'", ...appt.where])}
+      UNION ALL
+      SELECT 'gasto-' || x.id, 'expense', x.date, NULL, x.concept || ' · ' || c.name, x.payment_method, -x.amount_cents
+      FROM expenses x JOIN expense_categories c ON c.id = x.category_id
+      WHERE ${and(["x.active = 1", ...exp.where])}
+      UNION ALL
+      SELECT 'comision-' || p.id, 'commission', p.date, NULL, 'Comisión de ' || e.name || coalesce(' · ' || p.notes, ''), p.payment_method, -p.amount_cents
+      FROM commission_payments p JOIN employees e ON e.id = p.employee_id
+      WHERE ${and(["p.active = 1", ...pay.where])}
+      UNION ALL
+      SELECT 'arqueo-' || b.id, 'adjustment', b.date, studio_hhmm(b.created_at), 'Arqueo' || coalesce(' · ' || b.notes, ''), b.account, b.counted_cents - b.expected_cents
+      FROM balance_checks b
+      WHERE ${and(chk.where)}`;
+    return { sql, params: [...appt.params, ...exp.params, ...pay.params, ...chk.params] };
+  }
+
+  private toMovement(r: Row): CashMovement {
+    const kind = str(r, "kind");
+    const found = (["income", "expense", "commission", "adjustment"] as const).find((k) => k === kind);
+    if (!found) throw new Error(`Tipo de movimiento desconocido: ${kind}`);
+    return { id: str(r, "id"), kind: found, date: str(r, "date"), time: optStr(r, "time"), description: str(r, "description"), account: method(r, "account"), amount: fromCents(num(r, "cents")) };
+  }
+
+  /** Más recientes primero; dentro del día, por hora (sin hora al final). */
+  private static readonly MOVEMENT_ORDER = "ORDER BY m.date DESC, coalesce(m.time, '') DESC, m.id";
+
+  cashMovements(range: DayRange): CashMovement[] {
+    const u = this.movementsUnion(range);
+    return this.all(`SELECT * FROM (${u.sql}) m ${SqliteStore.MOVEMENT_ORDER}`, ...u.params).map((r) => this.toMovement(r));
+  }
+
+  queryMovements(query: MovementsQuery): MovementsPage {
+    const u = this.movementsUnion(query);
+    const filter = query.account ? "WHERE m.account = ?" : "";
+    const filterParams: SQLInputValue[] = query.account ? [query.account] : [];
+    const total = num(this.one(`SELECT count(*) AS n FROM (${u.sql}) m ${filter}`, ...u.params, ...filterParams) ?? { n: 0 }, "n");
+    const w = pageWindow(total, query.page, query.limit);
+    const items = this.all(
+      `SELECT * FROM (${u.sql}) m ${filter} ${SqliteStore.MOVEMENT_ORDER} LIMIT ? OFFSET ?`,
+      ...u.params, ...filterParams, query.limit, w.offset,
+    ).map((r) => this.toMovement(r));
+    // entradas y salidas por cuenta de TODO el período (las tarjetas de cada cuenta)
+    const summary = { cash: { in: 0, out: 0 }, transfer: { in: 0, out: 0 } };
     for (const r of this.all(
-      `SELECT a.id, a.date_time, a.payment_method, a.precio_cobrado_cents AS cents, a.client_name_snapshot AS client, s.name AS service
-       FROM appointments a JOIN services s ON s.id = a.service_id WHERE ${and(["a.status = 'completed'", ...appt.where])}`,
-      ...appt.params,
-    )) {
-      const dt = str(r, "date_time");
-      movements.push({ id: `cobro-${str(r, "id")}`, kind: "income", date: dt.slice(0, 10), time: dt.slice(11, 16), description: `${str(r, "client")} · ${str(r, "service")}`, account: method(r, "payment_method"), amount: fromCents(num(r, "cents")) });
-    }
-    for (const r of this.all(`${EXPENSE_SELECT} WHERE ${and(["x.active = 1", ...exp.where])}`, ...exp.params)) {
-      movements.push({ id: `gasto-${str(r, "id")}`, kind: "expense", date: str(r, "date"), description: `${str(r, "concept")} · ${str(r, "category_name")}`, account: method(r, "payment_method"), amount: -fromCents(num(r, "amount_cents")) });
-    }
-    for (const r of this.all(`${this.paymentSelect} WHERE ${and(["p.active = 1", ...pay.where])}`, ...pay.params)) {
-      const notes = optStr(r, "notes");
-      movements.push({ id: `comision-${str(r, "id")}`, kind: "commission", date: str(r, "date"), description: `Comisión de ${str(r, "employee_name")}${notes ? ` · ${notes}` : ""}`, account: method(r, "payment_method"), amount: -fromCents(num(r, "amount_cents")) });
-    }
-    for (const r of this.all(`SELECT * FROM balance_checks b WHERE ${and(chk.where)}`, ...chk.params)) {
-      const c = this.toCheck(r);
-      // created_at es UTC: la hora se muestra en la zona del estudio
-      movements.push({ id: `arqueo-${c.id}`, kind: "adjustment", date: c.date, time: studioNow(new Date(c.createdAt)).slice(11, 16), description: c.notes ? `Arqueo · ${c.notes}` : "Arqueo", account: c.account, amount: c.difference });
-    }
-    // más recientes primero; dentro del día, por hora (sin hora al final)
-    return movements.sort((x, y) => y.date.localeCompare(x.date) || (y.time ?? "").localeCompare(x.time ?? "") || x.id.localeCompare(y.id));
+      `SELECT m.account AS account, sum(CASE WHEN m.cents > 0 THEN m.cents ELSE 0 END) AS inflow, sum(CASE WHEN m.cents < 0 THEN m.cents ELSE 0 END) AS outflow
+       FROM (${u.sql}) m GROUP BY m.account`,
+      ...u.params,
+    )) summary[method(r, "account")] = { in: fromCents(num(r, "inflow")), out: fromCents(num(r, "outflow")) };
+    return { items, total, page: w.page, totalPages: w.totalPages, summary };
   }
 }

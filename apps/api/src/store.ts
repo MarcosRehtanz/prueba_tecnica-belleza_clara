@@ -6,6 +6,16 @@ import {
   type CashMovement,
   type CommissionPayment,
   type CommissionReport,
+  type ClientsQuery,
+  type ClientsSummary,
+  type EmployeesQuery,
+  type ExpensesPage,
+  type ExpensesQuery,
+  type MovementsPage,
+  type MovementsQuery,
+  type Paged,
+  type PaymentsQuery,
+  type ServicesQuery,
   type ExpenseKind,
   type PaymentMethod,
   type Appointment,
@@ -97,16 +107,23 @@ export interface NewCommissionPayment {
  */
 export interface Store {
   listServices(): Service[];
+  /** Página de servicios (búsqueda por nombre), en el orden de carga. */
+  queryServices(query: ServicesQuery): Paged<Service>;
   getService(id: string): Service | undefined;
   addService(input: Omit<Service, "id">): Service;
   updateService(id: string, input: Omit<Service, "id">): Service | undefined;
 
   listEmployees(): Employee[];
+  queryEmployees(query: EmployeesQuery): Paged<Employee>;
   getEmployee(id: string): Employee | undefined;
   addEmployee(input: Omit<Employee, "id">): Employee;
   updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined;
 
   listClientsWithStats(): ClientWithStats[];
+  /** Página de clientas con su historial; búsqueda por nombre o teléfono. */
+  queryClients(query: ClientsQuery): Paged<ClientWithStats>;
+  /** Totales de toda la cartera (tarjetas de Clientas). */
+  clientsSummary(): ClientsSummary;
   getClient(id: string): Client | undefined;
   /** Clienta cuyo teléfono normalizado coincide (sin espacios ni guiones). */
   findClientByPhone(phone: string): Client | undefined;
@@ -123,6 +140,8 @@ export interface Store {
   deactivateExpense(id: string): Expense | undefined;
   /** Categorías de gasto existentes (para sugerir al cargar) con su uso. */
   listExpenseCategories(): ExpenseCategory[];
+  /** Página de gastos del período (búsqueda por concepto o categoría) con los totales del filtro. */
+  queryExpenses(query: ExpensesQuery): ExpensesPage;
   /** Repite en `month` (AAAA-MM) los gastos fijos del mes anterior que falten. Devuelve los creados. */
   copyFixedExpenses(month: string): Expense[];
 
@@ -141,6 +160,7 @@ export interface Store {
   /** Liquidación de comisiones del período por empleada, con el saldo acumulado a pagar. */
   commissionReport(range: DayRange): CommissionReport;
   listCommissionPayments(range?: DayRange): CommissionPayment[];
+  queryCommissionPayments(query: PaymentsQuery): Paged<CommissionPayment>;
   getCommissionPayment(id: string): CommissionPayment | undefined;
   addCommissionPayment(input: NewCommissionPayment): CommissionPayment;
   /** Anula un pago (baja lógica). */
@@ -152,6 +172,8 @@ export interface Store {
   addBalanceCheck(input: { account: PaymentMethod; counted: number; notes?: string; date: string }): BalanceCheck;
   /** Entradas y salidas de Caja y Cuenta en el período (más recientes primero). */
   cashMovements(range: DayRange): CashMovement[];
+  /** Página de movimientos (opcionalmente de una sola cuenta) + entradas/salidas por cuenta del período. */
+  queryMovements(query: MovementsQuery): MovementsPage;
 
   /** Ejecuta `fn` en una transacción: todo o nada. */
   transaction<T>(fn: () => T): T;
