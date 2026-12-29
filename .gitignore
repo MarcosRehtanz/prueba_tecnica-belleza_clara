@@ -47,3 +47,6 @@ pnpm-debug.log*
 
 # Respaldos locales de la base (pnpm db:backup)
 apps/api/data/backups/
+
+# Manual en PDF (pnpm docs:manual): capturas y archivos intermedios se regeneran
+docs/manual-sistema/capturas/

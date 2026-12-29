@@ -1,4 +1,4 @@
-# Belleza Clara — instrucciones para agentes de IA
+# Ciruela — instrucciones para agentes de IA
 
 Mini-ERP para estudios de estética (agenda, clientas, caja). Este proyecto se desarrolla con asistencia de IA; el registro de cómo se usó está en `docs/USO_DE_IA.md`. Las decisiones las toma una persona: el agente propone, implementa y verifica.
 
@@ -8,7 +8,7 @@ Mini-ERP para estudios de estética (agenda, clientas, caja). Este proyecto se d
 - `apps/api`: Express + SQLite (`node:sqlite`, Node ≥ 22.13). Las rutas solo conocen la interfaz `Store` (`src/store.ts`); la implementación es `src/db/sqliteStore.ts`. El esquema se versiona con migraciones en `src/db/schema.ts`: **nunca edites una migración publicada**, agregá una nueva.
 - `apps/web`: React 19 + TanStack Router (rutas a mano en `src/router.tsx`, search params validados con Zod) + React Hook Form + CSS Modules.
 - `e2e`: Playwright (flujos, teclado y regresión visual).
-- `docs`: `PLAN_TECNICO.md` (reglas), `MODELO_DATOS.md` (diagrama ER), `DISENO.md` (sistema de diseño), `ROADMAP.md`, `USO_DE_IA.md`. Manual para la dueña en `MANUAL.md`.
+- `docs`: `manual-sistema/` (fuente del manual en PDF que sirve la app: `manual.md`), `PLAN_TECNICO.md` (reglas), `MODELO_DATOS.md` (diagrama ER), `DISENO.md` (sistema de diseño), `ROADMAP.md`, `USO_DE_IA.md`. Manual para la dueña en `MANUAL.md`.
 
 ## Comandos
 
@@ -20,6 +20,7 @@ pnpm test:e2e            # Playwright con su propia base (e2e.db)
 pnpm test:visual         # regresión visual (fecha fija 2027-03-15)
 pnpm test:visual:update  # regenera referencias si el cambio de diseño es intencional
 pnpm docs:screenshots    # capturas del manual
+pnpm docs:manual         # manual del sistema en PDF (capturas + PDF + páginas por sección)
 pnpm --filter @belleza-clara/api seed   # regenera apps/api/data/seed.json
 ```
 

@@ -7,6 +7,7 @@ import { useDocumentTitle } from "../components/ui/Layout.js";
 import { setSimulateError, useSimulateError } from "../hooks/useSimulateError.js";
 import styles from "./RootLayout.module.css";
 import { ThemeToggle } from "../components/ThemeToggle.js";
+import { ManualDownload } from "../components/ManualLink.js";
 import { Icon, type IconName } from "../components/Icon.js";
 
 const DESTINOS: Array<{ to: "/agenda" | "/servicios" | "/empleadas" | "/clientas" | "/caja"; icon: IconName; label: string }> = [
@@ -43,13 +44,13 @@ export function RootLayout() {
         <button type="button" className={styles.menuButton} aria-label="Abrir el menú" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu}>
           <Icon name="menu" size={22} />
         </button>
-        <span className={styles.topbarBrand}><Icon name="agenda" size={18} />Belleza Clara</span>
+        <span className={styles.topbarBrand}><img className={styles.logoSm} src="/favicon.svg" alt="" />Ciruela</span>
       </header>
 
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
-          <Icon name="agenda" size={20} />
-          <span className={styles.brandText}>Belleza Clara</span>
+          <img className={styles.logo} src="/favicon.svg" alt="" />
+          <span className={styles.brandText}>Ciruela</span>
         </div>
         {/* tablet: expandir la columna de íconos al menú completo */}
         <button type="button" className={styles.expandButton} aria-label="Expandir el menú" aria-expanded={menuOpen} aria-haspopup="dialog" onClick={openMenu} title="Expandir el menú">
@@ -58,6 +59,7 @@ export function RootLayout() {
         <nav aria-label="Principal">
           <MainNav rail />
         </nav>
+        <ManualDownload className={styles.manualSidebar} labelClassName={styles.railLabel} />
         <ThemeToggle className={styles.theme} />
       </aside>
 
@@ -71,6 +73,7 @@ export function RootLayout() {
           <nav aria-label="Principal" className={styles.drawerNav}>
             <MainNav onNavigate={() => { navigated.current = true; }} />
           </nav>
+          <ManualDownload />
           <ThemeToggle />
         </Modal>
       )}

@@ -43,7 +43,7 @@ export function ClientasPage() {
 
   return (
     <div className={layoutStyles.page}>
-      <PageHeader title="Clientas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva clienta</Button>} />
+      <PageHeader title="Clientas" manual="clientas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva clienta</Button>} />
 
       {s && s.total > 0 && (
         <StatCards

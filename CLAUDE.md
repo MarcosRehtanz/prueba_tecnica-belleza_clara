@@ -1,4 +1,4 @@
-# Belleza Clara — guía para Claude Code
+# Ciruela — guía para Claude Code
 
 Las instrucciones del proyecto (estructura, comandos, reglas y convenciones) están en `AGENTS.md`, compartidas con cualquier agente:
 

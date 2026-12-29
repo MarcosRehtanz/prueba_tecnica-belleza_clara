@@ -28,6 +28,14 @@ const PATHS = {
   ),
   entrada: <path d="M12 19V5M6 11l6-6 6 6" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  // libro abierto: manual
+  manual: (
+    <>
+      <path d="M3 5.5C5.5 4.5 9 4.5 12 6.5c3-2 6.5-2 9-1V19c-2.5-1-6-1-9 1-3-2-6.5-2-9-1Z" />
+      <path d="M12 6.5V20" />
+    </>
+  ),
+  descargar: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   sol: (
     <>
       <circle cx="12" cy="12" r="4" />

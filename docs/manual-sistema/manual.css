@@ -1,0 +1,44 @@
+/* Estilos del manual en PDF (e2e/manual/2-pdf.spec.ts). Paleta Ciruela. */
+@page { size: A4; margin: 18mm 17mm 20mm 17mm; }
+:root { --ciruela: #8a2f5b; --ciruela-osc: #6e2548; --tinta: #241c1f; --suave: #6b5d63; --fondo: #faf7f5; --borde: #e7dde1; --rosa: #f1e6eb; }
+* { box-sizing: border-box; }
+html { font-family: "Noto Sans", "Segoe UI", system-ui, sans-serif; color: var(--tinta); font-size: 10.2pt; line-height: 1.5; }
+body { margin: 0; }
+h1, h2, h3 { color: var(--tinta); line-height: 1.2; break-after: avoid; }
+h1.capitulo { break-before: page; font-size: 22pt; margin: 0 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--ciruela); }
+h1.capitulo .num { color: var(--ciruela); margin-right: 2mm; }
+h2 { font-size: 14pt; margin: 7mm 0 2.5mm; color: var(--ciruela-osc); }
+p { margin: 0 0 2.6mm; }
+ul, ol { margin: 0 0 2.6mm; padding-left: 5.5mm; }
+li { margin-bottom: 1mm; }
+code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 0.88em; background: var(--rosa); color: var(--ciruela-osc); padding: 0.2mm 1mm; border-radius: 1mm; }
+pre { background: #2a2126; color: #f3ecef; padding: 3mm 4mm; border-radius: 2mm; font-size: 8.8pt; break-inside: avoid; }
+pre code { background: none; color: inherit; padding: 0; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.9pt; break-inside: auto; }
+th { text-align: left; background: var(--rosa); color: var(--ciruela-osc); font-weight: 700; }
+th, td { padding: 1.6mm 2.2mm; border-bottom: 1px solid var(--borde); vertical-align: top; }
+tr { break-inside: avoid; }
+figure { margin: 2mm 0 5mm; break-inside: avoid; }
+figure img { width: 100%; display: block; border: 1px solid var(--borde); border-radius: 1.5mm; box-shadow: 0 0.6mm 2mm rgba(36,28,31,.08); }
+figcaption { font-size: 8.3pt; color: var(--suave); margin-top: 1.4mm; text-align: center; }
+.figuras { display: flex; gap: 5mm; justify-content: center; align-items: flex-start; break-inside: avoid; }
+.figuras figure { flex: 1 1 0; }
+.figuras figure.angosta { flex: 0 0 34%; }
+figure.alta img { max-height: 235mm; width: auto; max-width: 100%; margin: 0 auto; }
+figure img { max-height: 125mm; width: auto; max-width: 100%; margin: 0 auto; }
+.figuras figure img { max-height: 100mm; }
+figure.alta img { max-height: 235mm; }
+aside.detras { background: var(--fondo); border: 1px solid var(--borde); border-left: 1.4mm solid var(--ciruela); border-radius: 1.5mm; padding: 3mm 4mm 1.5mm; margin: 3mm 0 5mm; font-size: 9.2pt; break-inside: avoid; }
+aside.detras p:first-child strong:first-child { color: var(--ciruela); text-transform: uppercase; letter-spacing: .06em; font-size: 8.4pt; }
+section.parte { break-before: page; height: 250mm; display: flex; flex-direction: column; justify-content: center; padding-left: 10mm; border-left: 3mm solid var(--ciruela); }
+.parte-rotulo { color: var(--ciruela); text-transform: uppercase; letter-spacing: .2em; font-weight: 700; font-size: 11pt; margin: 0 0 3mm; }
+.parte-titulo { font-size: 32pt; margin: 0; }
+/* índice */
+.indice h1 { font-size: 22pt; margin: 0 0 8mm; padding-bottom: 3mm; border-bottom: 2px solid var(--ciruela); }
+.indice .grupo { color: var(--ciruela); text-transform: uppercase; letter-spacing: .14em; font-weight: 700; font-size: 9pt; margin: 6mm 0 2mm; }
+.indice a { display: flex; align-items: baseline; color: var(--tinta); text-decoration: none; font-size: 11pt; padding: 1.4mm 0; }
+.indice a .n { color: var(--ciruela); font-weight: 700; width: 8mm; flex: none; }
+.indice a.seccion { font-size: 9.8pt; padding: 0.8mm 0 0.8mm 8mm; color: var(--suave); }
+.indice a.seccion .n { width: 0; }
+.indice a .puntos { flex: 1; border-bottom: 1px dotted #b9a9b0; margin: 0 2mm; transform: translateY(-1mm); }
+.indice a .pag { font-variant-numeric: tabular-nums; color: var(--suave); }

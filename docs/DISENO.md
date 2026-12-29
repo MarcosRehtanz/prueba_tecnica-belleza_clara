@@ -1,4 +1,4 @@
-# Sistema de diseño v2 — Belleza Clara
+# Sistema de diseño v2 — Ciruela
 
 Paleta **Ciruela**, tipografía del sistema e íconos SVG propios (sin emojis). Todo
 lo visual sale de **tokens** (`apps/web/src/styles/tokens.css`) y de **componentes
@@ -6,6 +6,10 @@ base** (`apps/web/src/components/ui/`). Las pantallas no definen botones, tablas
 ni tarjetas propias.
 
 Catálogo vivo: **`/estilos`** con `pnpm dev` (solo existe en desarrollo).
+
+## Marca
+
+**Ciruela** (antes "Belleza Clara", el nombre del enunciado). El logo es una ciruela con su surco, tallo y hoja, con la misma luz arriba a la izquierda que el resto de la interfaz: `apps/web/public/favicon.svg` (favicon y marca del menú; se lee desde 16 px y funciona en claro y en oscuro). Es la única pieza con colores propios fuera de los tokens, porque es una ilustración y no un componente. En el menú lateral va con el nombre, en la columna de íconos de tablet queda solo el logo y en el celular va en la barra superior.
 
 ## Reglas
 
@@ -35,8 +39,8 @@ Catálogo vivo: **`/estilos`** con `pnpm dev` (solo existe en desarrollo).
 | Elevación | `--shadow-sm`, `--shadow-md` (listas, avisos), `--shadow-lg` (modales) |
 | Capas | `--z-sticky`, `--z-sticky-2`, `--z-dropdown`, `--z-modal-backdrop`, `--z-modal`, `--z-toast` |
 
-Preparado para tema oscuro: los componentes solo usan tokens semánticos; un
-`[data-theme="dark"]` que los reasigne alcanzaría (no implementado).
+Los componentes solo usan tokens semánticos: el tema oscuro es un
+`[data-theme="dark"]` que los reasigna (ver "Tema oscuro").
 
 ## Componentes base (`components/ui/`)
 

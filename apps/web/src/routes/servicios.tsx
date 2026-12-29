@@ -47,7 +47,7 @@ export function ServiciosPage() {
 
   return (
     <div className={layoutStyles.page}>
-      <PageHeader title="Servicios" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nuevo servicio</Button>} />
+      <PageHeader title="Servicios" manual="catalogo" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nuevo servicio</Button>} />
 
       {options.data && active.length > 0 && (
         <StatCards

@@ -43,7 +43,7 @@ export function EmpleadasPage() {
 
   return (
     <div className={layoutStyles.page}>
-      <PageHeader title="Empleadas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva empleada</Button>} />
+      <PageHeader title="Empleadas" manual="catalogo" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva empleada</Button>} />
 
       {data && options.data && data.total > 0 && (
         <StatCards

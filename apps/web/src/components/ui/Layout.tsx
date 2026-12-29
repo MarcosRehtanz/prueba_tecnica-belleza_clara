@@ -1,6 +1,8 @@
 import { useEffect, type JSX, type ReactNode } from "react";
 import { Icon, type IconName } from "../Icon.js";
 import { formatMoney } from "../../utils/money.js";
+import { ManualLink } from "../ManualLink.js";
+import type { ManualSeccion } from "../../manual/paginas.js";
 import styles from "./Layout.module.css";
 
 /** Columna de una pantalla: mismo ritmo vertical en todas. */
@@ -9,12 +11,16 @@ export function Page({ children }: { children: ReactNode }): JSX.Element {
 }
 
 /** Encabezado de pantalla: título + acciones, con alto fijo (todos los h1 a la misma altura). */
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }): JSX.Element {
+/** `manual`: sección del manual en PDF que explica esta pantalla (enlace junto al título). */
+export function PageHeader({ title, actions, manual }: { title: string; actions?: ReactNode; manual?: ManualSeccion }): JSX.Element {
   useDocumentTitle(title);
   return (
     <div className={styles.pageHeader}>
-      {/* tabIndex -1: recibe el foco al cambiar de pantalla (lo mueve RootLayout) */}
-      <h1 tabIndex={-1} data-page-title>{title}</h1>
+      <div className={styles.pageTitle}>
+        {/* tabIndex -1: recibe el foco al cambiar de pantalla (lo mueve RootLayout) */}
+        <h1 tabIndex={-1} data-page-title>{title}</h1>
+        {manual && <ManualLink seccion={manual} />}
+      </div>
       {actions && <div className={styles.pageHeaderActions}>{actions}</div>}
     </div>
   );
@@ -23,7 +29,7 @@ export function PageHeader({ title, actions }: { title: string; actions?: ReactN
 /** Título de la pestaña del navegador por pantalla (WCAG 2.4.2). */
 export function useDocumentTitle(title: string): void {
   useEffect(() => {
-    document.title = `${title} — Belleza Clara`;
+    document.title = `${title} — Ciruela`;
   }, [title]);
 }
 

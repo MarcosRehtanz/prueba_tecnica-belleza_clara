@@ -265,6 +265,7 @@ export function AgendaPage() {
     <div className={layoutStyles.page}>
       <PageHeader
         title="Agenda"
+        manual="agenda"
         actions={<Button ref={nuevaBtnRef} icon="crear" onClick={() => setNewOpen(true)}>Nueva cita</Button>}
       />
 

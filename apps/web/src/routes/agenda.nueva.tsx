@@ -442,6 +442,7 @@ export function AgendaNuevaPage() {
     <div className={`${layoutStyles.page} ${styles.nuevaPage}`}>
       <PageHeader
         title="Nueva cita"
+        manual="agendar"
         actions={<AgendaBackLink from={search.from} className={buttonClass({ variant: "neutral" })}>Volver a la agenda</AgendaBackLink>}
       />
       <NewAppointmentForm precarga={{ fecha: search.fecha, hora: search.hora }} fromSearch={search.from} />
