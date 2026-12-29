@@ -187,7 +187,7 @@ dedicada** (`/agenda/cita/$id`).
 
 ## F10 · Cierre 🚧 (verificación final corrida 28/12/2026; actualizada en F17, 29/12/2026)
 
-- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (70+93+30) y `pnpm test:e2e` (23) en verde.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm test:e2e` en verde (194 unitarias y 32 E2E después de F19).
 - [x] Arranque en limpio: `pnpm install` compila `shared` (`postinstall`) y ya no falla por `onlyBuiltDependencies` (`allowBuilds` en `pnpm-workspace.yaml`); la CI lo repite en cada PR desde un clon limpio (F17).
 - [ ] `pnpm install && pnpm dev` en un clon fresco en otra PC (tarea del autor).
 - [x] Sin `any`/`@ts-ignore`/`@ts-expect-error` (reglas ESLint lo garantizan) y sin casts `as never` en rutas; sin console.log sueltos (solo el arranque de la API).
@@ -325,6 +325,15 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 - [x] Navegación nueva por ancho: menú lateral en escritorio, columna de íconos expandible en tablet y menú hamburguesa en celular. El menú se desliza desde la izquierda (`Modal` "drawer", accesible) y lleva el selector de tema.
 - [x] `e2e/tests/tema.spec.ts`, la verificación de tablet en `responsive.spec.ts` y 15 capturas visuales en oscuro (75 en total).
 
+## F19 · Marca Ciruela y manual en PDF ✅ (29/12/2026)
+
+- [x] **Marca:** el producto pasa a llamarse **Ciruela** (el enunciado lo llama "Belleza Clara"; los paquetes siguen como `@belleza-clara/*`). Logo propio en `apps/web/public/favicon.svg`: favicon, menú lateral, columna de íconos de tablet y barra del celular, en claro y en oscuro. Título de pestaña y docs actualizados.
+- [x] **Manual del sistema en PDF** (`apps/web/public/manual/ciruela-manual.pdf`), con portada, índice, capturas y recuadros "Detrás de escena". Fuente en `docs/manual-sistema/manual.md`; `pnpm docs:manual` saca las capturas sobre una demo propia con fecha fija (`e2e/playwright.manual.config.ts`), arma el PDF y escribe `apps/web/src/manual/paginas.ts` con la página de cada sección, tomada de los destinos del índice del propio PDF.
+- [x] **El manual en la app:** enlace **Manual** junto al título de cada pantalla, que abre el PDF en su sección (en Caja, según la pestaña), y **Descargar manual** al pie del menú lateral y en el menú del celular. E2E `manual.spec.ts`.
+- [x] **Arreglo:** la vista Lista quedaba vacía al entrar con su botón sin filtros (la consulta en reposo y la lista sin filtros compartían la clave `""`). E2E en `listados.spec.ts`.
+
+**Verificación:** 194 tests unitarios, 32 E2E, 75 capturas visuales estables en dos corridas, `docs:screenshots`, `docs:manual`, lint, tipos y build limpios; CI en verde en el PR #8 y en `main`.
+
 ## Decisiones tomadas
 
 | Tema | Decisión | Motivo |
@@ -338,7 +347,7 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 | Lint | ESLint 10 + `eslint-plugin-jsx-a11y` (peer forzado a `^10`) | ESLint 9 ya es EOL; las reglas del plugin corren limpias en 10 (PR upstream #1081 abierto). Accesibilidad chequeada en cada JSX [7] |
 | Reglas de negocio | Tabla "Reglas de campos y listado" en PLAN_TECNICO §3 | Acuerdadas el 26/12 antes de F1; `packages/shared` las codifica una sola vez para cliente y API |
 | Datos iniciales | **Faker.js como devDependency** de `apps/api`: un script genera `seed.json` comiteado (con `faker.seed()`); el store runtime solo lo lee y expande offsets de fecha contra su "ahora" | Faker no pisa prod ni dist; el seed es revisable en diff; los offsets mantienen la demo viva siempre y E2E determinista |
-| Identidad visual | Paleta A "Ciruela" en `tokens.css` + tipografía de sistema + íconos SVG inline (sin emojis) + wordmark | Contrastes AA para [7]; cero dependencia de fuentes; tema = reemplazar tokens; prototipo en `docs/prototipo-ui.html` |
+| Identidad visual | Paleta A "Ciruela" en `tokens.css` + tipografía de sistema + íconos SVG inline (sin emojis) + wordmark; desde F19 la marca es **Ciruela**, con logo propio | Contrastes AA para [7]; cero dependencia de fuentes; tema = reemplazar tokens; prototipo en `docs/prototipo-ui.html` |
 | Tablas | `<table>` nativo con el estado en la URL; **sin TanStack Table** | [4] fija filtros/paginación en la URL: la librería es headless, duplica estado y no ahorra markup ni accesibilidad |
 
 ## PosMVP (fuera de alcance)
