@@ -110,3 +110,16 @@ Errores encontrados en esta tanda (de la IA o que los tests no veían):
 - **La regresión visual no detectaba botones nuevos.** Con tolerancia del 1 % (unos 11.000 píxeles en escritorio) dos botones agregados pasaban en verde. Se cambió a `maxDiffPixels: 100` y aparecieron referencias que estaban viejas; se regeneraron y revisaron.
 
 - **Verificación:** shared 70 · api 93 · web 30 tests, 23 E2E y 54 capturas visuales estables en dos corridas con el límite estricto; lint, tipos y build limpios.
+
+## Tema oscuro, marca y manual en PDF — 29/12/2026 · F18–F19
+
+La IA implementó el tema oscuro con la navegación responsive (F18), la marca y el manual en PDF enlazado desde cada pantalla (F19). Las decisiones fueron del autor: el nombre **Ciruela** y que el logo vaya en la app y en el manual; que el manual sea un PDF propio, sin video ni tutorial guionado (la IA había arrancado con guiones para videos y el autor la frenó); y que cada pantalla enlace su sección y el menú permita descargarlo. El primer logo se leía como una manzana: se rehízo con cuerpo ovalado y el surco corrido al costado.
+
+Errores encontrados en esta tanda:
+
+- **La vista Lista quedaba vacía al entrar con su botón.** La consulta en reposo (la de la vista que no se muestra) usaba la clave `""`, igual que la lista sin filtros: al pasar a Lista la clave no cambiaba y quedaba el resultado vacío del reposo. Ningún test cubría ese camino (entrar a la lista con su botón y sin filtros). Se le dio una clave propia y se sumó la E2E.
+- **Capturas con la franja de "Modo prueba".** Un paso que fallaba antes de apagar "Simular error" (que vive en `sessionStorage`) dejaba la franja en todas las capturas siguientes. Se corrigió el paso y se recapturó todo, revisando las imágenes una por una.
+- **El índice no coincidía con el pie de página.** La portada no se numera, así que la página física es la del cuerpo + 1. Las páginas que usa la app se toman de los destinos de los enlaces del índice del PDF (no de buscar el texto), se verifica que la segunda pasada no las mueva y se comprobaron a mano las 18 secciones.
+- **El selector de tema se coló en la columna de íconos de tablet** al reordenar el pie del menú lateral. Lo detectó la revisión visual, no los tests.
+
+- **Verificación:** 194 tests unitarios, 32 E2E y 75 capturas visuales estables en dos corridas; lint, tipos y build limpios; CI en verde.
