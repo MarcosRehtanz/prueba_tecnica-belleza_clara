@@ -123,10 +123,26 @@ Revisado con un recorrido automático (script de una sola vez, con Playwright) d
 - **Nada empuja la pantalla hacia el costado.** Solo tienen scroll lateral los contenedores pensados para eso: el calendario, la fila de tarjetas de resumen y las tablas en tablet. Una grilla que se pueda achicar usa `minmax(0, 1fr)`, no `1fr`, que no baja de su contenido.
 - **Calendario (Semana y Día):** la fila de los días queda fija arriba y la columna de horarios fija a la izquierda (`position: sticky`), con la esquina fija en los dos sentidos (`--z-sticky-3`).
 - **Tablas en tablet:** si son más anchas que la pantalla, la columna de **acciones** queda fija a la derecha. En celular (≤ 600 px) cada fila pasa a ser una tarjeta encabezada por la persona o el concepto (`td.lead`).
-- **Celular angosto (≤ 420 px):** los 5 destinos del menú se reparten el ancho (sin opciones ocultas a la derecha) y las pestañas de Caja van en una grilla de 2 × 2. El rótulo del período puede ir en dos líneas, y los botones de una barra de herramientas ocupan el ancho con salto de línea.
+- **Celular angosto (≤ 420 px):** las pestañas de Caja van en una grilla de 2 × 2 (el menú es el deslizable, ver "Navegación por ancho"). El rótulo del período puede ir en dos líneas, y los botones de una barra de herramientas ocupan el ancho con salto de línea.
 - **Objetivos de toque:** 24 px como mínimo en todo (WCAG 2.5.8), incluidos "+N más" y los enlaces de las filas. En pantallas táctiles, botones, conmutadores, menú y enlaces de fila llegan a 44 px (`--control-h-sm` y `--control-h-md`).
 - **Textos que no se parten:** teléfonos, fechas y nombres dentro de tablas (`white-space: nowrap`); lo que pasa a dos líneas es el servicio o el concepto.
 - `e2e/tests/responsive.spec.ts` lo verifica: sin scroll lateral a 320 px, menú y pestañas completos a la vista, y horarios fijos al desplazar el calendario.
+
+## Navegación por ancho
+
+- **Escritorio (≥ 1100 px):** menú lateral completo, con el selector de tema al pie.
+- **Tablet (601–1099 px):** columna de íconos de 72 px. El nombre de cada destino queda oculto a la vista pero es el nombre accesible y aparece al pasar el mouse. Arriba, "Expandir el menú" (☰) abre el menú completo deslizándolo desde la izquierda.
+- **Celular (≤ 600 px):** barra superior con el botón de menú (☰) y la marca; el mismo menú deslizable.
+- **El menú deslizable es un `Modal` en su variante `drawer`:** foco atrapado, el resto inerte, Escape y ✕ para cerrar, y foco devuelto al botón que lo abrió. Al elegir un destino se cierra solo y el foco va al título de la pantalla nueva (`restoreFocus`). Entra deslizándose (`--duration-drawer`), sin animación si se pidió reducir el movimiento.
+- Reemplaza a la barra superior con los 5 destinos, que se veía mal en tablet y celular.
+
+## Tema oscuro
+
+- **Cómo se aplica:** `data-theme="dark"` en `<html>` reasigna los mismos tokens semánticos (`styles/tokens.css`), así que los componentes no cambian. La preferencia (Claro / Oscuro / Sistema) se guarda en `localStorage` (`bc-theme`). Con "Sistema" se sigue `prefers-color-scheme` y se actualiza si el sistema cambia (`hooks/useTheme.ts`). Un script en `index.html` lo aplica antes de dibujar, para que no haya un destello claro al cargar.
+- **No es un claro invertido:** cada color se eligió para fondo oscuro y se verificó el contraste AA de cada par texto/fondo (los números están en el comentario de los tokens). La marca se aclara (`--primary`) y los botones sólidos llevan texto oscuro (`--primary-contrast`). `color-scheme: dark` pone oscuros los controles nativos (fecha, scroll).
+- **Gráficos:** paleta propia para el fondo oscuro (`--viz-1..3` = `#c45f92`, `#c78530`, `#4a8fd8`), validada con `validate_palette.js --mode dark` contra `#1d171a`: banda de luminosidad, croma, daltonismo y contraste. El texto dentro de las barras va oscuro (`--viz-N-on`). Los globos de ayuda usan `--tooltip-bg` y `--tooltip-text`.
+- **Selector (`ThemeToggle`):** tres botones con `aria-pressed`, al pie del menú lateral en escritorio y dentro del menú deslizable en tablet y celular.
+- **Pruebas:** la regresión visual suma 15 capturas en oscuro (7 pantallas en escritorio y celular, más el modal de completar). `e2e/tests/tema.spec.ts` verifica que siga al sistema, que la elección se guarde y que no haya destello.
 
 ## Regresión visual
 
@@ -135,7 +151,7 @@ cuatro pestañas de Caja: `caja`, `caja-cuentas`, `caja-gastos`,
 `caja-comisiones`, la ficha de cita completada y pendiente, y la ficha de
 clienta) y 3 estados (`modal-nueva-cita-errores`,
 `modal-completar-medio-de-pago`, `caja-ganancia-por-rubro`)— en escritorio,
-tablet y móvil (60 capturas) contra las referencias de
+tablet y móvil (60 capturas), más 15 en tema oscuro (75 en total), contra las referencias de
 `e2e/visual/__screenshots__/`, con la demo sembrada en una fecha fija y el reloj
 del navegador congelado. Tras un cambio de diseño querido:
 `pnpm test:visual:update` y revisar las imágenes nuevas antes de commitear.

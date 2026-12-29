@@ -8,8 +8,16 @@ interface ModalProps {
   children: ReactNode;
   /** Cerrar al pulsar Escape, la X o el fondo. */
   onClose: () => void;
-  /** "full": ocupa toda la pantalla (para formularios largos como el alta de cita). */
-  size?: "normal" | "full";
+  /**
+   * "full": ocupa toda la pantalla (formularios largos como el alta de cita).
+   * "drawer": panel de alto completo que se desliza desde la izquierda (menú en tablet y celular).
+   */
+  size?: "normal" | "full" | "drawer";
+  /**
+   * ¿Devolver el foco al elemento que lo abrió al cerrar? Por defecto sí. El menú
+   * lo desactiva al navegar: el foco tiene que ir al título de la pantalla nueva.
+   */
+  restoreFocus?: () => boolean;
 }
 
 const FOCUSABLE =
@@ -36,7 +44,7 @@ function syncBackgroundInert() {
  * inerte, atrapa Tab/Shift+Tab dentro del panel, cierra con Escape (solo el de
  * arriba de la pila) y devuelve el foco al elemento que lo abrió.
  */
-export function Modal({ title, children, onClose, size = "normal" }: ModalProps): JSX.Element {
+export function Modal({ title, children, onClose, size = "normal", restoreFocus }: ModalProps): JSX.Element {
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -46,6 +54,8 @@ export function Modal({ title, children, onClose, size = "normal" }: ModalProps)
   const [depth] = useState(() => stack.length);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const restoreFocusRef = useRef(restoreFocus);
+  restoreFocusRef.current = restoreFocus;
 
   // Registro en la pila + foco inicial + devolución de foco al cerrar.
   useEffect(() => {
@@ -60,7 +70,7 @@ export function Modal({ title, children, onClose, size = "normal" }: ModalProps)
       if (index !== -1) stack.splice(index, 1);
       syncBackgroundInert();
       // El activador puede haber desaparecido (p. ej. la fila cambió de estado).
-      if (previous?.isConnected) previous.focus();
+      if (previous?.isConnected && (restoreFocusRef.current?.() ?? true)) previous.focus();
     };
   }, [id]);
 
@@ -100,7 +110,7 @@ export function Modal({ title, children, onClose, size = "normal" }: ModalProps)
       <button type="button" className={styles.backdrop} style={{ zIndex: `calc(var(--z-modal-backdrop) + ${depth * 2})` }} aria-label="Cerrar" onClick={onClose} tabIndex={-1} />
       <div
         ref={panelRef}
-        className={`${styles.panel} ${size === "full" ? styles.full : ""}`}
+        className={`${styles.panel} ${size === "full" ? styles.full : ""} ${size === "drawer" ? styles.drawer : ""}`}
         style={{ zIndex: `calc(var(--z-modal) + ${depth * 2})` }}
         role="dialog"
         aria-modal="true"

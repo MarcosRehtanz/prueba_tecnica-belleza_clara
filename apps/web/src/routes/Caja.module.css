@@ -394,7 +394,7 @@
 
 .accountBank {
   --accent: var(--viz-3);
-  --accent-bg: #e6eef7;
+  --accent-bg: var(--viz-3-subtle);
 }
 
 .accountIcon {

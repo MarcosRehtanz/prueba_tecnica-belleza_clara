@@ -98,3 +98,31 @@
     padding: var(--space-4);
   }
 }
+
+/* Menú deslizable desde la izquierda (tablet y celular): alto completo, ancho de
+   menú lateral; entra deslizándose (sin animación si se pidió reducir movimiento). */
+.drawer {
+  top: 0;
+  left: 0;
+  transform: none;
+  width: min(300px, calc(100% - var(--space-10)));
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  padding: var(--space-5) var(--space-4);
+  animation: drawer-in var(--duration-drawer) var(--ease);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* el contenido del menú ocupa el alto (así el selector de tema queda al pie) */
+.drawer .content {
+  flex: 1;
+}
