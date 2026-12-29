@@ -116,7 +116,7 @@ export function ClientSearch({ selected, onChange, onNewClient, id, invalid, des
         aria-invalid={invalid}
         aria-describedby={describedBy}
         autoComplete="off"
-        placeholder="Buscar clienta por nombre o teléfono"
+        placeholder="Nombre o teléfono"
         value={query}
         onFocus={() => setOpen(true)}
         onChange={(e) => {

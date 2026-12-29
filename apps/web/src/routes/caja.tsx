@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type JSX } from "react";
-import { Link, Outlet, getRouteApi } from "@tanstack/react-router";
+import { Link, Outlet, getRouteApi, useRouterState } from "@tanstack/react-router";
 import {
   ACCOUNT_LABELS,
   CASH_PERIODS,
@@ -88,8 +88,12 @@ function PeriodBar(): JSX.Element {
   const navigate = routeApi.useNavigate();
   const { period } = useCaja();
   const today = todayKey();
-  // otro período = otra lista: vuelve a la primera página
-  const go = (next: typeof search) => void navigate({ search: { ...next, page: undefined }, replace: false });
+  // Pestaña actual: el navegador de "/caja" sin destino explícito volvía al
+  // Resumen al cambiar el período (desde Comisiones, "Día" llevaba a /caja).
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const tab = TABS.find(([to]) => to !== "/caja" && pathname.startsWith(to))?.[0] ?? "/caja";
+  // otro período = otra lista: vuelve a la primera página, en la MISMA pestaña
+  const go = (next: typeof search) => void navigate({ to: tab, search: { ...next, page: undefined }, replace: false });
 
   function changePeriod(periodo: CashPeriod) {
     if (periodo === "rango") go({ periodo, desde: period.from, hasta: period.to });

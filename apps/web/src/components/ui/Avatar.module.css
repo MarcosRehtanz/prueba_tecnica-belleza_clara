@@ -49,9 +49,13 @@
 .name {
   font-weight: var(--fw-semibold);
   color: var(--text);
+  /* el nombre no se parte en dos renglones dentro de una tabla */
+  white-space: nowrap;
 }
 
 .sub {
   font-size: var(--fs-sm);
   color: var(--muted);
+  /* teléfono: no se parte ("+54 11 7805-" / "4097") */
+  white-space: nowrap;
 }

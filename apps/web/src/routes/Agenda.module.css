@@ -256,7 +256,8 @@
 
 @media (max-width: 860px) {
   .fichaGrid {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): sin esto la columna no se achica por debajo de su contenido (se pasaba 1 px a 320) */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

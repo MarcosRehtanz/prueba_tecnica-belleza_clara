@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 /** API de E2E directa para preparar/asertar datos (puerto propio, ver playwright.config). */
 export const api = (path: string) => `http://localhost:3101${path}`;
@@ -9,15 +9,36 @@ export const NEXT_YEAR = new Date().getFullYear() + 1;
 /** Hoy en la zona del estudio (`AAAA-MM-DD`). */
 export const studioDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
 
-let lateMinute = 40;
+/** Hora actual en la zona del estudio, en minutos desde la medianoche. */
+function studioMinutesNow(): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date()).split(":").map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+}
+
+let lateOffset = 0;
 /**
- * Fecha y hora de HOY a última hora: todavía no pasó (se puede crear) y es de
- * hoy (se puede completar; las futuras no). Cada llamada usa otro minuto.
+ * Fecha y hora de HOY unos minutos más tarde que ahora: todavía no pasó (se
+ * puede crear) y es de hoy (se puede completar; las futuras no). Cada llamada
+ * usa otro horario. Antes usaba 23:40 fijo y las pruebas fallaban corridas
+ * después de esa hora. Si ya no queda tiempo hoy, devuelve `null` (la prueba
+ * se saltea: cerca de medianoche no existe una cita "de hoy y futura").
  */
-export function lateToday(): { date: string; time: string; dateTime: string } {
-  const time = `23:${String(lateMinute++ % 60).padStart(2, "0")}`;
+export function lateToday(): { date: string; time: string; dateTime: string } | null {
+  const minutes = Math.max(studioMinutesNow() + 3, 20 * 60) + lateOffset;
+  lateOffset += 2;
+  if (minutes > 23 * 60 + 59) return null;
+  const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const date = studioDay();
   return { date, time, dateTime: `${date}T${time}` };
+}
+
+/** `lateToday()` o saltea la prueba (con el motivo) si ya no queda tiempo hoy. */
+export function lateTodayOrSkip(): { date: string; time: string; dateTime: string } {
+  const when = lateToday();
+  test.skip(!when, "Cerca de medianoche no hay una cita de hoy que todavía no haya pasado: correr de nuevo después de las 00:00.");
+  if (!when) throw new Error("salteada");
+  return when;
 }
 
 /** `MM-DD` del año que viene → `AAAA-MM-DD`. */

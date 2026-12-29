@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureDay, lateToday, openAgenda, uniquePhone, waitForLoaded } from "./helpers.js";
+import { futureDay, lateTodayOrSkip, openAgenda, uniquePhone, waitForLoaded } from "./helpers.js";
 
 /** [7] El flujo principal completo (filtrar → crear con clienta nueva → completar) solo con teclado. */
 test("flujo principal operable 100% por teclado", async ({ page }) => {
@@ -32,7 +32,7 @@ test("flujo principal operable 100% por teclado", async ({ page }) => {
   await dialog.locator("select").nth(0).selectOption({ index: 1 });
   await dialog.locator("select").nth(1).selectOption({ index: 1 });
   // hoy a última hora: se puede crear (todavía no pasó) y completar (es de hoy)
-  const cuando = lateToday();
+  const cuando = lateTodayOrSkip();
   await dialog.locator('input[type="date"]').fill(cuando.date);
   await dialog.locator('input[type="time"]').fill(cuando.time);
 

@@ -115,7 +115,7 @@ export function CajaGastosPage(): JSX.Element {
                   {data.items.map((e) => (
                     <tr key={e.id} className={e.active ? undefined : tableStyles.deleted}>
                       <td data-label="Fecha">{formatDay(e.date)}</td>
-                      <td data-label="Concepto"><strong>{e.concept}</strong>{!e.active && <> <Badge outline>Eliminado</Badge></>}</td>
+                      <td data-label="Concepto" className={tableStyles.lead}><strong>{e.concept}</strong>{!e.active && <> <Badge outline>Eliminado</Badge></>}</td>
                       <td data-label="Categoría">{e.category}</td>
                       <td data-label="Tipo"><Badge tone={e.kind === "fixed" ? "brand" : "neutral"}>{EXPENSE_KIND_LABELS[e.kind]}</Badge></td>
                       <td data-label="Pagado con">{PAYMENT_METHOD_LABELS[e.paymentMethod]}</td>

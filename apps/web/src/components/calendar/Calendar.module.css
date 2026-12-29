@@ -74,14 +74,26 @@
   grid-row: 1;
   position: sticky;
   top: 0;
-  z-index: var(--z-sticky-2);
+  /* fija arriba Y a la izquierda: queda por encima de los días y de las horas */
+  left: 0;
+  z-index: var(--z-sticky-3);
   background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 1px 0 0 var(--border);
 }
 
 /* La etiqueta arranca en el borde superior de su franja (antes se subía 7 px
    y la de las 09:00 quedaba tapada por el encabezado fijo). */
+/* Columna de horarios fija a la izquierda (como la fila de los días arriba):
+   con scroll lateral en pantallas angostas, la hora sigue a la vista. El fondo
+   tapa las citas que pasan por debajo; la sombra marca el borde. */
 .slotLabel {
   grid-column: 1;
+  position: sticky;
+  left: 0;
+  z-index: var(--z-sticky);
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border);
   font-size: var(--fs-xs);
   line-height: 14px;
   color: var(--muted);
@@ -280,6 +292,8 @@
 
 .moreLink {
   align-self: flex-start;
+  /* objetivo de toque mínimo (WCAG 2.5.8: 24 px) */
+  min-height: 24px;
   border: none;
   background: transparent;
   padding: 1px 4px;
@@ -366,5 +380,18 @@
     min-width: 0;
     flex: 1;
     font-size: var(--fs-md);
+  }
+}
+
+/* Celular angosto (≤ 400 px): Hoy + flechas + rótulo no entran en una línea;
+   el rótulo baja a dos líneas en vez de empujar la pantalla hacia el costado. */
+@media (max-width: 400px) {
+  .periodNav {
+    min-width: 0;
+  }
+  .periodLabel {
+    white-space: normal;
+    line-height: var(--lh-tight);
+    min-width: 0;
   }
 }

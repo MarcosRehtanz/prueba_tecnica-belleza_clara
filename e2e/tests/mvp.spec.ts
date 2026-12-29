@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, futureDay, lateToday, openAgenda, parseMoney, uniquePhone, waitForLoaded } from "./helpers.js";
+import { api, futureDay, lateTodayOrSkip, openAgenda, parseMoney, uniquePhone, waitForLoaded } from "./helpers.js";
 
 /** F17 — lo que faltaba para el MVP: corregir citas, avisos antes de guardar, ficha de clienta y retiros. */
 
@@ -37,7 +37,7 @@ test("reprogramar una cita desde la ficha, con aviso de superposición", async (
 });
 
 test("corregir una cita cerrada: cambiar el medio de pago y reabrirla", async ({ page }) => {
-  const cita = await crearCita(page, `Corrige ${SUFIJO}`, lateToday().dateTime);
+  const cita = await crearCita(page, `Corrige ${SUFIJO}`, lateTodayOrSkip().dateTime);
   await page.request.patch(api(`/api/appointments/${cita.id}/status`), { data: { status: "completed", paymentMethod: "cash" } });
 
   await page.goto(`/agenda/cita/${cita.id}`);

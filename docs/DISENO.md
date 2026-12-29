@@ -116,6 +116,18 @@ la última ruta atendida (no contra una marca de "primera vez"), así en
 desarrollo, con los efectos dobles de StrictMode, no roba el foco en la carga
 inicial.
 
+## Responsive
+
+Revisado con un recorrido automático (script de una sola vez, con Playwright) de 21 pantallas y modales en 6 anchos (320, 360, 390, 768, 1024 y 1366 px; táctil hasta 768) más capturas a ojo. Reglas que quedaron:
+
+- **Nada empuja la pantalla hacia el costado.** Solo tienen scroll lateral los contenedores pensados para eso: el calendario, la fila de tarjetas de resumen y las tablas en tablet. Una grilla que se pueda achicar usa `minmax(0, 1fr)`, no `1fr`, que no baja de su contenido.
+- **Calendario (Semana y Día):** la fila de los días queda fija arriba y la columna de horarios fija a la izquierda (`position: sticky`), con la esquina fija en los dos sentidos (`--z-sticky-3`).
+- **Tablas en tablet:** si son más anchas que la pantalla, la columna de **acciones** queda fija a la derecha. En celular (≤ 600 px) cada fila pasa a ser una tarjeta encabezada por la persona o el concepto (`td.lead`).
+- **Celular angosto (≤ 420 px):** los 5 destinos del menú se reparten el ancho (sin opciones ocultas a la derecha) y las pestañas de Caja van en una grilla de 2 × 2. El rótulo del período puede ir en dos líneas, y los botones de una barra de herramientas ocupan el ancho con salto de línea.
+- **Objetivos de toque:** 24 px como mínimo en todo (WCAG 2.5.8), incluidos "+N más" y los enlaces de las filas. En pantallas táctiles, botones, conmutadores, menú y enlaces de fila llegan a 44 px (`--control-h-sm` y `--control-h-md`).
+- **Textos que no se parten:** teléfonos, fechas y nombres dentro de tablas (`white-space: nowrap`); lo que pasa a dos líneas es el servicio o el concepto.
+- `e2e/tests/responsive.spec.ts` lo verifica: sin scroll lateral a 320 px, menú y pestañas completos a la vista, y horarios fijos al desplazar el calendario.
+
 ## Regresión visual
 
 `pnpm test:visual` compara 20 vistas —17 pantallas (incluidas `/estilos`, las
