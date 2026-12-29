@@ -81,6 +81,13 @@ HTML y CSS, sin librerías. Siguen el método de la skill *dataviz*: primero la 
 
 - **`InlineBar`:** barra de magnitud dentro de una celda (Clientas: total cobrado; Servicios: vendido en el mes). El largo es relativo al máximo de la columna y el valor siempre va en texto.
 
+### Listados paginados
+
+- **`SearchField`** (`components/ui/SearchField.tsx`): buscador con rótulo e ícono. El texto vive en la URL, pero se escribe recién cuando la persona deja de tipear (300 ms); si la URL cambia por otro lado (atrás o "Limpiar búsqueda"), el campo se sincroniza.
+- **`Pagination`** con total y sustantivo ("Página 1 de 3 · 24 clientas"). La página siempre va en la URL.
+- **Búsqueda sin resultados:** `EmptyState` con el ícono de buscar, el texto buscado y el botón "Limpiar búsqueda".
+- **`Toolbar`** alinea sus controles abajo, para que un buscador con rótulo quede a la altura de los botones.
+
 ### Personas y tarjetas
 
 - **`Avatar` / `PersonCell`** (`components/ui/Avatar.tsx`): iniciales en un círculo, decorativas (`aria-hidden`; el nombre va siempre al lado). Aparecen en Clientas, en la lista de la Agenda, en la ficha, en Empleadas y en Comisiones. Si la persona está apagada (sin citas, cancelada o dada de baja), el círculo pasa a gris.

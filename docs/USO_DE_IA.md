@@ -90,3 +90,10 @@ La IA implementó la funcionalidad (medio de pago por cita, comisiones, saldos c
 
 - **Decisiones técnicas a revisar:** la regla "medio de pago y comisión solo en completadas" se garantiza en la base con triggers (no solo en la ruta); la comisión se redondea por cita y en centavos, para que la liquidación coincida con la suma de las citas; la vista previa de "Repetir gastos fijos" y lo que copia la API usan la misma función de `shared` (`fixedExpensesToCopy`), así la pantalla no puede prometer algo distinto de lo que se guarda.
 - **Verificación:** shared 62 · api 80 · web 30 tests, 15 E2E y 54 capturas de regresión visual en verde; lint y tipos limpios. Los datos de la demo (`seed.json`) se regeneraron con el script y validan contra los mismos esquemas que la API.
+
+## Paginado real en el servidor — 29/12/2026 · F16
+
+El autor preguntó si Clientas paginaba en el servidor; no lo hacía: traía todo y cortaba en el navegador, igual que Servicios, Empleadas y las listas de Caja. Pidió paginado en todas las listas. Las decisiones de alcance fueron suyas: el calendario queda como está (ya pide solo el período), el buscador de clienta consulta al servidor y se agregan buscadores donde sirven.
+
+- **Error de la IA detectado por las E2E:** en las pestañas de Caja, buscar, filtrar o paginar volvía al Resumen. El navegador de la ruta padre (`getRouteApi("/caja").useNavigate()`) navega a `/caja` si no se le indica destino. Se corrigió indicando la pestaña (`to: "/caja/gastos"`, etc.) y la prueba ahora también verifica la ruta, no solo el parámetro.
+- **Decisiones técnicas a revisar:** los movimientos se arman con un `UNION ALL` en SQL para ordenarlos y paginarlos en la base, en vez de juntarlos en memoria; los totales de las tarjetas los calcula la API sobre todo el filtro.

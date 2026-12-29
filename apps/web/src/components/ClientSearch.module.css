@@ -81,3 +81,13 @@
 .newOption:hover {
   background: var(--primary-subtle-hover);
 }
+
+.retry {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}

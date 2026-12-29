@@ -61,7 +61,8 @@ export function CajaLayout(): JSX.Element {
         <PeriodBar />
         <TabNav label="Secciones de caja">
           {TABS.map(([to, label]) => (
-            <Link key={to} to={to} search={(prev) => prev} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page" }}>
+            // la página y la búsqueda son de cada pestaña: al cambiar, se limpian
+            <Link key={to} to={to} search={(prev) => ({ ...prev, page: undefined, q: undefined, cuenta: undefined })} activeOptions={{ exact: true, includeSearch: false }} activeProps={{ "aria-current": "page" }}>
               {label}
             </Link>
           ))}
@@ -87,7 +88,8 @@ function PeriodBar(): JSX.Element {
   const navigate = routeApi.useNavigate();
   const { period } = useCaja();
   const today = todayKey();
-  const go = (next: typeof search) => void navigate({ search: next, replace: false });
+  // otro período = otra lista: vuelve a la primera página
+  const go = (next: typeof search) => void navigate({ search: { ...next, page: undefined }, replace: false });
 
   function changePeriod(periodo: CashPeriod) {
     if (periodo === "rango") go({ periodo, desde: period.from, hasta: period.to });

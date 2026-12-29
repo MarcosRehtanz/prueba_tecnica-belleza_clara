@@ -123,24 +123,28 @@ prueba_tecnica-belleza_clara/
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/health` | Estado del servidor |
-| `GET` / `POST` / `PUT :id` | `/api/services` | Listar / crear / editar servicios |
-| `GET` / `POST` / `PUT :id` | `/api/employees` | Listar / crear / editar empleadas |
-| `GET` / `POST` / `PUT :id` | `/api/clients` | Listar (con historial) / crear / editar clientas; `409` si el teléfono es de otra |
-| `GET` / `POST` / `PUT :id` / `DELETE :id` | `/api/expenses` | Gastos con categoría, tipo, medio de pago, rubro y empleada opcionales; `GET` acepta `?desde=&hasta=`; `DELETE` es baja lógica; `422` si la empleada no existe o (al asignarla) está inactiva |
+| `GET` / `POST` / `PUT :id` | `/api/services` | Listar (`?q=&page=&limit=`, paginado) / crear / editar servicios |
+| `GET` | `/api/services/options` | Servicios activos, sin paginar (formularios) |
+| `GET` / `POST` / `PUT :id` | `/api/employees` | Listar (`?page=&limit=`, paginado; activas primero) / crear / editar empleadas |
+| `GET` | `/api/employees/options` | Empleadas activas, sin paginar (formularios) |
+| `GET` / `POST` / `PUT :id` | `/api/clients` | Listar con historial (`?q=&page=&limit=`, paginado; busca por nombre o teléfono) / crear / editar clientas; `409` si el teléfono es de otra |
+| `GET` | `/api/clients/summary` | Totales de toda la cartera (clientas, con citas, citas, total cobrado) |
+| `GET` / `POST` / `PUT :id` / `DELETE :id` | `/api/expenses` | Gastos con categoría, tipo, medio de pago, rubro y empleada opcionales; `GET` acepta `?desde=&hasta=&q=&page=&limit=` y devuelve la página con `summary` (totales del filtro); `DELETE` es baja lógica; `422` si la empleada no existe o (al asignarla) está inactiva |
+| `GET` | `/api/expenses/copy-fixed?month=` | Vista previa: los gastos fijos que copiaría el POST (misma regla) |
 | `POST` | `/api/expenses/copy-fixed` | `{ month: "AAAA-MM" }`: repite los gastos fijos del mes anterior que falten (todo o nada); devuelve los creados |
 | `GET` | `/api/expense-categories` | Categorías de gasto con su uso (sugerencias del formulario) |
 | `GET` | `/api/cash/summary?fecha=&desde=&hasta=` | Resultado del período: ingresos, comisiones, gastos (por tipo), ganancia, ticket promedio, cobros por medio, pendientes/canceladas/descuentos, punto de equilibrio, `byRubro`, `byEmployee`, `byService`; `400` si una fecha está mal formada |
 | `GET` | `/api/cash/accounts` | Saldo de hoy de Caja y Cuenta con su último arqueo |
-| `GET` | `/api/cash/movements?desde=&hasta=` | Cobros, gastos, pagos de comisión y ajustes por arqueo del período, con signo |
+| `GET` | `/api/cash/movements?desde=&hasta=&account=&page=&limit=` | Cobros, gastos, pagos de comisión y ajustes por arqueo del período, con signo; paginado en SQL (`UNION ALL`) con entradas/salidas por cuenta en `summary` |
 | `POST` | `/api/cash/checks` | Arqueo/conciliación `{ account, counted, notes? }` con fecha de hoy; guarda esperado y contado |
 | `GET` | `/api/commissions?desde=&hasta=` | Liquidación por empleada (generado y pagado en el período, a pagar hoy) y totales |
-| `GET` / `POST` / `DELETE :id` | `/api/commission-payments` | Pagos de comisión (`GET` con `?desde=&hasta=`); `422` si la empleada no existe; `DELETE` anula (baja lógica) |
+| `GET` / `POST` / `DELETE :id` | `/api/commission-payments` | Pagos de comisión (`GET` con `?desde=&hasta=&page=&limit=`, paginado); `422` si la empleada no existe; `DELETE` anula (baja lógica) |
 | `GET` | `/api/appointments?q=&estado=&categoria=&fecha=&desde=&hasta=&page=&limit=` | Devuelve `{ items, total, page, totalPages, summary }` |
 | `GET` | `/api/appointments/:id` | Ficha de la cita (`404` si no existe) |
 | `POST` | `/api/appointments` | Crear cita (clienta existente por `clientId` o nueva por nombre+teléfono) |
 | `PATCH` | `/api/appointments/:id/status` | Cambiar estado `{ status, paymentMethod? }` (`paymentMethod` obligatorio al completar, prohibido al cancelar); acepta `?simulateError=true` para forzar un `500` |
 
-Un cuerpo JSON mal formado responde `400` con el formato estándar (no `500`).
+Un cuerpo JSON mal formado responde `400` con el formato estándar (no `500`). Todo listado paginado responde `{ items, total, page, totalPages }` (máximo 50 por página; una página que no existe devuelve la última).
 
 ---
 

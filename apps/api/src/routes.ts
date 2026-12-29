@@ -1,5 +1,8 @@
 import { Router, type Request } from "express";
-import { studioToday } from "@belleza-clara/shared";
+import {
+  clientsQuerySchema, employeesQuerySchema, expensesQuerySchema, fixedExpensesToCopy, movementsQuerySchema, paymentsQuerySchema, servicesQuerySchema, studioToday,
+  type ClientsQuery, type EmployeesQuery, type ExpensesQuery, type MovementsQuery, type PaymentsQuery, type ServicesQuery,
+} from "@belleza-clara/shared";
 import type { Store } from "./store.js";
 import { validate } from "./middleware/validate.js";
 import type { z } from "zod";
@@ -78,7 +81,10 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
   const router = Router();
 
   // Servicios
-  router.get("/services", (_req, res) => res.json(store.listServices()));
+  // Listados paginados en SQL ({ items, total, page, totalPages }). Los
+  // formularios usan `/options`: solo las activas, sin paginar (son pocas).
+  router.get("/services", validate(servicesQuerySchema, "query"), (req, res) => res.json(store.queryServices(req.query as unknown as ServicesQuery)));
+  router.get("/services/options", (_req, res) => res.json(store.listServices().filter((s) => s.active)));
   router.post("/services", validate(schemas.createService), (req, res) => {
     const b = req.body as CreateServiceInput;
     res.status(201).json(store.addService({ name: b.name, category: b.category, price: b.price, active: b.active ?? true }));
@@ -91,7 +97,8 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
   });
 
   // Empleadas
-  router.get("/employees", (_req, res) => res.json(store.listEmployees()));
+  router.get("/employees", validate(employeesQuerySchema, "query"), (req, res) => res.json(store.queryEmployees(req.query as unknown as EmployeesQuery)));
+  router.get("/employees/options", (_req, res) => res.json(store.listEmployees().filter((e) => e.active)));
   router.post("/employees", validate(schemas.createEmployee), (req, res) => {
     const b = req.body as CreateEmployeeInput;
     res.status(201).json(store.addEmployee({ name: b.name, specialty: b.specialty, commissionPct: b.commissionPct ?? 0, active: b.active ?? true }));
@@ -105,7 +112,9 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
 
   // Clientas (alimentadas por citas; también alta/edición manual). El historial
   // (cantidad de citas, última visita, total cobrado) lo agrega la base.
-  router.get("/clients", (_req, res) => res.json(store.listClientsWithStats()));
+  // También la usa el buscador de clienta del alta de cita (`?q=…&limit=8`).
+  router.get("/clients", validate(clientsQuerySchema, "query"), (req, res) => res.json(store.queryClients(req.query as unknown as ClientsQuery)));
+  router.get("/clients/summary", (_req, res) => res.json(store.clientsSummary()));
   router.post("/clients", validate(schemas.createClient), (req, res) => {
     const input = req.body as CreateClientInput;
     const conflict = phoneConflict(store, input.phone, "phone");
@@ -125,7 +134,17 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
 
   // Gastos / insumos. Cada gasto se relaciona con una categoría (tabla propia:
   // la API la busca por nombre o la crea), y opcionalmente con un rubro y una empleada.
-  router.get("/expenses", (req, res) => res.json(store.listExpenses(queryRange(req))));
+  router.get("/expenses", validate(expensesQuerySchema, "query"), (req, res) => res.json(store.queryExpenses(req.query as unknown as ExpensesQuery)));
+  // Vista previa de "repetir gastos fijos": la MISMA regla que aplica el POST.
+  router.get("/expenses/copy-fixed", (req, res) => {
+    const month = typeof req.query.month === "string" ? req.query.month : "";
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      throw new HttpError(400, "Los datos enviados no son válidos.", [{ path: "month", message: "El mes debe tener el formato AAAA-MM" }]);
+    }
+    const prev = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 2, 1)).toISOString().slice(0, 10);
+    const candidates = fixedExpensesToCopy(store.listExpenses({ desde: prev, hasta: `${month}-31` }), month);
+    res.json(candidates.map(({ source, date }) => ({ ...source, date })));
+  });
   router.get("/expense-categories", (_req, res) => res.json(store.listExpenseCategories()));
   router.post("/expenses", validate(schemas.createExpense), (req, res) => {
     const b = req.body as ExpenseInput;
@@ -168,7 +187,7 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
 
   // Caja (efectivo) y Cuenta (transferencias): saldos, movimientos y arqueos.
   router.get("/cash/accounts", (_req, res) => res.json(store.accountBalances(today())));
-  router.get("/cash/movements", (req, res) => res.json(store.cashMovements(queryRange(req))));
+  router.get("/cash/movements", validate(movementsQuerySchema, "query"), (req, res) => res.json(store.queryMovements(req.query as unknown as MovementsQuery)));
   router.post("/cash/checks", validate(schemas.createBalanceCheck), (req, res) => {
     const b = req.body as BalanceCheckInput;
     // el arqueo es de HOY (en la zona del estudio): compara contra el saldo de ahora
@@ -177,7 +196,7 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
 
   // Comisiones: liquidación del período y pagos a las empleadas.
   router.get("/commissions", (req, res) => res.json(store.commissionReport(queryRange(req))));
-  router.get("/commission-payments", (req, res) => res.json(store.listCommissionPayments(queryRange(req))));
+  router.get("/commission-payments", validate(paymentsQuerySchema, "query"), (req, res) => res.json(store.queryCommissionPayments(req.query as unknown as PaymentsQuery)));
   router.post("/commission-payments", validate(schemas.createCommissionPayment), (req, res) => {
     const b = req.body as CommissionPaymentInput;
     // se le puede pagar a una empleada dada de baja (se le sigue debiendo), pero tiene que existir

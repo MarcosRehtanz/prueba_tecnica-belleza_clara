@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createServiceSchema, SERVICE_CATEGORY_LABELS, type CashSummary, type CreateServiceInput, type Service } from "@belleza-clara/shared";
+import { PAGE_SIZES, createServiceSchema, SERVICE_CATEGORY_LABELS, type CashSummary, type CreateServiceInput, type Paged, type Service } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
+import { SearchField } from "../components/ui/SearchField.js";
 import { useFetch } from "../hooks/useFetch.js";
 import { InlineBar } from "../components/charts/Charts.js";
 import { rangeQuery, resolvePeriod } from "../utils/period.js";
 import { ApiError, apiFetch } from "../api/client.js";
-import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.js";
@@ -16,36 +17,39 @@ import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { useToast } from "../components/Toast.js";
 import { Button } from "../components/ui/Button.js";
 import { ActiveBadge, Badge } from "../components/ui/Badge.js";
-import { Actions, PageHeader, StatCards, layoutStyles } from "../components/ui/Layout.js";
+import { Actions, PageHeader, StatCards, Toolbar, layoutStyles } from "../components/ui/Layout.js";
 import { Pagination } from "../components/ui/Pagination.js";
 import tableStyles from "../components/ui/Table.module.css";
 import formStyles from "../components/ui/Form.module.css";
 
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; service: Service };
-const PAGE_SIZE = 8;
+const routeApi = getRouteApi("/servicios");
 
+/** Servicios paginados en el servidor: búsqueda y página en la URL [4]. */
 export function ServiciosPage() {
-  const { items: services, status, retry, upsert } = useCatalog<Service>("/api/services");
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
-  const [page, setPage] = useState(1);
-
-  const totalPages = Math.max(1, Math.ceil(services.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = services.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const [reload, setReload] = useState(0);
+  const query = new URLSearchParams({ limit: String(PAGE_SIZES.services), ...(search.q ? { q: search.q } : {}), ...(search.page ? { page: String(search.page) } : {}) });
+  const list = useFetch<Paged<Service>>(`/api/services?${query.toString()}`, reload);
+  // activos (pocos, sin paginar): para las tarjetas de resumen
+  const options = useFetch<Service[]>("/api/services/options", reload);
+  const data = list.data;
   // ventas del mes en curso por servicio (mismo cálculo que Caja)
   const month = useMemo(() => resolvePeriod({}), []);
   const monthName = month.label.split(" ")[0];
   const summary = useFetch<CashSummary>(`/api/cash/summary?${rangeQuery(month)}`);
   const sold = new Map((summary.data?.byService ?? []).map((x) => [x.serviceId, x]));
   const maxSold = Math.max(0, ...(summary.data?.byService ?? []).map((x) => x.income));
-  const active = services.filter((x) => x.active);
+  const active = options.data ?? [];
   const top = summary.data?.byService[0];
 
   return (
     <div className={layoutStyles.page}>
       <PageHeader title="Servicios" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nuevo servicio</Button>} />
 
-      {status === "ok" && services.length > 0 && (
+      {options.data && active.length > 0 && (
         <StatCards
           label="Resumen de servicios"
           items={[
@@ -57,15 +61,23 @@ export function ServiciosPage() {
         />
       )}
 
-      <section className={tableStyles.section} aria-label="Listado de servicios">
-        {status === "loading" && <Skeleton rows={5} />}
-        {status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={retry} />}
-        {status === "ok" && services.length === 0 && (
+      <Toolbar>
+        <SearchField label="Buscar servicio" placeholder="Nombre del servicio" value={search.q} onSearch={(q) => void navigate({ search: { q, page: undefined } })} />
+      </Toolbar>
+
+      <section className={tableStyles.section} aria-label="Listado de servicios" data-loading={list.status === "loading" ? "" : undefined}>
+        {list.status === "error" && <ErrorState message="No pudimos cargar los servicios." onRetry={list.retry} />}
+        {list.status !== "error" && !data && <Skeleton rows={5} />}
+        {data && data.total === 0 && (search.q ? (
+          <EmptyState icon="buscar" title={`Ningún servicio coincide con “${search.q}”.`}>
+            <Button variant="secondary" onClick={() => void navigate({ search: {} })}>Limpiar búsqueda</Button>
+          </EmptyState>
+        ) : (
           <EmptyState title="Todavía no hay servicios cargados.">
             <Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Crear el primer servicio</Button>
           </EmptyState>
-        )}
-        {status === "ok" && services.length > 0 && (
+        ))}
+        {data && data.total > 0 && (
           <>
             <div className={tableStyles.wrap}>
               <table className={`${tableStyles.table} ${tableStyles.stack}`}>
@@ -82,7 +94,7 @@ export function ServiciosPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pageItems.map((s) => (
+                  {data.items.map((s) => (
                     <tr key={s.id} className={s.active ? undefined : tableStyles.deleted}>
                       <td data-label="Servicio"><strong>{s.name}</strong></td>
                       <td data-label="Categoría"><Badge>{SERVICE_CATEGORY_LABELS[s.category]}</Badge></td>
@@ -100,7 +112,14 @@ export function ServiciosPage() {
                 </tbody>
               </table>
             </div>
-            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de servicios" />
+            <Pagination
+              page={data.page}
+              pageCount={data.totalPages}
+              total={data.total}
+              noun={data.total === 1 ? "servicio" : "servicios"}
+              onChange={(page) => void navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })}
+              label="Paginación de servicios"
+            />
           </>
         )}
       </section>
@@ -109,7 +128,7 @@ export function ServiciosPage() {
         <ServiceForm
           initial={editing.mode === "edit" ? editing.service : undefined}
           onClose={(saved) => {
-            if (saved) upsert(saved);
+            if (saved) setReload((k) => k + 1);
             setEditing({ mode: "closed" });
           }}
         />

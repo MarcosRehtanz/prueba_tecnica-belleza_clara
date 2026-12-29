@@ -11,9 +11,12 @@ import {
   type BalanceCheck,
   type BalanceCheckInput,
   type CashMovement,
+  type MovementsPage,
+  PAGE_SIZES,
   type CreateBalanceCheckInput,
   type PaymentMethod,
 } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCaja } from "../hooks/useCaja.js";
 import { useFetch } from "../hooks/useFetch.js";
@@ -35,7 +38,7 @@ import { formatMoney } from "../utils/money.js";
 import { rangeQuery } from "../utils/period.js";
 import styles from "./Caja.module.css";
 
-const PAGE_SIZE = 15;
+const routeApi = getRouteApi("/caja");
 
 /** Etiqueta de cada tipo de movimiento (identidad: siempre con texto). */
 const KIND_TONE: Record<CashMovement["kind"], BadgeTone> = { income: "success", expense: "neutral", commission: "brand", adjustment: "warning" };
@@ -52,9 +55,13 @@ export function CajaCuentasPage(): JSX.Element {
   const { period, reloadKey, refresh } = useCaja();
   const { notify } = useToast();
   const balances = useFetch<AccountBalances>("/api/cash/accounts", reloadKey);
-  const movements = useFetch<CashMovement[]>(`/api/cash/movements?${rangeQuery(period)}`, reloadKey);
-  const [filter, setFilter] = useState<AccountFilter>("all");
-  const [page, setPage] = useState(1);
+  const search = routeApi.useSearch();
+  // el navegador de "/caja" iría al Resumen: cada acción indica su pestaña
+  const navigate = routeApi.useNavigate();
+  // filtro por cuenta y página en la URL; paginado en el servidor (SQL)
+  const filter: AccountFilter = search.cuenta ?? "all";
+  const qs = `${rangeQuery(period)}&limit=${PAGE_SIZES.movements}${search.cuenta ? `&account=${search.cuenta}` : ""}${search.page ? `&page=${search.page}` : ""}`;
+  const movements = useFetch<MovementsPage>(`/api/cash/movements?${qs}`, reloadKey);
   const [checking, setChecking] = useState<AccountBalance | null>(null);
 
   if (balances.status === "error" || movements.status === "error") {
@@ -62,27 +69,24 @@ export function CajaCuentasPage(): JSX.Element {
   }
   if (!balances.data || !movements.data) return <Skeleton rows={5} />;
 
-  const allMoves = movements.data;
-  const shown = allMoves.filter((m) => filter === "all" || m.account === filter);
-  const entradas = shown.filter((m) => m.amount > 0).reduce((t, m) => t + m.amount, 0);
-  const salidas = shown.filter((m) => m.amount < 0).reduce((t, m) => t + m.amount, 0);
-  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = shown.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const page = movements.data;
+  const sum = page.summary;
+  // entradas/salidas de TODO el período (de la cuenta filtrada o de ambas)
+  const entradas = filter === "all" ? sum.cash.in + sum.transfer.in : sum[filter].in;
+  const salidas = filter === "all" ? sum.cash.out + sum.transfer.out : sum[filter].out;
   const loading = balances.status === "loading" || movements.status === "loading";
 
   return (
     <div className={styles.tab} data-loading={loading ? "" : undefined}>
       <div className={styles.accounts}>
         {([balances.data.cash, balances.data.transfer] as const).map((a) => {
-          const own = allMoves.filter((m) => m.account === a.account);
           return (
             <AccountCard
               key={a.account}
               account={a}
               periodLabel={period.label}
-              inflow={own.filter((m) => m.amount > 0).reduce((t, m) => t + m.amount, 0)}
-              outflow={own.filter((m) => m.amount < 0).reduce((t, m) => t + m.amount, 0)}
+              inflow={sum[a.account].in}
+              outflow={sum[a.account].out}
               onCheck={() => setChecking(a)}
             />
           );
@@ -96,7 +100,7 @@ export function CajaCuentasPage(): JSX.Element {
           <SegmentedControl
             label="Cuenta"
             value={filter}
-            onChange={(v) => { setFilter(v); setPage(1); }}
+            onChange={(v) => void navigate({ to: "/caja/cuentas", search: (prev) => ({ ...prev, cuenta: v === "all" ? undefined : v, page: undefined }) })}
             options={[["all", "Todas"], ["cash", ACCOUNT_LABELS.cash], ["transfer", ACCOUNT_LABELS.transfer]]}
           />
           <p className={styles.totals}>
@@ -105,14 +109,14 @@ export function CajaCuentasPage(): JSX.Element {
             <span>Neto <strong>{signed(entradas + salidas)}</strong></span>
           </p>
         </Toolbar>
-        {shown.length === 0 ? <EmptyState title="No hubo movimientos en este período." /> : (
+        {page.total === 0 ? <EmptyState title="No hubo movimientos en este período." /> : (
           <>
             <div className={tableStyles.wrap}>
               <table className={`${tableStyles.table} ${tableStyles.stack} ${styles.moves}`}>
                 <caption className={tableStyles.caption}>Entradas y salidas del período</caption>
                 <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Detalle</th><th scope="col">Cuenta</th><th scope="col" className={tableStyles.num}>Monto</th></tr></thead>
                 <tbody>
-                  {pageItems.map((m) => (
+                  {page.items.map((m) => (
                     <tr key={m.id}>
                       <td data-label="Fecha">{formatDay(m.date)}{m.time && <span className={tableStyles.secondaryLine}>{m.time}</span>}</td>
                       <td data-label="Tipo"><Badge tone={KIND_TONE[m.kind]}>{MOVEMENT_KIND_LABELS[m.kind]}</Badge></td>
@@ -124,7 +128,14 @@ export function CajaCuentasPage(): JSX.Element {
                 </tbody>
               </table>
             </div>
-            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de movimientos" />
+            <Pagination
+              page={page.page}
+              pageCount={page.totalPages}
+              total={page.total}
+              noun={page.total === 1 ? "movimiento" : "movimientos"}
+              onChange={(p) => void navigate({ to: "/caja/cuentas", search: (prev) => ({ ...prev, page: p > 1 ? p : undefined }) })}
+              label="Paginación de movimientos"
+            />
           </>
         )}
       </section>

@@ -1,12 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
-import type { Client } from "@belleza-clara/shared";
+import { useEffect, useId, useRef, useState, type JSX } from "react";
+import { PAGE_SIZES, type Client, type Paged } from "@belleza-clara/shared";
+import { apiFetch, isAbort } from "../api/client.js";
 import styles from "./ClientSearch.module.css";
 
+/** Espera entre teclas antes de consultar a la API. */
+const SEARCH_DEBOUNCE_MS = 200;
+
 interface ClientSearchProps {
-  clients: Client[];
-  loading?: boolean;
-  /** id elegido (existente) o "" cuando se pasó a clienta nueva. */
-  value: string;
+  /** Clienta existente elegida, o `null` (sin elegir o clienta nueva). */
+  selected: Client | null;
   /** Clienta existente elegida, o `null` cuando se deja de usar la selección. */
   onChange: (client: Client | null) => void;
   /** "+ Nueva clienta": recibe lo tipeado para precargarlo en "Nombre". */
@@ -19,11 +21,12 @@ interface ClientSearchProps {
 }
 
 /**
- * Buscador de clientas estilo Material [7]: autocomplete por nombre/teléfono con
- * lista desplegable. Cada tecla cancela la búsqueda anterior (AbortController del
- * padre + filtrado local inmediato) y muestra la nueva. Incluye "+ Nueva clienta".
+ * Buscador de clientas [7]: autocomplete por nombre o teléfono que consulta a
+ * la API (paginado real: trae solo las primeras coincidencias). Cada tecla
+ * cancela la consulta anterior (AbortController) y solo se muestran resultados
+ * del texto ACTUAL: una respuesta vieja nunca se ve [5]. Incluye "+ Nueva clienta".
  */
-export function ClientSearch({ clients, loading, value, onChange, onNewClient, id, invalid, describedBy }: ClientSearchProps): JSX.Element {
+export function ClientSearch({ selected, onChange, onNewClient, id, invalid, describedBy }: ClientSearchProps): JSX.Element {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -32,15 +35,30 @@ export function ClientSearch({ clients, loading, value, onChange, onNewClient, i
   const listboxId = `${baseId}-listbox`;
   const optionId = (index: number) => `${baseId}-opt-${index}`;
 
-  // Filtrado reactivo: al escribir, la lista visible es SOLO la del término actual
-  // (las coincidencias viejas desaparecen en el mismo render — no hay respuesta tardía).
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return clients.slice(0, 8);
-    return clients.filter((c) => c.name.toLowerCase().includes(q) || c.phone.replace(/\s/g, "").includes(q.replace(/\s/g, ""))).slice(0, 8);
-  }, [clients, query]);
+  const value = selected?.id ?? "";
+  // Resultados etiquetados con el texto que los pidió: si no coincide con el
+  // actual, no se muestran (aunque la respuesta llegue tarde).
+  const [results, setResults] = useState<{ q: string; items: Client[] }>({ q: "\u0000", items: [] });
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const term = query.trim();
 
-  const selected = clients.find((c) => c.id === value);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    setFailed(false);
+    const timer = setTimeout(() => {
+      const qs = `limit=${PAGE_SIZES.clientSearch}${term ? `&q=${encodeURIComponent(term)}` : ""}`;
+      apiFetch<Paged<Client>>(`/api/clients?${qs}`, { signal: controller.signal })
+        .then((page) => setResults({ q: term, items: page.items }))
+        .catch((error) => { if (!isAbort(error)) setFailed(true); });
+    }, term ? SEARCH_DEBOUNCE_MS : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [term, open, retryKey]);
+
+  const ready = results.q === term;
+  const matches = ready ? results.items : [];
+  const loading = open && !ready && !failed;
 
   // cerrar con clic fuera
   useEffect(() => {
@@ -98,7 +116,7 @@ export function ClientSearch({ clients, loading, value, onChange, onNewClient, i
         aria-invalid={invalid}
         aria-describedby={describedBy}
         autoComplete="off"
-        placeholder={loading ? "Cargando clientas…" : "Buscar clienta por nombre o teléfono"}
+        placeholder="Buscar clienta por nombre o teléfono"
         value={query}
         onFocus={() => setOpen(true)}
         onChange={(e) => {
@@ -112,9 +130,16 @@ export function ClientSearch({ clients, loading, value, onChange, onNewClient, i
       {selected && <span className={styles.selectedTag}>Elegida: {selected.name}</span>}
       {open && (
         <ul id={listboxId} role="listbox" className={styles.listbox} aria-label="Clientas sugeridas">
-          {matches.length === 0 && !loading && (
-            // Mensaje informativo: no es una opción elegible.
-            <li role="presentation" className={styles.noMatches}>{query ? `Sin coincidencias para “${query}”` : "Todavía no hay clientas"}</li>
+          {/* Mensajes informativos: no son opciones elegibles. */}
+          {loading && <li role="presentation" className={styles.noMatches}>Buscando…</li>}
+          {failed && (
+            <li role="presentation" className={styles.noMatches}>
+              No pudimos buscar clientas.{" "}
+              <button type="button" className={styles.retry} onMouseDown={(e) => { e.preventDefault(); setRetryKey((k) => k + 1); }}>Reintentar</button>
+            </li>
+          )}
+          {ready && matches.length === 0 && (
+            <li role="presentation" className={styles.noMatches}>{term ? `Sin coincidencias para “${term}”` : "Todavía no hay clientas"}</li>
           )}
           {matches.map((c, i) => (
             <li

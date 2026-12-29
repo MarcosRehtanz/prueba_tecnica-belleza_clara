@@ -10,6 +10,16 @@ import {
   accountBalancesSchema,
   balanceCheckSchema,
   cashMovementSchema,
+  clientWithStatsSchema,
+  clientsQuerySchema,
+  clientsSummarySchema,
+  employeesQuerySchema,
+  expensesQuerySchema,
+  expensesSummarySchema,
+  movementsQuerySchema,
+  movementsSummarySchema,
+  paymentsQuerySchema,
+  servicesQuerySchema,
   cashSummarySchema,
   commissionLineSchema,
   commissionPaymentSchema,
@@ -92,3 +102,25 @@ export type BalanceCheckInput = z.output<typeof createBalanceCheckSchema>;
 export type AccountBalance = z.infer<typeof accountBalanceSchema>;
 export type AccountBalances = z.infer<typeof accountBalancesSchema>;
 export type CashMovement = z.infer<typeof cashMovementSchema>;
+
+/** Página de un listado: ítems + total del conjunto filtrado. */
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+export type ClientWithStats = z.infer<typeof clientWithStatsSchema>;
+export type ClientsSummary = z.infer<typeof clientsSummarySchema>;
+export type ExpensesSummary = z.infer<typeof expensesSummarySchema>;
+export type MovementsSummary = z.infer<typeof movementsSummarySchema>;
+export type ClientsQuery = z.output<typeof clientsQuerySchema>;
+export type ServicesQuery = z.output<typeof servicesQuerySchema>;
+export type EmployeesQuery = z.output<typeof employeesQuerySchema>;
+export type ExpensesQuery = z.output<typeof expensesQuerySchema>;
+export type MovementsQuery = z.output<typeof movementsQuerySchema>;
+export type PaymentsQuery = z.output<typeof paymentsQuerySchema>;
+/** Página de gastos con los totales del filtro. */
+export type ExpensesPage = Paged<Expense> & { summary: ExpensesSummary };
+/** Página de movimientos con entradas/salidas por cuenta del período. */
+export type MovementsPage = Paged<CashMovement> & { summary: MovementsSummary };

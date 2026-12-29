@@ -10,7 +10,11 @@ import {
   type CommissionPaymentInput,
   type CommissionReport,
   type CreateCommissionPaymentInput,
+  type Paged,
+  PAGE_SIZES,
 } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
+import { Pagination } from "../components/ui/Pagination.js";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCaja } from "../hooks/useCaja.js";
 import { useFetch } from "../hooks/useFetch.js";
@@ -31,6 +35,8 @@ import { formatMoney } from "../utils/money.js";
 import { rangeQuery } from "../utils/period.js";
 import styles from "./Caja.module.css";
 
+const routeApi = getRouteApi("/caja");
+
 /**
  * Pestaña Comisiones: cuánto generó cada empleada en el período, cuánto se le
  * pagó y cuánto se le debe HOY (todo lo generado − todo lo pagado).
@@ -39,7 +45,11 @@ export function CajaComisionesPage(): JSX.Element {
   const { period, reloadKey, refresh } = useCaja();
   const { notify } = useToast();
   const report = useFetch<CommissionReport>(`/api/commissions?${rangeQuery(period)}`, reloadKey);
-  const payments = useFetch<CommissionPayment[]>(`/api/commission-payments?${rangeQuery(period)}`, reloadKey);
+  const search = routeApi.useSearch();
+  // el navegador de "/caja" iría al Resumen: cada acción indica su pestaña
+  const navigate = routeApi.useNavigate();
+  // pagos paginados en el servidor (la liquidación es una fila por empleada: no se pagina)
+  const payments = useFetch<Paged<CommissionPayment>>(`/api/commission-payments?${rangeQuery(period)}&limit=${PAGE_SIZES.payments}${search.page ? `&page=${search.page}` : ""}`, reloadKey);
   const [paying, setPaying] = useState<CommissionLine | null>(null);
   const [voiding, setVoiding] = useState<CommissionPayment | null>(null);
   const [busy, setBusy] = useState(false);
@@ -118,13 +128,14 @@ export function CajaComisionesPage(): JSX.Element {
 
       <section className={styles.block} aria-labelledby="pagos">
         <h2 id="pagos" className={styles.blockTitle}>Pagos de {period.label}</h2>
-        {payments.data.length === 0 ? <p className={styles.note}>No se registraron pagos de comisión en este período.</p> : (
+        {payments.data.total === 0 ? <p className={styles.note}>No se registraron pagos de comisión en este período.</p> : (
+          <>
           <div className={tableStyles.wrap}>
             <table className={`${tableStyles.table} ${tableStyles.stack}`}>
               <caption className={tableStyles.caption}>Pagos de comisión del período</caption>
               <thead><tr><th scope="col">Fecha</th><th scope="col">Empleada</th><th scope="col">Pagado con</th><th scope="col">Nota</th><th scope="col" className={tableStyles.num}>Monto</th><th scope="col"><span className={tableStyles.caption}>Acciones</span></th></tr></thead>
               <tbody>
-                {payments.data.map((p) => (
+                {payments.data.items.map((p) => (
                   <tr key={p.id} className={p.active ? undefined : tableStyles.deleted}>
                     <td data-label="Fecha">{formatDay(p.date)}</td>
                     <td data-label="Empleada">{p.employeeName}{!p.active && <> <Badge outline>Anulado</Badge></>}</td>
@@ -139,6 +150,15 @@ export function CajaComisionesPage(): JSX.Element {
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={payments.data.page}
+            pageCount={payments.data.totalPages}
+            total={payments.data.total}
+            noun={payments.data.total === 1 ? "pago" : "pagos"}
+            onChange={(page) => void navigate({ to: "/caja/comisiones", search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })}
+            label="Paginación de pagos de comisión"
+          />
+          </>
         )}
       </section>
 

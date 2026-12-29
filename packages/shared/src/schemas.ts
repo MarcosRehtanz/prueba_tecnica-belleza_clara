@@ -782,5 +782,110 @@ export const cajaSearchSchema = z.object({
   /** Solo con periodo=rango. */
   desde: dateSchema.optional().catch(undefined),
   hasta: dateSchema.optional().catch(undefined),
+  /** Página de la lista de la pestaña (gastos, movimientos, pagos). */
+  page: z.coerce.number().int().min(1).optional().catch(undefined),
+  /** Búsqueda de gastos por concepto o categoría. */
+  q: z.string().trim().max(100).optional().catch(undefined),
+  /** Movimientos: solo Caja o solo Cuenta. */
+  cuenta: paymentMethodSchema.optional().catch(undefined),
 });
 export type CajaSearch = z.output<typeof cajaSearchSchema>;
+
+// ----------------------------------------------------------- paginado (API)
+
+/**
+ * Página y tamaño de página de cualquier listado: llegan como texto en la
+ * querystring (se coaccionan) y se validan con los mismos mensajes que la agenda.
+ */
+function pageParams(defaultLimit: number) {
+  return {
+    page: z
+      .coerce.number({ error: "La página debe ser un número" })
+      .int("La página debe ser un número entero")
+      .min(1, "La página debe ser 1 o más")
+      .default(1),
+    limit: z
+      .coerce.number({ error: "La cantidad por página debe ser un número" })
+      .int("La cantidad por página debe ser un número entero")
+      .min(1, "La cantidad por página debe ser 1 o más")
+      .max(50, "La cantidad por página no puede superar 50")
+      .default(defaultLimit),
+  };
+}
+
+/** Texto de búsqueda opcional (vacío = sin filtro). */
+const searchText = z
+  .string()
+  .trim()
+  .max(100, "La búsqueda no puede superar los 100 caracteres")
+  .optional()
+  .transform((v) => (v ? v : undefined));
+
+/** Tamaños de página de cada listado (la web y la API usan los mismos). */
+export const PAGE_SIZES = { clients: 10, services: 10, employees: 9, expenses: 10, movements: 15, payments: 10, clientSearch: 8 } as const;
+
+export const clientsQuerySchema = z.object({ q: searchText, ...pageParams(PAGE_SIZES.clients) });
+export const servicesQuerySchema = z.object({ q: searchText, ...pageParams(PAGE_SIZES.services) });
+export const employeesQuerySchema = z.object({ ...pageParams(PAGE_SIZES.employees) });
+export const expensesQuerySchema = z.object({ q: searchText, desde: dateSchema.optional(), hasta: dateSchema.optional(), ...pageParams(PAGE_SIZES.expenses) });
+export const movementsQuerySchema = z.object({
+  desde: dateSchema.optional(),
+  hasta: dateSchema.optional(),
+  /** Solo Caja (efectivo) o solo Cuenta (transferencias). */
+  account: paymentMethodSchema.optional(),
+  ...pageParams(PAGE_SIZES.movements),
+});
+export const paymentsQuerySchema = z.object({ desde: dateSchema.optional(), hasta: dateSchema.optional(), ...pageParams(PAGE_SIZES.payments) });
+
+/** Respuesta paginada genérica: `items` de la página + totales del conjunto filtrado. */
+export function pagedSchema<T extends z.ZodTypeAny>(item: T) {
+  return z.object({
+    items: z.array(item),
+    total: z.number().int().min(0),
+    page: z.number().int().min(1),
+    totalPages: z.number().int().min(1),
+  });
+}
+
+/** Clienta con su historial (pantalla Clientas). */
+export const clientWithStatsSchema = clientSchema.extend({
+  appointmentsCount: z.number().int().min(0),
+  lastVisit: z.string().optional(),
+  totalCompleted: z.number(),
+});
+
+/** Resumen de TODA la cartera (no de la página). */
+export const clientsSummarySchema = z.object({
+  total: z.number().int().min(0),
+  withVisits: z.number().int().min(0),
+  appointments: z.number().int().min(0),
+  billed: z.number(),
+});
+
+/** Totales de los gastos del filtro (no de la página). */
+export const expensesSummarySchema = z.object({
+  count: z.number().int().min(0),
+  total: z.number(),
+  fixed: z.number(),
+  variable: z.number(),
+  cash: z.number(),
+  transfer: z.number(),
+});
+
+/** Entradas y salidas por cuenta del período (no de la página). */
+export const movementsSummarySchema = z.object({
+  cash: z.object({ in: z.number(), out: z.number() }),
+  transfer: z.object({ in: z.number(), out: z.number() }),
+});
+
+// ------------------------------------------------ búsquedas en la URL (web)
+
+const urlPage = z.coerce.number().int().min(1).optional().catch(undefined);
+const urlQ = z.string().trim().max(100).optional().catch(undefined);
+
+/** `/clientas?q=&page=` */
+export const clientasSearchSchema = z.object({ q: urlQ, page: urlPage });
+/** `/servicios?q=&page=` */
+export const serviciosSearchSchema = z.object({ q: urlQ, page: urlPage });
+/** `/empleadas?page=` */
+export const empleadasSearchSchema = z.object({ page: urlPage });

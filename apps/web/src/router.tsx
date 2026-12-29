@@ -10,7 +10,9 @@ import { CajaGastosPage } from "./routes/caja.gastos.js";
 import { CajaComisionesPage } from "./routes/caja.comisiones.js";
 import { AgendaNuevaPage } from "./routes/agenda.nueva.js";
 import { AgendaCitaPage } from "./routes/agenda.cita.js";
-import { agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema, cajaSearchSchema } from "@belleza-clara/shared";
+import {
+  agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema, cajaSearchSchema, clientasSearchSchema, empleadasSearchSchema, serviciosSearchSchema,
+} from "@belleza-clara/shared";
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -41,9 +43,10 @@ const agendaCitaRoute = createRoute({
   component: AgendaCitaPage,
   validateSearch: (search) => agendaCitaSearchSchema.parse(search),
 });
-const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage });
-const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage });
-const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage });
+// Listados paginados en el servidor: búsqueda y página en la URL [4].
+const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage, validateSearch: (search) => serviciosSearchSchema.parse(search) });
+const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage, validateSearch: (search) => empleadasSearchSchema.parse(search) });
+const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage, validateSearch: (search) => clientasSearchSchema.parse(search) });
 // Caja: el período vive en la URL (validado con Zod, valores inválidos se
 // descartan) y lo comparten sus cuatro pestañas.
 const cajaRoute = createRoute({

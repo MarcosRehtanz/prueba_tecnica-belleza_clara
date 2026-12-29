@@ -122,13 +122,14 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
   const navigate = useNavigate();
   const { notify } = useToast();
   const pendingInput = useRef<{ input: CreateAppointmentInput; summary: { client: string; service: string; employee: string } } | null>(null);
-  const services = useCatalog<Service>("/api/services");
-  const employees = useCatalog<Employee>("/api/employees");
-  const clients = useCatalog<ClientOption>("/api/clients");
+  // solo las activas (pocas, sin paginar); las clientas se buscan en el servidor
+  const services = useCatalog<Service>("/api/services/options");
+  const employees = useCatalog<Employee>("/api/employees/options");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // "" sin selección; id = clienta existente elegida del buscador.
-  const [selectedClientId, setSelectedClientId] = useState("");
+  // Clienta existente elegida del buscador (null = sin elegir o clienta nueva).
+  const [selectedClient, setSelectedClient] = useState<ClientOption | null>(null);
+  const selectedClientId = selectedClient?.id ?? "";
 
   // Con el buscador: si no hay clienta elegida y la usuaria escribió nombre/teléfono, es alta nueva.
   // Nombre y teléfono se piden recién al elegir "+ Nueva clienta" (antes había
@@ -197,7 +198,7 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
       precioCobrado: values.precioCobrado,
       notes: values.notes || undefined,
     };
-    const chosen = clients.items.find((c) => c.id === existing);
+    const chosen = existing ? selectedClient : null;
     pendingInput.current = {
       input,
       summary: {
@@ -229,14 +230,12 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
               {({ id, describedBy, invalid }) => (
                 <ClientSearch
                   id={id}
-                  clients={clients.items}
-                  loading={clients.status === "loading"}
-                  value={selectedClientId}
+                  selected={selectedClient}
                   invalid={invalid}
                   describedBy={describedBy}
                   onChange={(client) => {
                     const wasSelected = Boolean(selectedClientId);
-                    setSelectedClientId(client?.id ?? "");
+                    setSelectedClient(client);
                     form.setValue("clientId", client?.id ?? "");
                     if (client) {
                       setNewClientMode(false);
@@ -257,12 +256,6 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
                 />
               )}
             </Field>
-            {clients.status === "error" && (
-              <p className={formStyles.hint} role="alert">
-                No pudimos cargar las clientas existentes; podés crear una nueva o{" "}
-                <button type="button" className={formStyles.linkBtn} onClick={clients.retry}>reintentar</button>.
-              </p>
-            )}
             {isNewClient && (
               <>
                 <Field label="Nombre" required error={form.formState.errors.clientName?.message}>

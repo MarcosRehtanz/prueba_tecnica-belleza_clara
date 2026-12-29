@@ -1,11 +1,14 @@
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import {
   EXPENSE_KIND_LABELS,
+  PAGE_SIZES,
   PAYMENT_METHOD_LABELS,
-  fixedExpensesToCopy,
   previousMonth,
   type Expense,
+  type ExpensesPage,
 } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
+import { SearchField } from "../components/ui/SearchField.js";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCaja } from "../hooks/useCaja.js";
 import { useFetch } from "../hooks/useFetch.js";
@@ -15,7 +18,7 @@ import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { useToast } from "../components/Toast.js";
 import { Button } from "../components/ui/Button.js";
 import { Badge } from "../components/ui/Badge.js";
-import { Hint, StatCards, Toolbar } from "../components/ui/Layout.js";
+import { StatCards, Toolbar } from "../components/ui/Layout.js";
 import { Pagination } from "../components/ui/Pagination.js";
 import tableStyles from "../components/ui/Table.module.css";
 import { formatDay, monthLabel } from "../utils/calendar.js";
@@ -23,30 +26,29 @@ import { formatMoney } from "../utils/money.js";
 import { monthOf, rangeQuery } from "../utils/period.js";
 import styles from "./Caja.module.css";
 
-const PAGE_SIZE = 10;
+const routeApi = getRouteApi("/caja");
 
 /** Pestaña Gastos: los del período, con edición, baja lógica y "repetir fijos del mes anterior". */
 export function CajaGastosPage(): JSX.Element {
   const { period, reloadKey, refresh } = useCaja();
   const { notify } = useToast();
-  const list = useFetch<Expense[]>(`/api/expenses?${rangeQuery(period)}`, reloadKey);
+  const search = routeApi.useSearch();
+  // el navegador de "/caja" iría al Resumen: cada acción indica su pestaña
+  const navigate = routeApi.useNavigate();
+  // paginado y búsqueda en el servidor; los totales son de TODO el filtro
+  const qs = `${rangeQuery(period)}&limit=${PAGE_SIZES.expenses}${search.q ? `&q=${encodeURIComponent(search.q)}` : ""}${search.page ? `&page=${search.page}` : ""}`;
+  const list = useFetch<ExpensesPage>(`/api/expenses?${qs}`, reloadKey);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState(1);
 
-  // Repetir fijos: solo en vista Mes. La vista previa usa la MISMA regla que la API.
+  // Repetir fijos: solo en vista Mes. La vista previa la calcula la API con la
+  // MISMA regla que aplica al copiar.
   const month = period.periodo === "mes" ? monthOf(period.from) : null;
-  const around = useFetch<Expense[]>(month ? `/api/expenses?desde=${previousMonth(month)}-01&hasta=${period.to}` : null, reloadKey);
-  const candidates = useMemo(() => (month && around.data ? fixedExpensesToCopy(around.data, month) : []), [month, around.data]);
+  const preview = useFetch<Expense[]>(month ? `/api/expenses/copy-fixed?month=${month}` : null, reloadKey);
+  const candidates = month ? preview.data ?? [] : [];
   const [copyOpen, setCopyOpen] = useState(false);
 
-  const expenses = list.data ?? [];
-  const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = expenses.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const active = expenses.filter((e) => e.active);
-  const total = (kind?: Expense["kind"]) => active.filter((e) => !kind || e.kind === kind).reduce((t, e) => t + e.amount, 0);
 
   async function copyFixed() {
     if (!month) return;
@@ -67,41 +69,50 @@ export function CajaGastosPage(): JSX.Element {
   if (!list.data) return <Skeleton rows={5} />;
 
   const prevMonthName = month ? monthLabel(`${previousMonth(month)}-01`).split(" ")[0] : "";
+  const data = list.data;
+  const sum = data.summary;
 
   return (
     <div className={styles.tab} data-loading={list.status === "loading" ? "" : undefined}>
       <StatCards
         label="Gastos del período"
         items={[
-          { label: "Total del período", value: total(), icon: "caja", hint: `${active.length} ${active.length === 1 ? "gasto" : "gastos"}` },
-          { label: "Fijos", value: total("fixed"), hint: "Alquiler, luz, servicios" },
-          { label: "Variables", value: total("variable"), hint: "Insumos y compras" },
-          { label: "Pagado en efectivo", value: active.filter((e) => e.paymentMethod === "cash").reduce((t, e) => t + e.amount, 0), icon: "efectivo", hint: "Salió de Caja" },
-          { label: "Por transferencia", value: active.filter((e) => e.paymentMethod === "transfer").reduce((t, e) => t + e.amount, 0), icon: "banco", hint: "Salió de Cuenta" },
+          { label: search.q ? "Total de la búsqueda" : "Total del período", value: sum.total, icon: "caja", hint: `${sum.count} ${sum.count === 1 ? "gasto" : "gastos"}` },
+          { label: "Fijos", value: sum.fixed, hint: "Alquiler, luz, servicios" },
+          { label: "Variables", value: sum.variable, hint: "Insumos y compras" },
+          { label: "Pagado en efectivo", value: sum.cash, icon: "efectivo", hint: "Salió de Caja" },
+          { label: "Por transferencia", value: sum.transfer, icon: "banco", hint: "Salió de Cuenta" },
         ]}
       />
       <Toolbar>
+        <SearchField
+          label="Buscar gasto"
+          placeholder="Concepto o categoría"
+          value={search.q}
+          onSearch={(q) => void navigate({ to: "/caja/gastos", search: (prev) => ({ ...prev, q, page: undefined }) })}
+        />
         {month && candidates.length > 0 && (
           <Button variant="secondary" icon="crear" onClick={() => setCopyOpen(true)}>
             Repetir gastos fijos de {prevMonthName} ({candidates.length})
           </Button>
         )}
       </Toolbar>
-      {month && around.data && candidates.length === 0 && around.data.some((e) => e.kind === "fixed" && e.date.startsWith(previousMonth(month))) && (
-        <Hint>Los gastos fijos de {prevMonthName} ya están cargados en este mes.</Hint>
-      )}
 
       <section className={tableStyles.section} aria-label="Listado de gastos">
-        {expenses.length === 0 ? (
-          <EmptyState title="No hay gastos registrados en este período." />
+        {data.total === 0 ? (search.q ? (
+          <EmptyState icon="buscar" title={`Ningún gasto del período coincide con “${search.q}”.`}>
+            <Button variant="secondary" onClick={() => void navigate({ to: "/caja/gastos", search: (prev) => ({ ...prev, q: undefined, page: undefined }) })}>Limpiar búsqueda</Button>
+          </EmptyState>
         ) : (
+          <EmptyState title="No hay gastos registrados en este período." />
+        )) : (
           <>
             <div className={tableStyles.wrap}>
               <table className={`${tableStyles.table} ${tableStyles.stack}`}>
                 <caption className={tableStyles.caption}>Gastos del período</caption>
                 <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Categoría</th><th scope="col">Tipo</th><th scope="col">Pagado con</th><th scope="col">Rubro</th><th scope="col">Empleada</th><th scope="col" className={tableStyles.num}>Monto</th><th scope="col"><span className={tableStyles.caption}>Acciones</span></th></tr></thead>
                 <tbody>
-                  {pageItems.map((e) => (
+                  {data.items.map((e) => (
                     <tr key={e.id} className={e.active ? undefined : tableStyles.deleted}>
                       <td data-label="Fecha">{formatDay(e.date)}</td>
                       <td data-label="Concepto"><strong>{e.concept}</strong>{!e.active && <> <Badge outline>Eliminado</Badge></>}</td>
@@ -124,7 +135,14 @@ export function CajaGastosPage(): JSX.Element {
                 </tbody>
               </table>
             </div>
-            <Pagination page={safePage} pageCount={totalPages} onChange={setPage} label="Paginación de gastos" />
+            <Pagination
+              page={data.page}
+              pageCount={data.totalPages}
+              total={data.total}
+              noun={data.total === 1 ? "gasto" : "gastos"}
+              onChange={(page) => void navigate({ to: "/caja/gastos", search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) })}
+              label="Paginación de gastos"
+            />
           </>
         )}
       </section>
@@ -168,7 +186,7 @@ export function CajaGastosPage(): JSX.Element {
         <ConfirmDialog
           title={`Repetir gastos fijos de ${prevMonthName}`}
           message={`Se van a cargar en ${period.label} con el mismo monto y día. Después podés editar los que cambiaron.`}
-          lines={candidates.map(({ source, date }) => [source.concept, `${formatMoney(source.amount)} · ${formatDay(date)} · ${PAYMENT_METHOD_LABELS[source.paymentMethod]}`])}
+          lines={candidates.map((c) => [c.concept, `${formatMoney(c.amount)} · ${formatDay(c.date)} · ${PAYMENT_METHOD_LABELS[c.paymentMethod]}`])}
           confirmLabel={`Cargar ${candidates.length}`}
           busy={busy}
           onCancel={() => setCopyOpen(false)}

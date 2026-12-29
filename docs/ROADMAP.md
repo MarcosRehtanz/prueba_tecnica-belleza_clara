@@ -274,6 +274,17 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 
 ---
 
+## F16 · Paginado real en el servidor ✅ (29/12/2026)
+
+- [x] Todos los listados paginan en SQL (`LIMIT/OFFSET`) y responden `{ items, total, page, totalPages }`: clientas, servicios, empleadas, gastos, movimientos y pagos de comisión. La agenda ya lo hacía. Pedir una página que no existe devuelve la última.
+- [x] Los totales de las tarjetas se calculan sobre TODO el filtro, no sobre la página: `/clients/summary`, `summary` de gastos (total, fijos, variables, efectivo, transferencia) y entradas/salidas por cuenta de movimientos.
+- [x] Movimientos de Caja y Cuenta en una sola consulta (`UNION ALL` de cobros, gastos, pagos y arqueos) ordenada y paginada en la base.
+- [x] Búsqueda en el servidor: clientas por nombre o teléfono (sin espacios ni guiones), servicios por nombre y gastos por concepto o categoría.
+- [x] Página, búsqueda y filtro de cuenta en la URL (`clientasSearchSchema`, `serviciosSearchSchema`, `empleadasSearchSchema` y `cajaSearchSchema` con `page`, `q` y `cuenta`). Un valor inválido se descarta. Al cambiar de pestaña o de período se vuelve a la página 1.
+- [x] Formularios: `/services/options` y `/employees/options` (solo activas, sin paginar). El buscador de clienta del alta de cita consulta a la API con espera entre teclas y cancelación, y solo muestra resultados del texto actual. "Repetir gastos fijos" pide la vista previa a la API (`GET /expenses/copy-fixed`), con la misma regla que el POST.
+- [x] El calendario no cambió: sigue pidiendo solo el período visible.
+- [x] Verificación: shared 66 · api 86 · web 30, 18 E2E (nuevo `listados.spec.ts`), 54 capturas visuales; lint y tipos limpios.
+
 ## Decisiones tomadas
 
 | Tema | Decisión | Motivo |

@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createEmployeeSchema, type CashSummary, type CreateEmployeeInput, type Employee } from "@belleza-clara/shared";
+import { PAGE_SIZES, createEmployeeSchema, type CashSummary, type CreateEmployeeInput, type Employee, type Paged } from "@belleza-clara/shared";
+import { getRouteApi } from "@tanstack/react-router";
+import { Pagination } from "../components/ui/Pagination.js";
 import { useFetch } from "../hooks/useFetch.js";
 import { Avatar } from "../components/ui/Avatar.js";
 import { formatMoney } from "../utils/money.js";
 import { rangeQuery, resolvePeriod } from "../utils/period.js";
 import styles from "./Empleadas.module.css";
 import { ApiError, apiFetch } from "../api/client.js";
-import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
 import { Modal } from "../components/Modal.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.js";
@@ -21,25 +22,34 @@ import formStyles from "../components/ui/Form.module.css";
 
 type Editing = { mode: "closed" } | { mode: "create" } | { mode: "edit"; employee: Employee };
 
+const routeApi = getRouteApi("/empleadas");
+
+/** Equipo paginado en el servidor (página en la URL [4]); activas primero. */
 export function EmpleadasPage() {
-  const { items, status, retry, upsert } = useCatalog<Employee>("/api/employees");
+  const search = routeApi.useSearch();
+  const navigate = routeApi.useNavigate();
   const [editing, setEditing] = useState<Editing>({ mode: "closed" });
+  const [reload, setReload] = useState(0);
+  const list = useFetch<Paged<Employee>>(`/api/employees?limit=${PAGE_SIZES.employees}${search.page ? `&page=${search.page}` : ""}`, reload);
+  // activas (pocas, sin paginar): para el resumen del equipo
+  const options = useFetch<Employee[]>("/api/employees/options", reload);
+  const data = list.data;
   // lo que hizo cada una este mes (mismo cálculo que Caja)
   const month = useMemo(() => resolvePeriod({}), []);
-  const summary = useFetch<CashSummary>(`/api/cash/summary?${rangeQuery(month)}`);
+  const summary = useFetch<CashSummary>(`/api/cash/summary?${rangeQuery(month)}`, reload);
   const byEmployee = new Map((summary.data?.byEmployee ?? []).map((e) => [e.employeeId, e]));
-  const active = items.filter((e) => e.active);
+  const active = options.data ?? [];
   const avgPct = active.length ? Math.round(active.reduce((t, e) => t + e.commissionPct, 0) / active.length) : 0;
 
   return (
     <div className={layoutStyles.page}>
       <PageHeader title="Empleadas" actions={<Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Nueva empleada</Button>} />
 
-      {status === "ok" && items.length > 0 && (
+      {data && options.data && data.total > 0 && (
         <StatCards
           label="Resumen del equipo"
           items={[
-            { label: "Activas", value: active.length, format: "count", icon: "empleadas", hint: items.length > active.length ? `${items.length - active.length} dadas de baja` : "Todo el equipo" },
+            { label: "Activas", value: active.length, format: "count", icon: "empleadas", hint: data.total > active.length ? `${data.total - active.length} dadas de baja` : "Todo el equipo" },
             { label: "Comisión promedio", value: avgPct, format: "percent", hint: "sobre lo cobrado" },
             { label: `Facturado en ${month.label.split(" ")[0]}`, value: summary.data?.income ?? 0, icon: "caja", hint: summary.data ? `${summary.data.completedCount} citas cobradas` : undefined },
             { label: `Comisiones de ${month.label.split(" ")[0]}`, value: summary.data?.commissions ?? 0, icon: "completar" },
@@ -47,17 +57,18 @@ export function EmpleadasPage() {
         />
       )}
 
-      <section className={styles.section} aria-label="Equipo">
-        {status === "loading" && <Skeleton rows={5} />}
-        {status === "error" && <ErrorState message="No pudimos cargar las empleadas." onRetry={retry} />}
-        {status === "ok" && items.length === 0 && (
+      <section className={styles.section} aria-label="Equipo" data-loading={list.status === "loading" ? "" : undefined}>
+        {list.status === "error" && <ErrorState message="No pudimos cargar las empleadas." onRetry={list.retry} />}
+        {list.status !== "error" && !data && <Skeleton rows={5} />}
+        {data && data.total === 0 && (
           <EmptyState title="Todavía no hay empleadas cargadas.">
             <Button icon="crear" onClick={() => setEditing({ mode: "create" })}>Crear la primera empleada</Button>
           </EmptyState>
         )}
-        {status === "ok" && items.length > 0 && (
+        {data && data.total > 0 && (
+          <>
           <ul className={styles.grid}>
-            {items.map((e) => {
+            {data.items.map((e) => {
               const stats = byEmployee.get(e.id);
               return (
                 <li key={e.id} className={`${styles.card} ${e.active ? "" : styles.inactive}`}>
@@ -84,6 +95,15 @@ export function EmpleadasPage() {
               );
             })}
           </ul>
+          <Pagination
+            page={data.page}
+            pageCount={data.totalPages}
+            total={data.total}
+            noun={data.total === 1 ? "empleada" : "empleadas"}
+            onChange={(page) => void navigate({ search: { page: page > 1 ? page : undefined } })}
+            label="Paginación de empleadas"
+          />
+          </>
         )}
       </section>
 
@@ -91,7 +111,7 @@ export function EmpleadasPage() {
         <EmployeeForm
           initial={editing.mode === "edit" ? editing.employee : undefined}
           onClose={(saved) => {
-            if (saved) { upsert(saved); summary.retry(); }
+            if (saved) setReload((k) => k + 1);
             setEditing({ mode: "closed" });
           }}
         />
