@@ -86,14 +86,30 @@ function SimulationBanner() {
  */
 function usePageFocus() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const first = useRef(true);
+  // Última ruta atendida (no una marca de "primera vez"): en desarrollo React
+  // corre los efectos dos veces y la marca hacía mover el foco en la carga inicial.
+  const last = useRef(pathname);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    // un cuadro después, cuando la pantalla nueva ya está montada
-    const id = requestAnimationFrame(() => document.querySelector<HTMLElement>("main [data-page-title]")?.focus({ preventScroll: true }));
-    return () => cancelAnimationFrame(id);
+    if (pathname === last.current) return;
+    last.current = pathname;
+    // Las pantallas se cargan en diferido: el título puede aparecer unos cuadros
+    // después. Se busca el título NUEVO por hasta ~2 s y se le da el foco apenas
+    // aparece, salvo que la persona ya haya movido el foco a otra parte.
+    const previous = document.querySelector<HTMLElement>("main [data-page-title]");
+    const startActive = document.activeElement;
+    let frame = 0;
+    let tries = 0;
+    const tryFocus = () => {
+      const active = document.activeElement;
+      if (active !== startActive && active !== document.body) return; // la persona ya eligió dónde estar
+      const title = document.querySelector<HTMLElement>("main [data-page-title]");
+      if (title && (title !== previous || tries > 3)) {
+        title.focus({ preventScroll: true });
+        return;
+      }
+      if (tries++ < 120) frame = requestAnimationFrame(tryFocus);
+    };
+    frame = requestAnimationFrame(tryFocus);
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
 }

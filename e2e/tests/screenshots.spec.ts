@@ -1,3 +1,4 @@
+import { studioDay } from "./helpers.js";
 import { test } from "@playwright/test";
 
 /** No son tests: recorren la app con los datos del seed y capturan el manual. */
@@ -37,7 +38,8 @@ test("capturas del manual", async ({ page }) => {
   await dialog.waitFor({ state: "hidden" });
 
   // vista Lista filtrada por pendientes (así hay botón Completar garantizado)
-  await page.goto("/agenda?view=lista&estado=pending");
+  // las de hoy: solo una cita de hoy o anterior se puede completar
+  await page.goto(`/agenda?view=lista&estado=pending&fecha=${studioDay()}`);
   await page.waitForSelector("tbody tr");
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}05-agenda-lista.png` });

@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "db:backup": "tsx scripts/backup.ts"
   },
   "dependencies": {
     "@belleza-clara/shared": "workspace:*",

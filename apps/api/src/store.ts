@@ -6,6 +6,8 @@ import {
   type CashMovement,
   type CommissionPayment,
   type CommissionReport,
+  type CashTransfer,
+  type CashTransferInput,
   type ClientsQuery,
   type ClientsSummary,
   type EmployeesQuery,
@@ -38,6 +40,7 @@ export interface AppointmentQuery {
   q?: string;
   status?: AppointmentStatus;
   employeeId?: string;
+  clientId?: string;
   category?: ServiceCategory;
   /** Día exacto `AAAA-MM-DD`. */
   fecha?: string;
@@ -73,6 +76,16 @@ export type StatusTransition =
   | { ok: false; reason: "not_found" | "conflict" };
 
 export type NewAppointment = Omit<Appointment, "id" | "status">;
+
+/** Campos editables de una cita pendiente. */
+export interface AppointmentEdit {
+  serviceId: string;
+  employeeId: string;
+  dateTime: string;
+  precioCobrado: number;
+  listPrice: number;
+  notes?: string;
+}
 
 /** Gasto a guardar: la categoría va por nombre (se busca o se crea en la tabla de categorías). */
 export interface NewExpense {
@@ -120,6 +133,7 @@ export interface Store {
   updateEmployee(id: string, input: Omit<Employee, "id">): Employee | undefined;
 
   listClientsWithStats(): ClientWithStats[];
+  getClientWithStats(id: string): ClientWithStats | undefined;
   /** Página de clientas con su historial; búsqueda por nombre o teléfono. */
   queryClients(query: ClientsQuery): Paged<ClientWithStats>;
   /** Totales de toda la cartera (tarjetas de Clientas). */
@@ -153,6 +167,14 @@ export interface Store {
    * Al completar guarda el medio de pago y el % de comisión actual de la empleada.
    */
   transitionAppointmentStatus(id: string, to: Exclude<AppointmentStatus, "pending">, paymentMethod?: PaymentMethod): StatusTransition;
+  /** Reprograma o corrige una cita PENDIENTE (condicionado al estado: sin pisar un cambio concurrente). */
+  updateAppointment(id: string, input: AppointmentEdit): StatusTransition;
+  /** Completada o cancelada → pendiente: borra medio de pago y comisión. */
+  reopenAppointment(id: string): StatusTransition;
+  /** Corrige el medio de pago de una cita COMPLETADA. */
+  updatePaymentMethod(id: string, paymentMethod: PaymentMethod): StatusTransition;
+  /** Citas no canceladas de la empleada a menos de `windowMin` minutos de `dateTime`. */
+  findConflicts(employeeId: string, dateTime: string, windowMin: number, excludeId?: string): ListedAppointment[];
 
   /** Resultado del período: ingresos − comisiones − gastos, con sus desgloses. */
   cashSummary(range: { fecha?: string; desde?: string; hasta?: string }): CashSummary;
@@ -170,6 +192,9 @@ export interface Store {
   accountBalances(today: string): AccountBalances;
   /** Registra un arqueo: guarda lo esperado en este momento y lo contado (la diferencia ajusta el saldo). */
   addBalanceCheck(input: { account: PaymentMethod; counted: number; notes?: string; date: string }): BalanceCheck;
+  addCashTransfer(input: CashTransferInput): CashTransfer;
+  /** Anula un retiro o movimiento entre cuentas (baja lógica). */
+  deactivateCashTransfer(id: string): CashTransfer | undefined;
   /** Entradas y salidas de Caja y Cuenta en el período (más recientes primero). */
   cashMovements(range: DayRange): CashMovement[];
   /** Página de movimientos (opcionalmente de una sola cuenta) + entradas/salidas por cuenta del período. */
@@ -210,10 +235,12 @@ interface SeedExpense {
   serviceCategory?: ServiceCategory; employeeId?: string; kind?: ExpenseKind; paymentMethod?: PaymentMethod;
 }
 interface SeedCommissionPayment { id: string; employeeId: string; amount: number; dayOffset: number; paymentMethod: PaymentMethod; notes?: string }
-interface SeedBalanceCheck { id: string; account: PaymentMethod; counted: number; dayOffset: number; notes?: string }
+/** Arqueo: `counted` fija el saldo (saldo inicial); `difference` = contado − esperado (lo calcula la importación). */
+interface SeedBalanceCheck { id: string; account: PaymentMethod; counted?: number; difference?: number; dayOffset: number; notes?: string }
+interface SeedCashTransfer { id: string; kind: "withdrawal" | "transfer"; from: PaymentMethod; to?: PaymentMethod; amount: number; dayOffset: number; notes?: string }
 interface SeedAppointment {
   id: string; clientId: string; clientName: string; clientPhone: string; serviceId: string; employeeId: string;
-  dayOffset: number; hour: number; status: Appointment["status"]; precioCobrado: number; listPrice?: number;
+  dayOffset: number; hour: number; minute?: number; status: Appointment["status"]; precioCobrado: number; listPrice?: number;
   paymentMethod?: PaymentMethod; notes?: string;
 }
 interface SeedFile {
@@ -223,8 +250,10 @@ interface SeedFile {
   appointments: SeedAppointment[];
   expenses: SeedExpense[];
   commissionPayments?: SeedCommissionPayment[];
-  /** Arqueos iniciales: fijan el saldo de Caja/Cuenta en ese día. */
+  /** Arqueos: el inicial fija el saldo; los demás registran una diferencia. */
   balanceChecks?: SeedBalanceCheck[];
+  /** Retiros de la dueña y pases entre Caja y Cuenta. */
+  cashTransfers?: SeedCashTransfer[];
 }
 
 /** Datos listos para insertar (fechas reales). */
@@ -235,7 +264,8 @@ export interface DataSet {
   expenses: Array<NewExpense & { id: string }>;
   appointments: Appointment[];
   commissionPayments?: Array<NewCommissionPayment & { id: string }>;
-  balanceChecks?: Array<{ id: string; account: PaymentMethod; counted: number; date: string; notes?: string }>;
+  balanceChecks?: Array<{ id: string; account: PaymentMethod; counted?: number; difference?: number; date: string; notes?: string }>;
+  cashTransfers?: Array<{ id: string; kind: "withdrawal" | "transfer"; from: PaymentMethod; to?: PaymentMethod; amount: number; date: string; notes?: string }>;
 }
 
 /**
@@ -266,7 +296,7 @@ export function loadSeed(seedPath: string, today: string = studioToday()): DataS
       clientPhone: a.clientPhone,
       serviceId: a.serviceId,
       employeeId: a.employeeId,
-      dateTime: `${shiftDayKey(today, a.dayOffset)}T${String(a.hour).padStart(2, "0")}:00`,
+      dateTime: `${shiftDayKey(today, a.dayOffset)}T${String(a.hour).padStart(2, "0")}:${String(a.minute ?? 0).padStart(2, "0")}`,
       status: a.status,
       precioCobrado: a.precioCobrado,
       listPrice: a.listPrice,
@@ -277,7 +307,8 @@ export function loadSeed(seedPath: string, today: string = studioToday()): DataS
     commissionPayments: (seed.commissionPayments ?? []).map((p) => ({
       id: p.id, employeeId: p.employeeId, amount: p.amount, date: shiftDayKey(today, p.dayOffset), paymentMethod: p.paymentMethod, notes: p.notes,
     })),
-    balanceChecks: (seed.balanceChecks ?? []).map((c) => ({ id: c.id, account: c.account, counted: c.counted, date: shiftDayKey(today, c.dayOffset), notes: c.notes })),
+    balanceChecks: (seed.balanceChecks ?? []).map((c) => ({ id: c.id, account: c.account, counted: c.counted, difference: c.difference, date: shiftDayKey(today, c.dayOffset), notes: c.notes })),
+    cashTransfers: (seed.cashTransfers ?? []).map((t) => ({ id: t.id, kind: t.kind, from: t.from, to: t.to, amount: t.amount, date: shiftDayKey(today, t.dayOffset), notes: t.notes })),
   };
 }
 

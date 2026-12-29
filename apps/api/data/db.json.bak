@@ -1,0 +1,1848 @@
+{
+  "services": [
+    {
+      "id": "srv-1",
+      "name": "Corte de damas",
+      "price": 9000,
+      "category": "PELO",
+      "active": true
+    },
+    {
+      "id": "srv-2",
+      "name": "Tinte global",
+      "price": 35000,
+      "category": "PELO",
+      "active": true
+    },
+    {
+      "id": "srv-3",
+      "name": "Manicura clásica",
+      "price": 8000,
+      "category": "UNAS",
+      "active": true
+    },
+    {
+      "id": "srv-4",
+      "name": "Uñas acrílicas",
+      "price": 24000,
+      "category": "UNAS",
+      "active": true
+    },
+    {
+      "id": "srv-5",
+      "name": "Limpieza facial profunda",
+      "price": 18000,
+      "category": "FACIALES",
+      "active": true
+    },
+    {
+      "id": "srv-6",
+      "name": "Depilación con cera (piernas)",
+      "price": 6500,
+      "category": "DEPILACION",
+      "active": true
+    },
+    {
+      "id": "srv-7",
+      "name": "Maquillaje social",
+      "price": 15000,
+      "category": "MAQUILLAJE",
+      "active": true
+    },
+    {
+      "id": "srv-8",
+      "name": "Masaje descontracturante",
+      "price": 14000,
+      "category": "CORPORAL",
+      "active": false
+    }
+  ],
+  "employees": [
+    {
+      "id": "emp-1",
+      "name": "Lucía Paredes",
+      "specialty": "Uñas acrílicas",
+      "active": true
+    },
+    {
+      "id": "emp-2",
+      "name": "Sofía Ríos",
+      "specialty": "Maquillaje y faciales",
+      "active": true
+    },
+    {
+      "id": "emp-3",
+      "name": "Valentina Gómez",
+      "specialty": "Depilación y cabello",
+      "active": true
+    }
+  ],
+  "clients": [
+    {
+      "id": "cli-1",
+      "name": "Rocío Gómez",
+      "phone": "+54 12 550-4194"
+    },
+    {
+      "id": "cli-2",
+      "name": "Paola González",
+      "phone": "+54 15 943-9561"
+    },
+    {
+      "id": "cli-3",
+      "name": "Ana Paredes",
+      "phone": "+54 17 712-6820"
+    },
+    {
+      "id": "cli-4",
+      "name": "Luciana Herrera",
+      "phone": "+54 22 645-8506"
+    },
+    {
+      "id": "cli-5",
+      "name": "Julieta González",
+      "phone": "+54 16 250-6729"
+    },
+    {
+      "id": "cli-6",
+      "name": "Camila Fernández",
+      "phone": "+54 15 961-4709"
+    },
+    {
+      "id": "cli-7",
+      "name": "Camila Herrera",
+      "phone": "+54 13 576-4085"
+    },
+    {
+      "id": "cli-8",
+      "name": "Paola Gómez",
+      "phone": "+54 14 264-7402"
+    },
+    {
+      "id": "cli-9",
+      "name": "Ana Herrera",
+      "phone": "+54 19 997-9271"
+    },
+    {
+      "id": "cli-10",
+      "name": "Paola Ríos",
+      "phone": "+54 21 492-1377"
+    },
+    {
+      "id": "cli-8ad369b5",
+      "name": "Ana Test my79dbs8",
+      "phone": "+54 11 4444-5555"
+    },
+    {
+      "id": "cli-85de871b",
+      "name": "Cobro Test my79dbs8",
+      "phone": "+54 11 3333-1111"
+    },
+    {
+      "id": "cli-840dba5a",
+      "name": "Revertir Test my79dbs8",
+      "phone": "+54 11 3333-2222"
+    },
+    {
+      "id": "cli-7d988f49",
+      "name": "Tecla Test my79dlcd",
+      "phone": "+54 11 7777-8888"
+    },
+    {
+      "id": "cli-cd2083e7",
+      "name": "Carla Ejemplo",
+      "phone": "+54 11 5555-0000"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "exp-1",
+      "concept": "Esmaltes y top coat",
+      "category": "Insumos uñas",
+      "amount": 18500,
+      "date": "2026-12-20",
+      "active": true
+    },
+    {
+      "id": "exp-2",
+      "concept": "Crema facial hidratante",
+      "category": "Insumos faciales",
+      "amount": 12300,
+      "date": "2026-12-23",
+      "active": true
+    },
+    {
+      "id": "exp-3",
+      "concept": "Cera depilatoria",
+      "category": "Insumos depilación",
+      "amount": 7600,
+      "date": "2026-12-26",
+      "active": true
+    },
+    {
+      "id": "exp-4",
+      "concept": "Limpieza del local",
+      "category": "Servicios",
+      "amount": 9000,
+      "date": "2026-12-27",
+      "active": true
+    },
+    {
+      "id": "exp-5",
+      "concept": "Algodón y descartables",
+      "category": "Insumos generales",
+      "amount": 4200,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-964b2197",
+      "concept": "Prueba caja",
+      "category": "Insumos",
+      "amount": 4000,
+      "date": "2026-12-28",
+      "active": false
+    },
+    {
+      "id": "exp-2ea89077",
+      "concept": "Algodón my6z7z8d",
+      "category": "Insumos",
+      "amount": 2508.25,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-a0154665",
+      "concept": "Algodón my6z88aq",
+      "category": "Insumos",
+      "amount": 2500.64,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-69ecd213",
+      "concept": "Algodón my6z8be1",
+      "category": "Insumos",
+      "amount": 2505.08,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-4e0a9977",
+      "concept": "Algodón my6z8wj8",
+      "category": "Insumos",
+      "amount": 2508.12,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-5ed42725",
+      "concept": "Algodón my70betj",
+      "category": "Insumos",
+      "amount": 2505.11,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-d94f8711",
+      "concept": "Algodón my70d8oa",
+      "category": "Insumos",
+      "amount": 2508.15,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-1e901902",
+      "concept": "Algodón my70gj5g",
+      "category": "Insumos",
+      "amount": 2504.42,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-d6a8f225",
+      "concept": "Prueba depurada",
+      "category": "Insumos",
+      "amount": 2505.23,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-9cfbeb8a",
+      "concept": "Prueba depurada",
+      "category": "Insumos",
+      "amount": 2505.23,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-756236b5",
+      "concept": "Prueba depurada",
+      "category": "Insumos",
+      "amount": 2505.23,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-a2566b72",
+      "concept": "Algodón my70ns3m",
+      "category": "Insumos",
+      "amount": 2500.9,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-8a2975af",
+      "concept": "Algodón my70o2gv",
+      "category": "Insumos",
+      "amount": 2500.62,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-52432bc9",
+      "concept": "Algodón my70ogy4",
+      "category": "Insumos",
+      "amount": 2507.89,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-ebc730d5",
+      "concept": "Algodón my70x9e0",
+      "category": "Insumos",
+      "amount": 2505.65,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-f2a04401",
+      "concept": "Algodón my70xoh7",
+      "category": "Insumos",
+      "amount": 2504.29,
+      "date": "2026-12-28",
+      "active": true
+    },
+    {
+      "id": "exp-20905eed",
+      "concept": "Algodón my79dbs8",
+      "category": "Insumos",
+      "amount": 2504.14,
+      "date": "2026-12-28",
+      "active": true
+    }
+  ],
+  "appointments": [
+    {
+      "id": "apt-seed-01",
+      "clientId": "cli-2",
+      "clientName": "Paola González",
+      "clientPhone": "+54 15 943-9561",
+      "serviceId": "srv-5",
+      "employeeId": "emp-2",
+      "dateTime": "2026-12-27T14:00",
+      "status": "cancelled",
+      "precioCobrado": 18000,
+      "notes": "ara suadeo voluptas demergo ocer"
+    },
+    {
+      "id": "apt-seed-02",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-2",
+      "employeeId": "emp-2",
+      "dateTime": "2026-12-26T11:00",
+      "status": "completed",
+      "precioCobrado": 35000
+    },
+    {
+      "id": "apt-seed-03",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
+      "serviceId": "srv-6",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-25T15:00",
+      "status": "completed",
+      "precioCobrado": 6500
+    },
+    {
+      "id": "apt-seed-04",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-24T12:00",
+      "status": "completed",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-seed-05",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
+      "serviceId": "srv-4",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-23T12:00",
+      "status": "cancelled",
+      "precioCobrado": 24000,
+      "notes": "cupressus curtus quod delinquo"
+    },
+    {
+      "id": "apt-seed-06",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-1",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-22T13:00",
+      "status": "completed",
+      "precioCobrado": 9000,
+      "notes": "aperte solitudo deorsum abscido varietas"
+    },
+    {
+      "id": "apt-seed-07",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-5",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-21T09:00",
+      "status": "completed",
+      "precioCobrado": 18000,
+      "notes": "possimus arbor vergo varietas caste benigne"
+    },
+    {
+      "id": "apt-seed-08",
+      "clientId": "cli-10",
+      "clientName": "Paola Ríos",
+      "clientPhone": "+54 21 492-1377",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-20T10:00",
+      "status": "completed",
+      "precioCobrado": 8000,
+      "notes": "deficio vis attollo tero"
+    },
+    {
+      "id": "apt-seed-09",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-5",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-19T16:00",
+      "status": "cancelled",
+      "precioCobrado": 18000
+    },
+    {
+      "id": "apt-seed-10",
+      "clientId": "cli-5",
+      "clientName": "Julieta González",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-5",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-18T09:00",
+      "status": "completed",
+      "precioCobrado": 18000,
+      "notes": "carmen termes voluptatum pauper summopere concido"
+    },
+    {
+      "id": "apt-seed-11",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
+      "serviceId": "srv-3",
+      "employeeId": "emp-3",
+      "dateTime": "2026-12-29T13:00",
+      "status": "pending",
+      "precioCobrado": 8000,
+      "notes": "suggero assumenda"
+    },
+    {
+      "id": "apt-seed-12",
+      "clientId": "cli-2",
+      "clientName": "Paola González",
+      "clientPhone": "+54 15 943-9561",
+      "serviceId": "srv-2",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-30T11:00",
+      "status": "pending",
+      "precioCobrado": 35000,
+      "notes": "nemo utique vicissitudo ascit cena"
+    },
+    {
+      "id": "apt-seed-13",
+      "clientId": "cli-5",
+      "clientName": "Julieta González",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-2",
+      "employeeId": "emp-2",
+      "dateTime": "2026-12-31T15:00",
+      "status": "pending",
+      "precioCobrado": 35000,
+      "notes": "voluptatem thermae tremo"
+    },
+    {
+      "id": "apt-seed-14",
+      "clientId": "cli-1",
+      "clientName": "Rocío Gómez",
+      "clientPhone": "+54 12 550-4194",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-01-01T10:00",
+      "status": "pending",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-seed-15",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-7",
+      "employeeId": "emp-2",
+      "dateTime": "2027-01-02T14:00",
+      "status": "pending",
+      "precioCobrado": 15000,
+      "notes": "adinventitias curiositas maiores vester video"
+    },
+    {
+      "id": "apt-seed-16",
+      "clientId": "cli-5",
+      "clientName": "Julieta González",
+      "clientPhone": "+54 16 250-6729",
+      "serviceId": "srv-7",
+      "employeeId": "emp-2",
+      "dateTime": "2027-01-03T11:00",
+      "status": "pending",
+      "precioCobrado": 15000,
+      "notes": "suus doloribus thesaurus solio tubineus tremo"
+    },
+    {
+      "id": "apt-seed-17",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
+      "serviceId": "srv-4",
+      "employeeId": "emp-1",
+      "dateTime": "2027-01-04T12:00",
+      "status": "pending",
+      "precioCobrado": 24000,
+      "notes": "tum thymum"
+    },
+    {
+      "id": "apt-seed-18",
+      "clientId": "cli-9",
+      "clientName": "Ana Herrera",
+      "clientPhone": "+54 19 997-9271",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-01-05T11:00",
+      "status": "pending",
+      "precioCobrado": 9000,
+      "notes": "aro clibanus antepono canonicus aetas"
+    },
+    {
+      "id": "apt-seed-19",
+      "clientId": "cli-3",
+      "clientName": "Ana Paredes",
+      "clientPhone": "+54 17 712-6820",
+      "serviceId": "srv-6",
+      "employeeId": "emp-1",
+      "dateTime": "2027-01-06T09:00",
+      "status": "pending",
+      "precioCobrado": 6500,
+      "notes": "solutio minus tabgo confido"
+    },
+    {
+      "id": "apt-seed-20",
+      "clientId": "cli-8",
+      "clientName": "Paola Gómez",
+      "clientPhone": "+54 14 264-7402",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-01-07T09:00",
+      "status": "pending",
+      "precioCobrado": 8000,
+      "notes": "creber tepesco stabilis comprehendo cubo"
+    },
+    {
+      "id": "apt-seed-21",
+      "clientId": "cli-4",
+      "clientName": "Luciana Herrera",
+      "clientPhone": "+54 22 645-8506",
+      "serviceId": "srv-7",
+      "employeeId": "emp-2",
+      "dateTime": "2027-01-08T10:00",
+      "status": "pending",
+      "precioCobrado": 15000
+    },
+    {
+      "id": "apt-seed-22",
+      "clientId": "cli-10",
+      "clientName": "Paola Ríos",
+      "clientPhone": "+54 21 492-1377",
+      "serviceId": "srv-2",
+      "employeeId": "emp-2",
+      "dateTime": "2027-01-09T11:00",
+      "status": "pending",
+      "precioCobrado": 35000
+    },
+    {
+      "id": "apt-f21df995",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-549946dc",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-eccfc2b3",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-4e20f848",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-d2b61154",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-cc03af65",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-c9492efb",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test E2E",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-3f408da4",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6yxfu7",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-82185525",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6yy8f9",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-edc1ea0d",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6yz2cg",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-64af1930",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6yzz7c",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-2e13c99a",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z05wu",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-213689b6",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z0c9y",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b49fe612",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z0jh2",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-8a0ba0dc",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z0jh2",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-1c63ae92",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z1ck3",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-0cdd62a3",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z1ck3",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-a155d795",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z26vr",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-c514952e",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z26vr",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-77602fd9",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z2zx5",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-fa4dc4df",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z2zx5",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-e8cbb374",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test X",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-6089b560",
+      "status": "pending",
+      "clientId": "cli-85de871b",
+      "clientName": "Zoe Marca Unica",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-88a44f9a",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z4pcn",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-5b601b75",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z4vy5",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-70b4e9d8",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z53r0",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-548bfe5e",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z53r0",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-12T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-9588e8d4",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z5e3t",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-3f29b38c",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z5e3t",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-7314788c",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z5twe",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-2a2c09d8",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z5twe",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-9a1534f1",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z61ae",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-5b23a6b7",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z61ae",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-14T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-54e6dc3c",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z69am",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-3135d93b",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z69am",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-13T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-c9bde684",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z741s",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b3a73342",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z741s",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-16T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-5f71ccfc",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z7z8d",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-04b4ab21",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z7z8d",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-10T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-31ce8007",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my6z7z8d",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-0f70f534",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z88aq",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-0a248c78",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z88aq",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-16T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-b2486883",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my6z88aq",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-7758ede2",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z8be1",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b52d3eed",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z8be1",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-513e24a7",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my6z8be1",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-5705e7a6",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my6z8p9h",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-6a0e4cfd",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my6z8wj8",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-43afb02a",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my6z8wj8",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-37941897",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my6z8wj8",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-da74f928",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my6z8yu4",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-ad08d082",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-52cb69ab",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-9ebe576b",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70betj",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-24e386c8",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70betj",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-17T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-3f1e765c",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70betj",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-00a1ef3a",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-9842ed74",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70bn9d",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-6bbb8417",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70bqfs",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b3a96794",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70bqfs",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-16T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-62984077",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70bqfs",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-74a24685",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-cd8f7934",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70c34e",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-6d545d38",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70d8oa",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-c118656a",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70d8oa",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-12T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-8c1c20f6",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70d8oa",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-f5f772e1",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-e1c65ec8",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70dggr",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b9f8e06a",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70dj83",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-92fca825",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70dj83",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-14T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-86543bfb",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70dj83",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-224b107b",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-7377234e",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70gcr3",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-be0fa4d4",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70gj5g",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-c2a84027",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70gj5g",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-0e95927b",
+      "status": "completed",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70gj5g",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-3eebeb45",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-5e038d4f",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70jamq",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-03179caf",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70jfuf",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-90ee9a34",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70jfuf",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-10T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-209fdc0a",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70jfuf",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-f9d22c2a",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-fcf3b5d7",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70ns3m",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-832a784b",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70ns3m",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-de068cbb",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70ns3m",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-c0f97e07",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70o2gv",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-53c07599",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70o2gv",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-14T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-9acb6480",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70o2gv",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-af2d87e8",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70ogy4",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-b9ef2f80",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70ogy4",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-12T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-b0412c25",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70ogy4",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-122367cd",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-dd84a093",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70rdf5",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-692b2fed",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70rdf5",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-14T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-d37cf581",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70rdf5",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-55db7f9b",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-0b40cd29",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70u4qy",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-15477084",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-a1abcdce",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-ff50a92e",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70x9e0",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-52dcb015",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70x9e0",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-14T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-9b3c7cba",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70x9e0",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-125bf34a",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-6fdff7b5",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70xis7",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-9b15ccf3",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my70xoh7",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-447b490d",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my70xoh7",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-073475a5",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my70xoh7",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-e41c0ed3",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-7862406d",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my70xy81",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-76ea9855",
+      "status": "pending",
+      "clientId": "cli-8ad369b5",
+      "clientName": "Ana Test my79dbs8",
+      "clientPhone": "+54 11 4444-5555",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-03-15T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-2f1dbcd6",
+      "status": "completed",
+      "clientId": "cli-85de871b",
+      "clientName": "Cobro Test my79dbs8",
+      "clientPhone": "+54 11 3333-1111",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-04-15T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-8c151a9e",
+      "status": "pending",
+      "clientId": "cli-840dba5a",
+      "clientName": "Revertir Test my79dbs8",
+      "clientPhone": "+54 11 3333-2222",
+      "serviceId": "srv-3",
+      "employeeId": "emp-1",
+      "dateTime": "2027-05-11T10:00",
+      "precioCobrado": 8000
+    },
+    {
+      "id": "apt-c9c41580",
+      "status": "pending",
+      "clientId": "cli-cd2083e7",
+      "clientName": "Carla Ejemplo",
+      "clientPhone": "+54 11 5555-0000",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2026-12-29T10:00",
+      "precioCobrado": 9000
+    },
+    {
+      "id": "apt-622a8b96",
+      "status": "completed",
+      "clientId": "cli-7d988f49",
+      "clientName": "Tecla Test my79dlcd",
+      "clientPhone": "+54 11 7777-8888",
+      "serviceId": "srv-1",
+      "employeeId": "emp-1",
+      "dateTime": "2027-06-09T09:30",
+      "precioCobrado": 9000
+    }
+  ]
+}

@@ -61,13 +61,33 @@ describe("seed de la demo", () => {
     expect(store.queryAppointments({ page: 1, limit: 50 }).total).toBe(data.appointments.length);
   });
 
-  it("las fechas se expanden contra hoy: citas pasadas cerradas y futuras pendientes", () => {
+  it("las fechas se expanden contra hoy: pasadas cerradas, hoy mezclado y futuras pendientes", () => {
     const today = "2026-12-28";
     const data = loadSeed(SEED, today);
+    const day = (a: { dateTime: string }) => a.dateTime.slice(0, 10);
     for (const a of data.appointments) {
-      if (a.dateTime.slice(0, 10) < today) expect(a.status).not.toBe("pending");
-      else expect(a.status).toBe("pending");
+      if (day(a) > today) expect(a.status).toBe("pending"); // nada futuro se completó (F17)
+      // en el pasado solo puede quedar "sin cerrar" algo de los últimos dos días
+      if (day(a) < "2026-12-26") expect(a.status).not.toBe("pending");
     }
+    expect(data.appointments.some((a) => day(a) < today)).toBe(true);
+    expect(data.appointments.some((a) => day(a) === today)).toBe(true);
+    expect(data.appointments.some((a) => day(a) > today)).toBe(true);
+    expect(data.cashTransfers?.length).toBeGreaterThan(0);
+  });
+
+  it("los saldos de la demo nunca quedan negativos y el arqueo registra su diferencia", () => {
+    const today = "2026-12-28";
+    const store = new SqliteStore(":memory:", () => loadSeed(SEED, today));
+    open.push(store);
+    for (let i = 60; i >= 0; i--) {
+      const d = new Date(`${today}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - i);
+      const b = store.accountBalances(d.toISOString().slice(0, 10));
+      expect(b.cash.balance).toBeGreaterThanOrEqual(0);
+      expect(b.transfer.balance).toBeGreaterThanOrEqual(0);
+    }
+    expect(store.accountBalances(today).cash.lastCheck?.difference).toBe(-500);
   });
 });
 
@@ -78,7 +98,7 @@ describe("esquema y migraciones", () => {
     const raw = new DatabaseSync(path);
     expect(raw.prepare("PRAGMA user_version").get()?.user_version).toBe(MIGRATIONS.length);
     const tables = raw.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map((r) => r.name);
-    expect(tables).toEqual(["appointments", "balance_checks", "clients", "commission_payments", "employees", "expense_categories", "expenses", "services"]);
+    expect(tables).toEqual(["appointments", "balance_checks", "cash_transfers", "clients", "commission_payments", "employees", "expense_categories", "expenses", "services"]);
     raw.close();
   });
 

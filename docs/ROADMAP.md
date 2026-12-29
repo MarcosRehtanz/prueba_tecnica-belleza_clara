@@ -185,14 +185,16 @@ dedicada** (`/agenda/cita/$id`).
 
 ---
 
-## F10 · Cierre 🚧 (verificación final corrida 28/12/2026)
+## F10 · Cierre 🚧 (verificación final corrida 28/12/2026; actualizada en F17, 29/12/2026)
 
-- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (53+62+21) y `pnpm test:e2e` (9) en verde.
-- [~] `pnpm install && pnpm dev` desde cero verificado en esta máquina (base borrada → esquema + seed); clon fresco en otra PC queda para el evaluador.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` (70+93+30) y `pnpm test:e2e` (23) en verde.
+- [x] Arranque en limpio: `pnpm install` compila `shared` (`postinstall`) y ya no falla por `onlyBuiltDependencies` (`allowBuilds` en `pnpm-workspace.yaml`); la CI lo repite en cada PR desde un clon limpio (F17).
+- [ ] `pnpm install && pnpm dev` en un clon fresco en otra PC (tarea del autor).
 - [x] Sin `any`/`@ts-ignore`/`@ts-expect-error` (reglas ESLint lo garantizan) y sin casts `as never` en rutas; sin console.log sueltos (solo el arranque de la API).
 - [x] Historial: commits descriptivos del MVP (fase + fix), sin squash.
 - [ ] Entrega final revisada por una persona (vos): README, MANUAL, capturas, USO_DE_IA.
-- [ ] Acceso al repositorio para el equipo evaluador.
+- [ ] Revisión con lector de pantalla (NVDA/VoiceOver) (tarea del autor).
+- [ ] Acceso al repositorio para el equipo evaluador (tarea del autor).
 
 ---
 
@@ -249,7 +251,7 @@ Revisión completa (código + app en escritorio, tablet y móvil) contra PLAN_TE
 - [x] UX: "Simular error" plegado, por pestaña y con franja de aviso global; alta de cita con un solo campo "Clienta" y todos los errores a la vez y en el campo correcto; botonera fija al pie; ficha accesible desde la Lista; Hoy/‹/› que no cambian de lugar.
 - [x] Estados vacío/error con ícono y tono propios; esqueletos con la forma de la pantalla.
 - [x] Regresión visual (`pnpm test:visual`) con fecha fija; catálogo `/estilos`; guía `docs/DISENO.md`.
-- [ ] Propuestas de la evaluación que son funcionalidad nueva, pendientes de decisión: ganancia por período en Caja, aviso de empleada con dos citas a la misma hora, buscador en Clientas, detección de teléfono duplicado antes de confirmar.
+- [x] Propuestas de la evaluación que eran funcionalidad nueva: ganancia por período en Caja (F15), buscador en Clientas (F16), aviso de empleada con dos citas a la misma hora y detección de teléfono duplicado antes de confirmar (F17).
 
 ---
 
@@ -285,6 +287,36 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 - [x] El calendario no cambió: sigue pidiendo solo el período visible.
 - [x] Verificación: shared 66 · api 86 · web 30, 18 E2E (nuevo `listados.spec.ts`), 54 capturas visuales; lint y tipos limpios.
 
+---
+
+## F17 · Lo que faltaba para el MVP ✅ (29/12/2026)
+
+- [x] **Editar o reprogramar** una cita pendiente: servicio, empleada, fecha y hora, precio y notas (`PUT /api/appointments/:id`, `updateAppointmentSchema`; la clienta no cambia y la nueva fecha no puede ser pasada). Desde la Lista ("Editar") y desde la ficha ("Editar o reprogramar"). Un servicio o empleada dados de baja se pueden conservar, no elegir.
+- [x] **Corregir una cita cerrada:** "Reabrir cita" (completada o cancelada → pendiente; borra medio de pago y comisión: `POST /api/appointments/:id/reopen`) y "Cambiar medio de pago" (`PATCH /api/appointments/:id/payment`, `updatePaymentSchema`). Ambas con confirmación.
+- [x] **Completar solo desde el día de la cita** (`canComplete` en shared): el botón no aparece en citas futuras y la API responde `422` con `FUTURE_COMPLETION_MESSAGE`. La ficha avisa desde qué día se va a poder completar.
+- [x] **Aviso de superposición** (no bloquea): al crear o editar, si la empleada tiene otra cita no cancelada a menos de 30 min (`OVERLAP_WINDOW_MIN`), `OverlapWarning` la muestra (`GET /api/appointments/conflicts`, con cancelación). Resuelve la propuesta de F14.
+- [x] **Teléfono repetido antes de confirmar:** al escribir el teléfono de una clienta nueva, "Ese teléfono ya es de X" con el botón "Usar a X" (`GET /api/clients/lookup?phone=`, `usePhoneOwner`). Si falta la clienta al enviar, el foco va al buscador. Resuelve la propuesta de F14.
+- [x] **Ficha de clienta** `/clientas/$id`: totales y su historial de citas paginado (`GET /api/clients/:id`, `GET /api/appointments?clientId=`). Se abre tocando el nombre en Clientas.
+- [x] **Retiros de la dueña y pases entre Caja y Cuenta:** migración 4 (`cash_transfers`), `POST /api/cash/transfers` y `DELETE /api/cash/transfers/:id` (anular, baja lógica); "Registrar retiro", "Mover entre Caja y Cuenta" y "Anular" en Caja y cuenta. Mueven saldos, no la ganancia.
+- [x] **Respaldo:** `pnpm db:backup` (`VACUUM INTO` a `apps/api/data/backups/`).
+- [x] **Arranque en un clon limpio:** `postinstall` y `build:shared` (los comandos compilan `shared` antes de correr); `allowBuilds` en `pnpm-workspace.yaml`.
+- [x] **Integración continua** (`.github/workflows/ci.yml`): lint, tipos, `pnpm test` y E2E en cada push a `main` y cada PR. La regresión visual no corre ahí (las fuentes del runner difieren de las de las referencias).
+- [x] **Carga diferida por pantalla** (`lazyRouteComponent`) y librerías en archivos propios: el archivo principal pasó de 567 KB a 85 KB. El foco al título de cada pantalla (`usePageFocus`) espera a que la pantalla cargue y no se mueve en la carga inicial.
+- [x] **Regresión visual con límite estricto** (`maxDiffPixels: 100` en vez de 1 %): el porcentaje dejaba pasar dos botones nuevos; se regeneraron las referencias que estaban viejas.
+- [x] E2E nuevo `mvp.spec.ts`: reprogramar con aviso de superposición, cambiar medio de pago y reabrir, teléfono repetido, ficha de clienta y retiro con anulación.
+- [x] Decisiones de alcance (autor): el calendario no se pagina; quedan fuera del MVP pagos mixtos, alquiler de box, exportación para el contador, horario configurable, portal de reservas y roles.
+
+**Verificación:** shared 70 · api 94 · web 30 tests, 23 E2E, 60 capturas visuales (se sumaron la ficha de cita pendiente y la ficha de clienta) estables en dos corridas con el límite estricto; lint, tipos y build limpios.
+
+---
+
+### Seed de la demo rehecho (29/12/2026)
+
+- [x] Reservas pasadas, presentes y futuras: 2 meses de historia (completadas y canceladas), hoy con la mañana atendida y la tarde pendiente, y 3 semanas por delante; ~420 citas, 80 clientas (con nombres argentinos y frecuencia realista; 5 sin citas), 4 empleadas (una dada de baja con historial y liquidación final).
+- [x] Plata realista: gastos fijos de los dos meses anteriores (este mes solo Internet, para "Repetir gastos fijos"), insumos por rubro y empleada, limpieza semanal, quincenas de comisión, retiros de la dueña desde Caja y desde Cuenta, depósitos del efectivo en el banco y un arqueo con un faltante de $ 500.
+- [x] Casos para la demo: una cita de ayer sin cerrar, una cancelación reprogramada y un turno superpuesto a propósito.
+- [x] El generador simula día por día los saldos (mismo criterio que la API) y aborta si alguno queda negativo, si hay una completada en el futuro o una superposición no buscada. El formato del seed suma minutos, retiros y pases, y arqueos por diferencia.
+
 ## Decisiones tomadas
 
 | Tema | Decisión | Motivo |
@@ -306,7 +338,7 @@ Alcance decidido con la dueña: solo comisión por porcentaje (alquiler de box m
 - Portal público de reservas para clientas.
 - Login y roles de empleadas.
 - Inventario de insumos.
-- Detección de citas superpuestas por empleada.
-- Retiros de la dueña y movimientos entre Caja y Cuenta (depositar efectivo en el banco): hoy el efectivo se acumula en Caja. (propuesto en F15)
 - Alquiler de box como alternativa a la comisión. (propuesto en F15)
 - Exportación para el contador y aviso de tope de monotributo. (propuesto en F15)
+- Pagos mixtos (parte efectivo, parte transferencia): hoy un medio por cita.
+- Horario de apertura y cierre configurable (hoy fijo 9–20).

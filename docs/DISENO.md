@@ -52,7 +52,7 @@ Preparado para tema oscuro: los componentes solo usan tokens semánticos; un
 | `Card`, `DescriptionList`, `SegmentedControl`, `Actions`, `Hint` | Contenedores, ficha etiqueta/valor, conmutador de vistas, pie de formularios |
 | `Pagination` | Anterior / Página X de Y / Siguiente |
 | `Table.module.css` | Tabla única: encabezado hundido, números a la derecha con dígitos tabulares, acciones al final, fila dada de baja. Con la clase `stack` + `data-label` en cada celda, en móvil (< 600 px) cada fila se vuelve una tarjeta. En la tabla apilada, la celda de encabezado de fila (`th[scope="row"]`, p. ej. el nombre de la empleada) pasa a ser el título de la tarjeta; el `tfoot` (totales) se muestra como una tarjeta más con borde marcado, y las celdas vacías (columnas sin total) no ocupan lugar |
-| `Form.module.css` | Formularios: columna, grupos (`fieldset`), dos campos por fila, casillas |
+| `Form.module.css` | Formularios: columna, grupos (`fieldset`), dos campos por fila, casillas. `.notice` (F17): aviso dentro del formulario con borde de aviso, texto y una acción al costado (se acomoda en dos líneas si no entra); lo usa "Ese teléfono ya es de X" con el botón "Usar a X", con `role="status"` |
 
 Fuera de `ui/`: `ChoiceGroup` (opciones excluyentes como radios nativos dentro
 de un `fieldset` con `legend`: el lector anuncia la pregunta, las flechas cambian
@@ -65,7 +65,11 @@ cita en la Agenda y la ficha; al completar pregunta "¿Cómo pagó?", Efectivo p
 defecto), `Field` (etiqueta + `*` accesible + error con ícono y borde rojo),
 `Modal` (pila, foco atrapado), `ConfirmDialog` (toda escritura), `states.tsx`
 (`EmptyState`, `ErrorState` con ícono, `Skeleton` con la forma de la pantalla),
-`Toast` (avisos fuera del fondo inerte).
+`Toast` (avisos fuera del fondo inerte), `OverlapWarning` (F17: aviso de que la
+empleada ya tiene otra cita a menos de 30 min, en el alta y en la edición;
+ícono de pendiente + texto + lista de las citas cercanas, con color de aviso y
+`role="status"` para que el lector lo anuncie sin interrumpir; no bloquea el
+guardado) y `EditAppointmentForm` (modal de edición de una cita pendiente).
 
 ## Gráficos (`components/charts/`)
 
@@ -94,16 +98,40 @@ HTML y CSS, sin librerías. Siguen el método de la skill *dataviz*: primero la 
 - **Tabla apilada con `td.lead`:** en móvil, la celda principal (la persona) se vuelve el título de la tarjeta, sin rótulo, y va primero aunque no sea la primera columna.
 - **Pantallas con resumen arriba:** todas usan `StatCards` (Agenda, Servicios, Empleadas, Clientas y las pestañas de Caja). `format: "percent"` muestra porcentajes.
 - **Empleadas en tarjetas:** el equipo es chico, así que se ve completo, sin paginar, con lo que cada una hizo en el mes en curso (el mismo cálculo que Caja).
+- **Ficha de clienta** (`/clientas/$id`, F17): mismo esquema que el resto (`PageHeader` con "Volver a Clientas", `StatCards` y tabla paginada con el historial; vacío con acción "Ir a la agenda").
 - **Ficha de la cita en dos columnas:** a la izquierda, la clienta, el horario y el detalle; a la derecha, el cobro (precio, descuento, medio de pago, comisión y lo que queda para el estudio).
+
+## Carga diferida por pantalla
+
+La Agenda (pantalla de inicio) y el alta de cita van en el paquete principal; el
+resto de las pantallas se descarga al abrirla (`lazyRouteComponent` en
+`router.tsx`). React y las demás librerías van en archivos propios
+(`vite.config.ts`), que el navegador reutiliza de su caché entre versiones. El
+archivo principal pasó de 567 KB a 85 KB.
+
+Como el título de la pantalla nueva puede aparecer unos cuadros después,
+`usePageFocus` (`routes/__root.tsx`) lo busca durante un momento y le da el
+foco apenas aparece, salvo que la persona ya haya movido el foco. Compara contra
+la última ruta atendida (no contra una marca de "primera vez"), así en
+desarrollo, con los efectos dobles de StrictMode, no roba el foco en la carga
+inicial.
 
 ## Regresión visual
 
-`pnpm test:visual` compara 18 vistas —15 pantallas (incluidas `/estilos` y las
+`pnpm test:visual` compara 20 vistas —17 pantallas (incluidas `/estilos`, las
 cuatro pestañas de Caja: `caja`, `caja-cuentas`, `caja-gastos`,
-`caja-comisiones`) y 3 estados (`modal-nueva-cita-errores`,
+`caja-comisiones`, la ficha de cita completada y pendiente, y la ficha de
+clienta) y 3 estados (`modal-nueva-cita-errores`,
 `modal-completar-medio-de-pago`, `caja-ganancia-por-rubro`)— en escritorio,
-tablet y móvil (54 capturas) contra las referencias de
+tablet y móvil (60 capturas) contra las referencias de
 `e2e/visual/__screenshots__/`, con la demo sembrada en una fecha fija y el reloj
 del navegador congelado. Tras un cambio de diseño querido:
 `pnpm test:visual:update` y revisar las imágenes nuevas antes de commitear.
-Las referencias son de Linux + Chromium (las fuentes cambian entre sistemas).
+Las referencias son de Linux + Chromium (las fuentes cambian entre sistemas), y
+por eso la regresión visual no corre en la CI.
+
+**Tolerancia:** `maxDiffPixels: 100` por captura (`e2e/playwright.visual.config.ts`),
+un límite absoluto y chico. Antes era un porcentaje (1 %, unos 11.000 píxeles en
+escritorio) y dos botones nuevos pasaban sin detectarse; con el límite estricto
+aparecieron referencias viejas, que se regeneraron. Las corridas dan capturas
+idénticas, así que no hace falta más margen.

@@ -16,7 +16,12 @@ const PANTALLAS: Array<[nombre: string, ruta: string]> = [
   ["agenda-mes", "/agenda?view=mes"],
   ["agenda-lista", "/agenda?view=lista"],
   ["agenda-sin-resultados", "/agenda?view=lista&q=zzzz"],
-  ["ficha-cita", "/agenda/cita/apt-seed-15"],
+  // completada con descuento y notas (cobro, comisión, corregir)
+  ["ficha-cita", "/agenda/cita/apt-seed-014"],
+  // pendiente y superpuesta a propósito con otra de la misma empleada (Editar / aviso)
+  ["ficha-cita-pendiente", "/agenda/cita/apt-seed-419"],
+  // la clienta más frecuente de la demo: su historial paginado
+  ["ficha-clienta", "/clientas/cli-1"],
   ["servicios", "/servicios"],
   ["empleadas", "/empleadas"],
   ["clientas", "/clientas"],
@@ -64,7 +69,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
     });
 
     test("modal-completar-medio-de-pago", async ({ page }) => {
-      await page.goto("/agenda?view=lista&estado=pending");
+      // las de hoy (fecha fija): solo una cita de hoy o anterior se puede completar
+      await page.goto(`/agenda?view=lista&estado=pending&fecha=${FIXED_TODAY}`);
       await settled(page);
       await page.getByRole("button", { name: /Completar/ }).first().click();
       await expect(page.getByRole("dialog", { name: "Completar cita" })).toBeVisible();

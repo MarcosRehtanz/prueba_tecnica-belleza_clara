@@ -5,6 +5,7 @@ import {
   APPOINTMENT_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   SERVICE_CATEGORY_LABELS,
+  canComplete,
   type AppointmentStatus,
   type PaymentMethod,
 } from "@belleza-clara/shared";
@@ -14,11 +15,14 @@ import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { useToast } from "../components/Toast.js";
 import { simulateQuery, useSimulateError } from "../hooks/useSimulateError.js";
 import { StatusChangeDialog } from "../components/StatusChangeDialog.js";
+import { ConfirmDialog } from "../components/ConfirmDialog.js";
+import { EditAppointmentForm } from "../components/EditAppointmentForm.js";
+import { PaymentMethodField } from "../components/PaymentMethodField.js";
 import { Button, buttonClass } from "../components/ui/Button.js";
 import { StatusBadge } from "../components/ui/Badge.js";
 import { Actions, DescriptionList, PageHeader, layoutStyles } from "../components/ui/Layout.js";
 import { formatMoney } from "../utils/money.js";
-import { dayName, longDate, relativeDay } from "../utils/calendar.js";
+import { dayName, formatDay, longDate, relativeDay } from "../utils/calendar.js";
 import { Avatar } from "../components/ui/Avatar.js";
 import { Icon } from "../components/Icon.js";
 import { agendaBackSearch } from "../utils/nav.js";
@@ -28,6 +32,9 @@ const routeApi = getRouteApi("/agenda/cita/$id");
 
 interface FichaAppointment {
   id: string;
+  clientId: string;
+  serviceId: string;
+  employeeId: string;
   clientName: string;
   clientPhone: string;
   serviceName: string;
@@ -53,6 +60,10 @@ export function AgendaCitaPage() {
   const [status, setStatus] = useState<"loading" | "ok" | "error" | "notFound">("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const [confirm, setConfirm] = useState<"completed" | "cancelled" | null>(null);
+  // correcciones: editar (pendiente), reabrir (cerrada), cambiar el medio de pago (completada)
+  const [dialog, setDialog] = useState<"edit" | "reopen" | "payment" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [newMethod, setNewMethod] = useState<PaymentMethod>("cash");
   const simulateError = useSimulateError();
 
   // Carga con AbortController: al cambiar de cita o salir de la página la
@@ -70,6 +81,29 @@ export function AgendaCitaPage() {
     return () => controller.abort();
   }, [id, reloadKey]);
   const load = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  /**
+   * Corrección confirmada (reabrir / cambiar el pago), optimista como los demás
+   * cambios de estado [3]: la ficha cambia al instante y, si el servidor falla,
+   * vuelve a como estaba y avisa.
+   */
+  async function correct(path: string, method: "POST" | "PATCH", body: unknown, patch: Partial<FichaAppointment>, ok: string) {
+    if (!data) return;
+    const before = data;
+    setBusy(true);
+    setDialog(null);
+    setData({ ...data, ...patch });
+    try {
+      await apiFetch(`${path}${simulateQuery(simulateError)}`, { method, body });
+      notify("success", ok);
+      load(); // la verdad del servidor (comisión, precio de lista)
+    } catch (error) {
+      setData(before); // reversión
+      notify("error", error instanceof ApiError && error.message ? `No se pudo guardar: ${error.message} (se revirtió)` : "No se pudo guardar la corrección. Se revirtió el cambio.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function apply(next: "completed" | "cancelled", paymentMethod: PaymentMethod | undefined) {
     if (!data) return;
@@ -148,15 +182,64 @@ export function AgendaCitaPage() {
           />
 
           {data.status === "pending" && (
+            <>
+              {!canComplete(data.dateTime) && (
+                <p className={styles.detailSub}>Se va a poder completar desde el día de la cita ({formatDay(data.dateTime)}).</p>
+              )}
+              <Actions>
+                <Button variant="secondary" icon="editar" onClick={() => setDialog("edit")}>Editar o reprogramar</Button>
+                <Button variant="dangerOutline" onClick={() => setConfirm("cancelled")}>Cancelar cita</Button>
+                {canComplete(data.dateTime) && <Button variant="success" icon="completar" onClick={() => setConfirm("completed")}>Completar</Button>}
+              </Actions>
+            </>
+          )}
+          {data.status !== "pending" && (
             <Actions>
-              <Button variant="dangerOutline" onClick={() => setConfirm("cancelled")}>Cancelar cita</Button>
-              <Button variant="success" icon="completar" onClick={() => setConfirm("completed")}>Completar</Button>
+              {data.status === "completed" && (
+                <Button variant="secondary" onClick={() => { setNewMethod(data.paymentMethod === "cash" ? "transfer" : "cash"); setDialog("payment"); }}>Cambiar medio de pago</Button>
+              )}
+              <Button variant="neutral" icon="reintentar" onClick={() => setDialog("reopen")}>Reabrir cita</Button>
             </Actions>
           )}
         </section>
 
         <MoneyCard data={data} />
       </div>
+
+      {dialog === "edit" && (
+        <EditAppointmentForm
+          appointment={data}
+          onClose={(saved) => {
+            setDialog(null);
+            if (saved) { notify("success", "Cita actualizada."); load(); }
+          }}
+        />
+      )}
+
+      {dialog === "reopen" && (
+        <ConfirmDialog
+          title="Reabrir cita"
+          message={data.status === "completed"
+            ? `La cita de ${data.clientName} vuelve a Pendiente: deja de contar en la caja (${formatMoney(data.precioCobrado)} en ${data.paymentMethod ? ACCOUNT_LABELS[data.paymentMethod] : "la caja"}) y en la comisión de ${data.employeeName}. Usalo para corregir una cita completada por error.`
+            : `La cita de ${data.clientName} vuelve a Pendiente, como si no se hubiera cancelado.`}
+          confirmLabel="Reabrir"
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => void correct(`/api/appointments/${data.id}/reopen`, "POST", undefined, { status: "pending", paymentMethod: undefined, commissionPct: undefined }, "Cita reabierta: vuelve a estar pendiente.")}
+        />
+      )}
+
+      {dialog === "payment" && (
+        <ConfirmDialog
+          title="Cambiar medio de pago"
+          message={`Hoy figura cobrada en ${data.paymentMethod ? PAYMENT_METHOD_LABELS[data.paymentMethod].toLowerCase() : "—"}. Al cambiarlo, los ${formatMoney(data.precioCobrado)} pasan a la otra cuenta.`}
+          busy={busy}
+          onCancel={() => setDialog(null)}
+          onConfirm={() => void correct(`/api/appointments/${data.id}/payment`, "PATCH", { paymentMethod: newMethod }, { paymentMethod: newMethod }, "Medio de pago corregido.")}
+        >
+          <PaymentMethodField legend="¿Cómo pagó en realidad?" value={newMethod} onChange={setNewMethod} />
+        </ConfirmDialog>
+      )}
 
       {confirm && (
         <StatusChangeDialog

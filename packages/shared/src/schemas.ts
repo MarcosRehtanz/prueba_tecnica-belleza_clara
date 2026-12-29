@@ -444,6 +444,8 @@ export const appointmentFiltersSchema = z.object({
   /** alias legible en URL */
   estado: appointmentStatusSchema.optional(),
   employeeId: z.string().min(1, "Seleccioná una empleada").optional(),
+  /** Historial de una clienta (ficha de clienta). */
+  clientId: z.string().min(1).optional(),
   category: serviceCategorySchema.optional(),
   /** alias legible en URL */
   categoria: serviceCategorySchema.optional(),
@@ -744,12 +746,14 @@ export const accountBalancesSchema = z.object({
   transfer: accountBalanceSchema,
 });
 
-export const MOVEMENT_KINDS = ["income", "expense", "commission", "adjustment"] as const;
+export const MOVEMENT_KINDS = ["income", "expense", "commission", "adjustment", "withdrawal", "transfer"] as const;
 export const MOVEMENT_KIND_LABELS: Record<(typeof MOVEMENT_KINDS)[number], string> = {
   income: "Cobro",
   expense: "Gasto",
   commission: "Pago de comisión",
   adjustment: "Ajuste por arqueo",
+  withdrawal: "Retiro de la dueña",
+  transfer: "Entre Caja y Cuenta",
 };
 
 /** Entrada o salida de plata de Caja o Cuenta (monto con signo). */
@@ -763,6 +767,57 @@ export const cashMovementSchema = z.object({
   account: paymentMethodSchema,
   /** Positivo = entra, negativo = sale. */
   amount: z.number(),
+  /** Retiros y transferencias: id del registro, para poder anularlo. */
+  transferId: z.string().optional(),
+});
+
+// ------------------------------------------- retiros y transferencias
+
+/**
+ * Plata que se mueve sin ser ingreso ni gasto del negocio: la dueña retira
+ * (sale de Caja o Cuenta) o se pasa entre cuentas (depositar el efectivo en el
+ * banco, o sacar del banco para el cajón). No cambia la ganancia, sí los saldos.
+ */
+export const CASH_TRANSFER_KINDS = ["withdrawal", "transfer"] as const;
+export type CashTransferKind = (typeof CASH_TRANSFER_KINDS)[number];
+export const CASH_TRANSFER_KIND_LABELS: Record<CashTransferKind, string> = {
+  withdrawal: "Retiro de la dueña",
+  transfer: "Mover entre Caja y Cuenta",
+};
+
+export const createCashTransferSchema = z
+  .object({
+    kind: z.enum(CASH_TRANSFER_KINDS, { error: "El tipo debe ser retiro o movimiento entre cuentas" }),
+    /** De dónde sale la plata. */
+    from: paymentMethodSchema,
+    /** Solo en movimientos entre cuentas: a dónde entra. */
+    to: paymentMethodSchema.optional(),
+    amount: moneySchema.refine((v) => v > 0, "El monto debe ser mayor a cero"),
+    date: dateSchema,
+    notes: z
+      .string()
+      .max(200, "La nota no puede superar los 200 caracteres")
+      .optional()
+      .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  })
+  .superRefine((data, ctx) => {
+    if (data.kind === "transfer" && !data.to) {
+      ctx.addIssue({ code: "custom", path: ["to"], message: "Elegí a qué cuenta entra la plata" });
+    }
+    if (data.kind === "transfer" && data.to && data.to === data.from) {
+      ctx.addIssue({ code: "custom", path: ["to"], message: "La cuenta de destino tiene que ser distinta de la de origen" });
+    }
+  });
+
+export const cashTransferSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(CASH_TRANSFER_KINDS),
+  from: paymentMethodSchema,
+  to: paymentMethodSchema.optional(),
+  amount: z.number(),
+  date: dateSchema,
+  notes: z.string().optional(),
+  active: z.boolean(),
 });
 
 // --------------------------------------------------------- pantalla de Caja
@@ -889,3 +944,44 @@ export const clientasSearchSchema = z.object({ q: urlQ, page: urlPage });
 export const serviciosSearchSchema = z.object({ q: urlQ, page: urlPage });
 /** `/empleadas?page=` */
 export const empleadasSearchSchema = z.object({ page: urlPage });
+
+// ------------------------------------------------- edición de citas (F17)
+
+/**
+ * Reprogramar o corregir una cita PENDIENTE: servicio, empleada, fecha y hora,
+ * precio y notas. La clienta no se cambia (se cancela y se crea otra). La
+ * nueva fecha y hora no puede ser pasada, igual que al crear.
+ */
+export const updateAppointmentSchema = z.object({
+  serviceId: z.string().min(1, "Seleccioná un servicio"),
+  employeeId: z.string().min(1, "Seleccioná una empleada"),
+  dateTime: newAppointmentDateTimeSchema,
+  precioCobrado: priceSchema,
+  notes: z
+    .string()
+    .max(500, "Las notas no pueden superar los 500 caracteres")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+});
+
+/** Corregir el medio de pago de una cita completada. */
+export const updatePaymentSchema = z.object({ paymentMethod: paymentMethodSchema });
+
+/**
+ * Una cita se puede completar si es de hoy o de un día anterior (en la zona
+ * del estudio): una futura todavía no ocurrió y su comisión no debe contar.
+ */
+export function canComplete(dateTime: string, today: string = studioToday()): boolean {
+  return dateTime.slice(0, 10) <= today;
+}
+export const FUTURE_COMPLETION_MESSAGE = "Solo se puede completar una cita de hoy o de días anteriores.";
+
+/** Dos citas de la misma empleada a menos de estos minutos se avisan como superpuestas. */
+export const OVERLAP_WINDOW_MIN = 30;
+
+export const conflictsQuerySchema = z.object({
+  employeeId: z.string().min(1, "Seleccioná una empleada"),
+  dateTime: dateTimeLocalSchema,
+  /** Al editar: la propia cita no cuenta. */
+  excludeId: z.string().min(1).optional(),
+});

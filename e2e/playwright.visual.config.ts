@@ -28,8 +28,10 @@ export default defineConfig({
     toHaveScreenshot: {
       animations: "disabled",
       caret: "hide",
-      // tolera diferencias de antialiasing; un cambio de diseño real las supera
-      maxDiffPixelRatio: 0.01,
+      // Límite ABSOLUTO y chico: las corridas dan capturas idénticas, así que
+      // no hace falta margen. Con un porcentaje (1 % ≈ 11.000 px en escritorio,
+      // y aun con 0,2 %) dos botones nuevos pasaban sin detectarse.
+      maxDiffPixels: 100,
     },
   },
   use: { baseURL: `http://localhost:${WEB_PORT}` },

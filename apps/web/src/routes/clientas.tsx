@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PAGE_SIZES, createClientSchema, type ClientWithStats, type ClientsSummary, type CreateClientInput, type Paged } from "@belleza-clara/shared";
-import { getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import { useFetch } from "../hooks/useFetch.js";
 import { SearchField } from "../components/ui/SearchField.js";
 import { ApiError, apiFetch } from "../api/client.js";
@@ -98,6 +98,7 @@ export function ClientasPage() {
                       <td data-label="Clienta" className={tableStyles.lead}>
                         <PersonCell
                           name={c.name}
+                          label={<Link to="/clientas/$id" params={{ id: c.id }} className={tableStyles.rowLink}>{c.name}</Link>}
                           sub={c.phone}
                           muted={c.appointmentsCount === 0}
                           extra={c.appointmentsCount === 1 ? <Badge tone="success">Nueva</Badge> : c.appointmentsCount === 0 ? <Badge tone="neutral">Sin citas</Badge> : undefined}
@@ -144,7 +145,7 @@ export function ClientasPage() {
   );
 }
 
-function ClientForm({ initial, onClose }: { initial?: ClientRow; onClose: (saved: unknown | null) => void }) {
+export function ClientForm({ initial, onClose }: { initial?: ClientRow; onClose: (saved: unknown | null) => void }) {
   const { notify } = useToast();
   const form = useForm<CreateClientInput>({
     resolver: zodResolver(createClientSchema),

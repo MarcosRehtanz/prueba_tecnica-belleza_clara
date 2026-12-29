@@ -1,0 +1,57 @@
+# Integración continua: cada push a main y cada PR corren lint, tipos, pruebas
+# unitarias y los E2E del flujo principal [8], desde un clon limpio.
+#
+# La regresión visual (`pnpm test:visual`) NO corre acá: sus referencias se
+# generaron en Linux con las fuentes de la máquina de desarrollo y difieren de
+# las del runner. Se corre a mano antes de mergear cambios de UI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm sale de `packageManager` en package.json
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      - name: Pruebas unitarias e integración
+        run: pnpm test
+
+      - name: Navegador para los E2E
+        run: pnpm --filter e2e exec playwright install --with-deps chromium
+
+      - name: E2E (flujo principal, teclado, caja, listados)
+        run: pnpm test:e2e
+
+      - name: Guardar trazas si fallan los E2E
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: e2e/test-results
+          retention-days: 7

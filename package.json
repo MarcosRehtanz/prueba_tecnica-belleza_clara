@@ -8,15 +8,18 @@
     "node": "^22.13.0 || >=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "postinstall": "pnpm build:shared",
+    "build:shared": "pnpm --filter @belleza-clara/shared build",
+    "dev": "pnpm build:shared && pnpm --parallel --filter \"./apps/*\" --filter @belleza-clara/shared dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --if-present --filter \"!e2e\" test",
+    "typecheck": "pnpm build:shared && pnpm -r typecheck",
+    "test": "pnpm build:shared && pnpm -r --if-present --filter \"!e2e\" test",
     "lint": "eslint .",
-    "test:e2e": "pnpm --filter e2e test",
-    "docs:screenshots": "pnpm --filter e2e screenshots",
-    "test:visual": "pnpm --filter e2e visual",
-    "test:visual:update": "pnpm --filter e2e visual:update"
+    "test:e2e": "pnpm build:shared && pnpm --filter e2e test",
+    "docs:screenshots": "pnpm build:shared && pnpm --filter e2e screenshots",
+    "test:visual": "pnpm build:shared && pnpm --filter e2e visual",
+    "test:visual:update": "pnpm build:shared && pnpm --filter e2e visual:update",
+    "db:backup": "pnpm --filter @belleza-clara/api db:backup"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -26,10 +29,5 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0"
   },
-  "packageManager": "pnpm@12.8.1",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  }
+  "packageManager": "pnpm@12.8.1"
 }

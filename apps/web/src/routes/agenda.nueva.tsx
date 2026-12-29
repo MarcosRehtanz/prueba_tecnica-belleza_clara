@@ -12,6 +12,8 @@ import {
 } from "@belleza-clara/shared";
 import { z } from "zod";
 import { ClientSearch } from "../components/ClientSearch.js";
+import { OverlapWarning, useOverlaps } from "../components/OverlapWarning.js";
+import { usePhoneOwner } from "../hooks/usePhoneOwner.js";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { Field, RequiredNote } from "../components/Field.js";
@@ -149,6 +151,14 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
   const activeEmployees = useMemo(() => employees.items.filter((e) => e.active), [employees.items]);
 
   const selectedServiceId = form.watch("serviceId");
+  const [watchEmployee, watchFecha, watchHora, watchPhone] = form.watch(["employeeId", "fecha", "hora", "clientPhone"]);
+  // Aviso (no bloquea): la empleada ya tiene otra cita a menos de 30 minutos.
+  const overlaps = useOverlaps(watchEmployee, `${watchFecha}T${watchHora}`);
+  const overlapName = activeEmployees.find((e) => e.id === watchEmployee)?.name ?? "La empleada";
+  // Clienta nueva con un teléfono que ya existe: se avisa ANTES de confirmar.
+  const phoneOwner = usePhoneOwner(isNewClient ? watchPhone : "");
+  // id del buscador de clienta: si la clienta falta, el foco va ahí (primer error)
+  const clientSearchId = useRef("");
   // Precio precargado desde el catálogo; editable y congelado como snapshot en la cita.
   useEffect(() => {
     const svc = activeServices.find((s) => s.id === selectedServiceId);
@@ -182,6 +192,23 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
       setConfirmOpen(false);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  /** Elige la clienta existente que ya tiene el teléfono escrito. */
+  function pickExistingClient(client: ClientOption) {
+    setSelectedClient(client);
+    setNewClientMode(false);
+    form.setValue("clientId", client.id);
+    form.setValue("clientName", client.name);
+    form.setValue("clientPhone", client.phone);
+    form.clearErrors(["clientName", "clientPhone"]);
+  }
+
+  /** Errores al enviar: si falta la clienta, el foco va al buscador (no al campo oculto). */
+  function onInvalid(errors: Partial<Record<keyof FormValues, unknown>>) {
+    if (!isNewClient && !selectedClientId && errors.clientName && clientSearchId.current) {
+      requestAnimationFrame(() => document.getElementById(clientSearchId.current)?.focus());
     }
   }
 
@@ -220,14 +247,16 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
 
       {!loading && !failed && (
         <div>
-        <form className={formStyles.form} onSubmit={form.handleSubmit(onValid)} noValidate>
+        <form className={formStyles.form} onSubmit={form.handleSubmit(onValid, onInvalid)} noValidate>
           <RequiredNote />
           <fieldset className={formStyles.fieldset}>
             <legend>Clienta</legend>
             {/* Buscador con sugerencias mientras tipea + opción de alta a demanda [7].
                 La clienta es obligatoria: se elige una existente o se crea con nombre y teléfono. */}
             <Field label="Clienta" required error={!isNewClient && !selectedClientId ? form.formState.errors.clientName?.message : undefined}>
-              {({ id, describedBy, invalid }) => (
+              {({ id, describedBy, invalid }) => {
+                clientSearchId.current = id;
+                return (
                 <ClientSearch
                   id={id}
                   selected={selectedClient}
@@ -254,7 +283,8 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
                     form.setValue("clientPhone", "");
                   }}
                 />
-              )}
+                );
+              }}
             </Field>
             {isNewClient && (
               <>
@@ -268,6 +298,12 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
                     <input id={id} aria-invalid={invalid} aria-describedby={describedBy} placeholder="+54 11 5555-1234" {...form.register("clientPhone")} />
                   )}
                 </Field>
+                {phoneOwner && (
+                  <div className={formStyles.notice} role="status">
+                    <span>Ese teléfono ya es de <strong>{phoneOwner.name}</strong>. Si es ella, usá su ficha en vez de crear otra.</span>
+                    <Button variant="secondary" size="sm" onClick={() => pickExistingClient(phoneOwner)}>Usar a {phoneOwner.name}</Button>
+                  </div>
+                )}
               </>
             )}
             <p className={formStyles.hint}>
@@ -350,6 +386,7 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
                 <textarea id={id} rows={3} maxLength={500} aria-invalid={invalid} aria-describedby={describedBy} {...form.register("notes")} />
               )}
             </Field>
+            <OverlapWarning overlaps={overlaps} employeeName={overlapName} />
           </fieldset>
 
           {/* Botonera fija al pie: "Crear cita" siempre a la vista, aunque el formulario sea largo. */}
@@ -384,6 +421,7 @@ export function NewAppointmentForm({ precarga, onCreated, onCancel, returnFocus,
             ["Empleada", pendingInput.current.summary.employee],
             ["Fecha", formatDateTime(pendingInput.current.input.dateTime)],
             ["Precio", formatMoney(pendingInput.current.input.precioCobrado ?? 0)],
+            ...(overlaps.length ? [["Aviso", `${overlapName} ya tiene ${overlaps.length === 1 ? "otra cita" : `${overlaps.length} citas`} a menos de 30 minutos`] as [string, string]] : []),
           ]}
           busy={submitting}
           onCancel={() => setConfirmOpen(false)}
