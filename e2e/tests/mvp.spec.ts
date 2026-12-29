@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, futureDay, lateTodayOrSkip, openAgenda, parseMoney, uniquePhone, waitForLoaded } from "./helpers.js";
+import { api, futureDay, lateTodayOrSkip, openAgenda, parseMoney, studioDay, uniquePhone, waitForLoaded } from "./helpers.js";
 
 /** F17 — lo que faltaba para el MVP: corregir citas, avisos antes de guardar, ficha de clienta y retiros. */
 
@@ -34,6 +34,32 @@ test("reprogramar una cita desde la ficha, con aviso de superposición", async (
   await page.getByRole("dialog", { name: "Confirmar cambios de la cita" }).getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByText("Cita actualizada.")).toBeVisible();
   await expect(page.getByText("10:15 h")).toBeVisible();
+});
+
+test("una cita pendiente de un día anterior se corrige sin moverla", async ({ page }) => {
+  // el seed deja una cita de ayer sin cerrar
+  const ayer = new Date(`${studioDay()}T12:00:00Z`);
+  ayer.setUTCDate(ayer.getUTCDate() - 1);
+  const fecha = ayer.toISOString().slice(0, 10);
+  const lista = (await (await page.request.get(api(`/api/appointments?estado=pending&fecha=${fecha}&limit=1`))).json()) as { items: Array<{ id: string }> };
+  const cita = lista.items[0];
+  test.skip(!cita, "sin citas pendientes de ayer en el seed");
+
+  await page.goto(`/agenda/cita/${cita?.id}`);
+  await waitForLoaded(page);
+  await page.getByRole("button", { name: "Editar o reprogramar" }).click();
+  const dialog = page.getByRole("dialog", { name: /Editar cita/ });
+  await dialog.getByLabel(/^Notas/).fill(`Corregida ${SUFIJO}`);
+  await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+  await page.getByRole("dialog", { name: "Confirmar cambios de la cita" }).getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Cita actualizada.")).toBeVisible();
+  await expect(page.getByText(`Corregida ${SUFIJO}`)).toBeVisible();
+
+  // moverla a otra fecha pasada, no
+  await page.getByRole("button", { name: "Editar o reprogramar" }).click();
+  await dialog.getByLabel(/^Fecha/).fill("2000-01-01");
+  await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(dialog.getByText("La cita no puede ser en el pasado").first()).toBeVisible();
 });
 
 test("corregir una cita cerrada: cambiar el medio de pago y reabrirla", async ({ page }) => {

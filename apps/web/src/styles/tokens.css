@@ -68,6 +68,9 @@
   --fs-base: 16px; /* campos (evita el zoom de iOS), párrafos, botón */
   --fs-lg: 18px;   /* título de modal, marca, h2 */
   --fs-xl: 22px;   /* h1 de página, valor de tarjeta de resumen */
+  --fs-2xl: 32px;  /* saldo de Caja y de Cuenta */
+  --fs-3xl: 36px;  /* monto de la ficha de cita; ganancia en celular */
+  --fs-4xl: 48px;  /* ganancia del período (número principal de Caja) */
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;

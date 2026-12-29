@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
 import {
-  FUTURE_COMPLETION_MESSAGE, OVERLAP_WINDOW_MIN, canComplete, conflictsQuerySchema, createCashTransferSchema, updateAppointmentSchema, updatePaymentSchema,
+  FUTURE_COMPLETION_MESSAGE, zodIssuesToApiIssues, OVERLAP_WINDOW_MIN, canComplete, conflictsQuerySchema, createCashTransferSchema, updateAppointmentSchema, updateAppointmentSchemaFor, updatePaymentSchema,
   type CashTransferInput, type UpdateAppointmentOutput,
   clientsQuerySchema, employeesQuerySchema, expensesQuerySchema, fixedExpensesToCopy, movementsQuerySchema, paymentsQuerySchema, servicesQuerySchema, studioToday,
   type ClientsQuery, type EmployeesQuery, type ExpensesQuery, type MovementsQuery, type PaymentsQuery, type ServicesQuery,
@@ -357,6 +357,9 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas, to
     const current = store.getAppointment(id);
     if (!current) throw new HttpError(404, "La cita no existe.");
     if (current.status !== "pending") throw new HttpError(409, "Solo se puede editar una cita pendiente. Reabrila primero.");
+    // la fecha no puede ser pasada, salvo que sea la que ya tenía (mismo esquema que el formulario) [2]
+    const dated = updateAppointmentSchemaFor(current.dateTime).pick({ dateTime: true }).safeParse({ dateTime: input.dateTime });
+    if (!dated.success) throw new HttpError(400, "Los datos enviados no son válidos.", zodIssuesToApiIssues(dated.error));
     const service = store.getService(input.serviceId);
     if (!service) throw new HttpError(422, "El servicio seleccionado no existe.", [{ path: "serviceId", message: "El servicio seleccionado no existe." }]);
     // se puede conservar un servicio o una empleada que después se dieron de baja, pero no elegir uno inactivo

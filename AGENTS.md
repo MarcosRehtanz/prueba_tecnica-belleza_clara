@@ -42,6 +42,6 @@ Además: **toda escritura pasa por `ConfirmDialog`** antes de guardar; borrado l
 ## Convenciones
 
 - Textos de UI, mensajes de error, comentarios y docs en español rioplatense, con tildes.
-- Estilos: solo tokens de `apps/web/src/styles/tokens.css` (nada de colores, tamaños ni sombras sueltas) y componentes de `components/ui/`. Los gráficos usan la paleta `--viz-*` validada (ver `docs/DISENO.md`).
+- Estilos: solo tokens de `apps/web/src/styles/tokens.css` (nada de colores, tamaños de letra, sombras ni capas sueltas; ver la regla "Nada suelto" de `docs/DISENO.md`) y componentes de `components/ui/`. Los gráficos usan la paleta `--viz-*` validada (ver `docs/DISENO.md`).
 - Commits: Conventional Commits en español (`feat(api): …`, `docs: …`). **Sin líneas de coautoría de agentes de IA (`Co-Authored-By`) ni pies del tipo "Generated with…"** en commits ni PRs: el uso de IA se declara en `AGENTS.md`, `CLAUDE.md` y `docs/USO_DE_IA.md`.
 - No commitear ni hacer push sin que la persona lo pida; trabajar en una rama, no en `main`.

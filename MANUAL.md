@@ -49,7 +49,7 @@ Mientras la cita está **pendiente** podés cambiarle el servicio, la empleada, 
 - En la **Lista**, botón **"Editar"** en la fila de la cita, o
 - abriendo la cita (desde el calendario o tocando el nombre de la clienta en la Lista), botón **"Editar o reprogramar"**.
 
-Hacés los cambios → **Guardar cambios** → revisás el resumen → **Confirmar**. Igual que al crearla, la fecha no puede ser pasada y te avisa si la empleada queda con otra cita muy cerca. Por eso, una cita pendiente cuya hora ya pasó solo se puede guardar si la movés a ahora o más adelante: si ya se hizo, completala en lugar de editarla. La clienta no se cambia: si la cita era de otra persona, cancelala y creá una nueva.
+Hacés los cambios → **Guardar cambios** → revisás el resumen → **Confirmar**. Igual que al crearla, no podés moverla a una fecha pasada y te avisa si la empleada queda con otra cita muy cerca. Una cita pendiente cuya hora ya pasó (por ejemplo, la de ayer que quedó sin cerrar) se puede corregir dejando su fecha y hora como están. La clienta no se cambia: si la cita era de otra persona, cancelala y creá una nueva.
 
 ### Cuándo está cada una
 La Agenda tiene cuatro vistas arriba: **Semana** (por defecto), **Día**, **Mes** y **Lista**. Con las flechas ‹ › pasás de período y **"Ir a la fecha"** salta a cualquier día. En Semana y Día, si hacés clic en un hueco del horario se abre el alta ya con esa fecha y hora escritas; si dos citas caen en el mismo horario, se ven las dos una debajo de la otra. En Mes, cada cuadrito muestra hasta tres citas (y "+N más" si hay otras); clic en el número del día lo abre en vista Día.
@@ -193,11 +193,11 @@ La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 
 | "No pudimos cargar…" con el botón **Reintentar**, o al guardar "No se pudo conectar con el servidor" | El sistema no está corriendo o se cortó la conexión | Pedí que vuelvan a correr `pnpm dev` |
 | "Esta cita ya está completada o cancelada" | Ya cerraste esa cita | Estás queriendo cambiar algo ya cerrado; revisá la lista. Si la cerraste mal, usá "Reabrir cita" en su ficha |
 | "Solo se puede editar una cita pendiente. Reabrila primero." | La cita ya está completada o cancelada | Abrí la ficha, tocá **Reabrir cita** y después editala |
-| No aparece el botón **Completar** | La cita es de un día que todavía no llegó | Se completa desde el día de la cita. Si en realidad fue hoy, editala con la fecha de hoy y una hora a partir de ahora, y completala. No se puede cargar una cita con fecha pasada |
+| No aparece el botón **Completar** | La cita es de un día que todavía no llegó | Se completa desde el día de la cita. Si en realidad ya se hizo, el sistema no deja pasarla a una fecha anterior: completala el día que figura (el ingreso cuenta en esa fecha) |
 | "Solo se puede completar una cita de hoy o de días anteriores." | Lo mismo: la cita es futura | Igual que la fila de arriba |
 | Aviso "(empleada) ya tiene otra cita a menos de 30 minutos" | Esa empleada queda con dos citas muy juntas | Si entran las dos, guardala igual; si no, cambiá la hora o la empleada |
 | "Ese teléfono ya es de (nombre)" | El número que escribiste ya es de otra clienta | Si es ella, tocá **"Usar a (nombre)"**; si no, revisá el número |
-| "La cita no puede ser en el pasado" | Fecha/hora anterior a hoy | Corregí la fecha en el formulario |
+| "La cita no puede ser en el pasado" | Elegiste una fecha u hora que ya pasó (al reprogramar, una distinta de la que tenía la cita) | Corregí la fecha en el formulario |
 | El campo marcado en rojo con un texto abajo | Falta o está mal escrito | Ajustá ese campo (los `*` son obligatorios) |
 | "Ya existe una clienta con ese teléfono (…)" | Ese número ya es de otra clienta | Buscala por nombre o teléfono y elegila de la lista |
 | "Esta cita no existe o fue eliminada" | El enlace apunta a una cita que no está | Volvé a la agenda con el botón |
