@@ -44,3 +44,6 @@ pnpm-debug.log*
 # la personal y los archivos de trabajo no
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
+
+# Respaldos locales de la base (pnpm db:backup)
+apps/api/data/backups/

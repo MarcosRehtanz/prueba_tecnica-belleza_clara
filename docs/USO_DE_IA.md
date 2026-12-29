@@ -97,3 +97,16 @@ El autor preguntó si Clientas paginaba en el servidor; no lo hacía: traía tod
 
 - **Error de la IA detectado por las E2E:** en las pestañas de Caja, buscar, filtrar o paginar volvía al Resumen. El navegador de la ruta padre (`getRouteApi("/caja").useNavigate()`) navega a `/caja` si no se le indica destino. Se corrigió indicando la pestaña (`to: "/caja/gastos"`, etc.) y la prueba ahora también verifica la ruta, no solo el parámetro.
 - **Decisiones técnicas a revisar:** los movimientos se arman con un `UNION ALL` en SQL para ordenarlos y paginarlos en la base, en vez de juntarlos en memoria; los totales de las tarjetas los calcula la API sobre todo el filtro.
+
+## Lo que faltaba para el MVP — 29/12/2026 · F17
+
+La IA implementó lo que quedaba para cerrar el MVP: editar y reprogramar citas, reabrirlas y corregir el medio de pago, completar solo desde el día de la cita, avisos de superposición y de teléfono repetido, ficha de clienta, retiros y pases entre Caja y Cuenta, respaldo de la base, CI y carga diferida por pantalla. Las decisiones de alcance fueron del autor: el calendario no se pagina; quedan fuera del MVP pagos mixtos, alquiler de box, exportación para el contador, horario configurable, portal de reservas y roles. La revisión con lector de pantalla, la prueba en un clon limpio en otra PC y el acceso del evaluador quedan como tareas del autor.
+
+Errores encontrados en esta tanda (de la IA o que los tests no veían):
+
+- **Un clon limpio no arrancaba.** `pnpm install` fallaba porque pnpm ≥ 11 ya no lee `pnpm.onlyBuiltDependencies` de `package.json` (pasó a `allowBuilds` en `pnpm-workspace.yaml`), y `packages/shared/dist` no se compilaba en ningún paso: en la máquina de desarrollo existía de antes, así que nadie lo notaba. Ahora lo compila `postinstall` y cada comando antes de correr, y la CI lo prueba desde cero.
+- **La superposición contaba 30 minutos exactos.** La diferencia con `julianday` daba 29,9999 minutos para 30 exactos y una cita a las 10:30 "chocaba" con una a las 10:00. Se redondea a minutos.
+- **El foco al título se perdía con la carga diferida.** El título de la pantalla nueva aparecía unos cuadros después y el foco no llegaba; y en desarrollo (StrictMode corre los efectos dos veces) una marca de "primera vez" hacía que el foco se moviera en la carga inicial. Ahora se busca el título nuevo durante un momento y se compara contra la última ruta atendida.
+- **La regresión visual no detectaba botones nuevos.** Con tolerancia del 1 % (unos 11.000 píxeles en escritorio) dos botones agregados pasaban en verde. Se cambió a `maxDiffPixels: 100` y aparecieron referencias que estaban viejas; se regeneraron y revisaron.
+
+- **Verificación:** shared 70 · api 93 · web 30 tests, 23 E2E y 54 capturas visuales estables en dos corridas con el límite estricto; lint, tipos y build limpios.

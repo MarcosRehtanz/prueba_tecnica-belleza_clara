@@ -10,12 +10,15 @@ import {
   type AppointmentStatus,
   type PagedAppointments,
   type PaymentMethod,
+  type ListedAppointment,
+  canComplete,
 } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useAgendaQuery, type AgendaFetcher } from "../hooks/useAgendaQuery.js";
 import { EmptyState, ErrorState, Skeleton } from "../components/states.js";
 import { Modal } from "../components/Modal.js";
 import { StatusChangeDialog } from "../components/StatusChangeDialog.js";
+import { EditAppointmentForm } from "../components/EditAppointmentForm.js";
 import { Button, IconButton } from "../components/ui/Button.js";
 import { STATUS_LOOK, StatusBadge } from "../components/ui/Badge.js";
 import { PageHeader, SegmentedControl, StatCards, layoutStyles } from "../components/ui/Layout.js";
@@ -167,6 +170,7 @@ export function AgendaPage() {
   }, [isList, data, status, search.page, navigate]);
 
   const [pending, setPending] = useState<PendingChange | null>(null);
+  const [editingAppt, setEditingAppt] = useState<ListedAppointment | null>(null);
   // Alta como modal a pantalla completa (el deep link /agenda/nueva sigue existiendo).
   const [newOpen, setNewOpen] = useState(false);
   const [newPrecarga, setNewPrecarga] = useState<{ fecha?: string; hora?: string } | undefined>();
@@ -452,8 +456,14 @@ export function AgendaPage() {
                       <td data-label="Acciones" className={tableStyles.actionsCell}>
                         {a.status === "pending" ? (
                           <div className={tableStyles.rowActions}>
-                            <Button variant="success" size="sm" icon="completar" onClick={() => setPending({ appointment: a, status: "completed" })}>
-                              Completar
+                            {/* una cita futura todavía no ocurrió: no se puede completar */}
+                            {canComplete(a.dateTime) && (
+                              <Button variant="success" size="sm" icon="completar" onClick={() => setPending({ appointment: a, status: "completed" })}>
+                                Completar
+                              </Button>
+                            )}
+                            <Button variant="secondary" size="sm" icon="editar" onClick={() => setEditingAppt(a)}>
+                              Editar<span className={layoutStyles.srOnly}> la cita de {a.clientName}</span>
                             </Button>
                             <Button variant="dangerOutline" size="sm" onClick={() => setPending({ appointment: a, status: "cancelled" })}>
                               Cancelar
@@ -489,6 +499,16 @@ export function AgendaPage() {
           status={pending.status}
           onCancel={() => setPending(null)}
           onConfirm={(paymentMethod) => void applyChange({ ...pending, paymentMethod })}
+        />
+      )}
+
+      {editingAppt && (
+        <EditAppointmentForm
+          appointment={editingAppt}
+          onClose={(saved) => {
+            setEditingAppt(null);
+            if (saved) { notify("success", "Cita actualizada."); list.retry(); calendar.retry(); }
+          }}
         />
       )}
 

@@ -4,6 +4,8 @@ Todo se maneja desde el navegador (computadora, tablet o celular). No hace falta
 
 Para empezar: pedile a quien te instaló el sistema que corra `pnpm dev` y abrí `http://localhost:5173`.
 
+**Copia de seguridad:** de vez en cuando (por ejemplo, al cerrar la semana) pedile que corra `pnpm db:backup`. Guarda una copia de todos tus datos con la fecha y la hora; se puede hacer con el sistema abierto.
+
 ![Agenda semanal](docs/manual/01-agenda-semana.png)
 
 ## 1. Primero: tus servicios y empleadas
@@ -24,15 +26,24 @@ Desde **Agenda**, botón **"Nueva cita"** (se abre una pantalla completa; podés
 1. **Clienta**: empezá a escribir su nombre o teléfono. Aparecen sugerencias mientras tipeás.
    - Si existe, hacé clic sobre ella (o llegá con las flechas ↑↓ y Enter).
    - Si no existe, elegí **"+ Nueva clienta"**: lo que escribiste pasa al campo Nombre; completá el teléfono. Se da de alta sola al guardar.
-   - Si el teléfono ya es de otra clienta, el sistema te avisa y te pide elegirla del buscador (así no se pisan datos).
+   - Si al escribir el teléfono de una clienta nueva ese número ya es de otra, aparece enseguida el aviso **"Ese teléfono ya es de (nombre)"** con el botón **"Usar a (nombre)"**: tocalo y la cita queda a nombre de ella, sin crear una clienta repetida.
+   - Si te olvidaste de elegir la clienta y tocás **Crear cita**, el cursor vuelve solo al buscador.
 2. **Servicio y empleada**: solo se listan los activos.
-3. **Fecha y hora**: elegí día y hora de inicio.
+3. **Fecha y hora**: elegí día y hora de inicio. Si esa empleada ya tiene otra cita a menos de 30 minutos, aparece un aviso con el horario, la clienta y el servicio de la otra cita. Es solo un aviso: si las dos entran (por ejemplo, un servicio corto), podés guardarla igual.
 4. **Precio cobrado**: aparece solo con el precio del servicio elegido, pero **podés cambiarlo** para esa cita (promoción, extra, descuento). Lo que pongas acá es lo que entra a la caja; no modifica la lista de precios.
 5. **Notas**: opcional ("trae su esmalte", etc.).
 6. **Crear cita** → revisá el resumen → **Confirmar**.
 
 ![Buscador de clientas](docs/manual/02-nueva-cita-buscador.png)
 ![Confirmación](docs/manual/04-confirmar-cita.png)
+
+### Cambiar o reprogramar una cita
+Mientras la cita está **pendiente** podés cambiarle el servicio, la empleada, el día y la hora, el precio cobrado y las notas:
+
+- En la **Lista**, botón **"Editar"** en la fila de la cita, o
+- abriendo la cita (desde el calendario o tocando el nombre de la clienta en la Lista), botón **"Editar o reprogramar"**.
+
+Hacés los cambios → **Guardar cambios** → revisás el resumen → **Confirmar**. Igual que al crearla, la nueva fecha no puede ser pasada y te avisa si la empleada queda con otra cita muy cerca. La clienta no se cambia: si la cita era de otra persona, cancelala y creá una nueva.
 
 ### Cuándo está cada una
 La Agenda tiene cuatro vistas arriba: **Semana** (por defecto), **Día**, **Mes** y **Lista**. Con las flechas ‹ › pasás de período y **"Ir a la fecha"** salta a cualquier día. En Semana y Día, si hacés clic en un hueco del horario se abre el alta ya con esa fecha y hora escritas; si dos citas caen en el mismo horario, se ven las dos una debajo de la otra. En Mes, cada cuadrito muestra hasta tres citas (y "+N más" si hay otras); clic en el número del día lo abre en vista Día.
@@ -45,7 +56,9 @@ Arriba de todo están los **filtros**: buscar por nombre/teléfono, estado y cat
 
 ## 3. Completar o cancelar una cita
 
-En la Lista (o abriendo la cita desde el calendario, o tocando el nombre de la clienta en la Lista) hay dos botones por cita pendiente: **Completar** y **Cancelar**. Preguntan antes de hacerlo. En el celular, cada cita de la Lista se ve como una tarjeta con los botones abajo.
+En la Lista (o abriendo la cita desde el calendario, o tocando el nombre de la clienta en la Lista) cada cita pendiente tiene los botones **Completar**, **Editar** y **Cancelar**. Preguntan antes de hacerlo. En el celular, cada cita de la Lista se ve como una tarjeta con los botones abajo.
+
+**Completar** aparece recién **desde el día de la cita** (ese día o después): una cita de mañana todavía no se hizo, así que no se puede cobrar ni contar la comisión. En la ficha de una cita futura ves desde qué día se va a poder completar.
 
 - **Completar** = el servicio se prestó y se cobró. En la ventana de confirmación elegís **¿Cómo pagó?**:
   - **Efectivo** (viene marcado): la plata entra a la **Caja** (el cajón).
@@ -53,10 +66,15 @@ En la Lista (o abriendo la cita desde el calendario, o tocando el nombre de la c
 
   Revisá el monto que aparece ("Se cobran $ …") y tocá **Confirmar**. El ingreso cuenta en la fecha de la cita, y en ese momento también queda calculada la comisión de la empleada que la atendió.
 - **Cancelar** = no cuenta como ingreso ni lleva medio de pago.
-- Una vez completada o cancelada, no se puede volver a cambiar (evita doble conteo). Si te equivocaste, creá la nota en la cita correcta o avisá: el histórico no se edita a propósito.
 
 ![Completar una cita: elegir cómo pagó](docs/manual/06a-completar-medio-de-pago.png)
 ![Ficha de la cita](docs/manual/08-ficha-cita.png)
+
+### Si te equivocaste al cerrar una cita
+Una cita completada o cancelada ya no se edita, pero desde su ficha se puede corregir:
+
+- **"Cambiar medio de pago"** (solo en completadas): si la marcaste en efectivo y era transferencia (o al revés). Elegís **¿Cómo pagó en realidad?** → **Confirmar**, y la plata pasa de la Caja a la Cuenta (o al revés).
+- **"Reabrir cita"**: la cita vuelve a **Pendiente**, como si no la hubieras cerrado. Si estaba completada, deja de contar en la caja y en la comisión de la empleada. Sirve para una cita completada o cancelada por error; después podés editarla, completarla o cancelarla bien.
 
 ## 4. Leer la caja
 
@@ -101,9 +119,9 @@ Dos tarjetas con la plata que **debería haber hoy**:
 - **Caja**: el efectivo del cajón.
 - **Cuenta**: lo que entró por transferencia (banco o billetera).
 
-El saldo suma los cobros y resta los gastos y los pagos de comisión hechos con ese medio. Es siempre el de hoy, sin importar el período elegido arriba.
+El saldo suma los cobros y resta los gastos, los pagos de comisión y los retiros hechos con ese medio; los pases entre Caja y Cuenta restan de una y suman a la otra. Es siempre el de hoy, sin importar el período elegido arriba.
 
-Abajo están los **movimientos** del período: cada cobro, gasto, pago de comisión y ajuste por arqueo, con su fecha, de qué cuenta y el monto (**+** entra, **−** sale). Con **Todas / Caja / Cuenta** filtrás, y arriba de la lista ves el total de entradas, salidas y el neto.
+Abajo están los **movimientos** del período: cada cobro, gasto, pago de comisión, ajuste por arqueo, retiro y pase entre cuentas, con su fecha, de qué cuenta y el monto (**+** entra, **−** sale). Con **Todas / Caja / Cuenta** filtrás, y arriba de la lista ves el total de entradas, salidas y el neto.
 
 #### Hacer un arqueo (contar la plata)
 
@@ -117,6 +135,15 @@ Conviene hacerlo al cerrar el día o la semana.
 4. **Registrar arqueo** → revisás el resumen → **Confirmar**.
 
 Desde ese momento el saldo pasa a ser lo que contaste, y la diferencia queda anotada en los movimientos como "Ajuste por arqueo". **El primer arqueo sirve de saldo inicial**: si empezás a usar el sistema con plata en el cajón, contala y registrala así.
+
+#### Retiros y pases entre Caja y Cuenta
+
+Hay plata que se mueve sin ser un ingreso ni un gasto del estudio. Arriba de los movimientos tenés dos botones:
+
+- **"Registrar retiro"**: plata que sacás del negocio para vos. Elegís **¿De dónde sale?** (Caja o Cuenta), el monto, la fecha y una nota opcional ("retiro de la semana") → **Registrar retiro** → **Confirmar**.
+- **"Mover entre Caja y Cuenta"**: por ejemplo, depositar el efectivo del cajón en el banco, o sacar del banco para tener cambio. Elegís **¿Desde dónde?** (la otra cuenta queda como destino), el monto y la fecha → **Registrar movimiento** → **Confirmar**.
+
+Los dos cambian el saldo de la Caja o la Cuenta, pero **no la ganancia**: no son gastos. Si cargaste uno mal, tocá **"Anular"** en su fila de movimientos y confirmá: el saldo vuelve a como estaba y el movimiento sale de la lista. Los cobros, gastos y pagos de comisión no se anulan desde acá, sino desde su pantalla.
 
 ### Gastos
 
@@ -148,7 +175,7 @@ La **liquidación** muestra, por empleada: su %, las citas completadas del perí
 
 ## 5. Clientas
 
-La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 por página. Arriba hay un buscador: escribí parte del nombre o del teléfono (con o sin espacios y guiones) y la lista se filtra sola. Para cada una ves cuántas veces vino, cuándo fue su última visita y cuánto gastó en total (solo completadas). Podés corregir nombre/teléfono con "Editar". El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
+La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 por página. Arriba hay un buscador: escribí parte del nombre o del teléfono (con o sin espacios y guiones) y la lista se filtra sola. Para cada una ves cuántas veces vino, cuándo fue su última visita y cuánto gastó en total (solo completadas). Podés corregir nombre/teléfono con "Editar". **Tocando el nombre** de una clienta se abre su ficha: cuántas citas tiene, cuándo fue la última, cuánto se le cobró en total, cuántas tiene pendientes y canceladas, y la lista de todas sus citas (de a varias por página; tocando una, abrís la cita). El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
 
 ![Clientas](docs/manual/10-clientas.png)
 
@@ -157,14 +184,20 @@ La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 
 | Qué ves | Qué significa | Qué hacer |
 |---|---|---|
 | "No se pudo conectar con el servidor" | La API no está corriendo | Pedí que vuelvan a correr `pnpm dev` |
-| "Esta cita ya está completada o cancelada" | Ya cerraste esa cita | Estás queriendo cambiar algo ya cerrado; revisá la lista |
+| "Esta cita ya está completada o cancelada" | Ya cerraste esa cita | Estás queriendo cambiar algo ya cerrado; revisá la lista. Si la cerraste mal, usá "Reabrir cita" en su ficha |
+| "Solo se puede editar una cita pendiente. Reabrila primero." | La cita ya está completada o cancelada | Abrí la ficha, tocá **Reabrir cita** y después editala |
+| No aparece el botón **Completar** | La cita es de un día que todavía no llegó | Se completa desde el día de la cita. Si en realidad fue antes, editala y corregí la fecha |
+| "Solo se puede completar una cita de hoy o de días anteriores." | Lo mismo: la cita es futura | Igual que la fila de arriba |
+| Aviso "(empleada) ya tiene otra cita a menos de 30 minutos" | Esa empleada queda con dos citas muy juntas | Si entran las dos, guardala igual; si no, cambiá la hora o la empleada |
+| "Ese teléfono ya es de (nombre)" | El número que escribiste ya es de otra clienta | Si es ella, tocá **"Usar a (nombre)"**; si no, revisá el número |
 | "La cita no puede ser en el pasado" | Fecha/hora anterior a hoy | Corregí la fecha en el formulario |
 | El campo marcado en rojo con un texto abajo | Falta o está mal escrito | Ajustá ese campo (los `*` son obligatorios) |
 | "Ya existe una clienta con ese teléfono (…)" | Ese número ya es de otra clienta | Buscala por nombre o teléfono y elegila de la lista |
 | "Esta cita no existe o fue eliminada" | El enlace apunta a una cita que no está | Volvé a la agenda con el botón |
 | "Se revirtió el cambio" | La guarda falló (caída o error del servidor) | Volvé a intentar; si persiste, anotá el horario en papel hasta restablecer la PC |
 | El arqueo dice "Faltan…" o "Sobran…" | Lo que contaste no coincide con lo registrado | Antes de confirmar, revisá si falta cargar un gasto, un pago de comisión o si alguna cita se marcó con el medio de pago equivocado. Si igual no coincide, registralo con una nota: el saldo queda en lo contado |
-| La Caja tiene mucho más efectivo del que hay en el cajón | Sacaste plata para vos o la depositaste en el banco, y eso todavía no se puede registrar | Hacé un arqueo con lo que hay en el cajón y anotá el motivo en la nota |
+| La Caja tiene mucho más efectivo del que hay en el cajón | Sacaste plata para vos o la depositaste en el banco y no lo registraste | Cargalo con **"Registrar retiro"** o **"Mover entre Caja y Cuenta"** (con la fecha en que pasó); si igual no coincide, hacé un arqueo |
+| Una cita figura en efectivo y era transferencia | Se eligió mal el medio de pago al completarla | En la ficha, **"Cambiar medio de pago"** |
 | No aparece "Repetir gastos fijos" | No estás en vista Mes, o ya están todos cargados ese mes | Elegí **Mes** arriba; si dice "ya están cargados", no hay nada para repetir |
 | "A pagar hoy" en rojo con "adelanto" | Le pagaste a la empleada más de lo que generó | Se descuenta solo de lo que vaya generando; si fue un error, anulá el pago y cargalo bien |
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { api, futureDay, openAgenda, summaryValue, uniquePhone, waitForLoaded } from "./helpers.js";
+import { api, futureDay, lateToday, openAgenda, summaryValue, uniquePhone, waitForLoaded } from "./helpers.js";
 
 /** [8] Flujo principal completo: semilla → filtrar (URL) → alta con clienta nueva →
  *  marcar completada → reflejo en caja. Un solo `pnpm test:e2e` desde la raíz. */
@@ -52,7 +52,7 @@ test("crear cita con clienta nueva y verla en la agenda", async ({ page }) => {
   await page.getByLabel(/^Búsqueda/).fill(CLIENTA);
   await expect.poll(async () => page.url(), { timeout: 5000 }).toContain("q=");
   await waitForLoaded(page);
-  await expect(page.getByRole("cell", { name: CLIENTA })).toBeVisible();
+  await expect(page.getByRole("link", { name: CLIENTA })).toBeVisible();
 });
 
 test("filtrar por estado sincroniza la URL; atrás restaura; copiar reconstruye", async ({ page, context }) => {
@@ -88,7 +88,7 @@ test("marcar completada refleja en caja; con simulación revierte", async ({ pag
   // crear una cita propia y usarla: independiente del orden/estados del seed [8]
   const nombre = `Cobro Test ${SUFIJO}`;
   const created = await (await page.request.post(api("/api/appointments"), {
-    data: { clientName: nombre, clientPhone: uniquePhone(), serviceId: "srv-3", employeeId: "emp-1", dateTime: `${futureDay("04-14")}T10:00` },
+    data: { clientName: nombre, clientPhone: uniquePhone(), serviceId: "srv-3", employeeId: "emp-1", dateTime: lateToday().dateTime }, // de hoy: las futuras no se pueden completar
   })).json();
   expect(created.status).toBe("pending");
 
@@ -120,7 +120,7 @@ test("marcar completada refleja en caja; con simulación revierte", async ({ pag
   // --- reversión ante fallo simulado: segunda cita propia, buscada por nombre único ---
   const nombre2 = `Revertir Test ${SUFIJO}`;
   await page.request.post(api("/api/appointments"), {
-    data: { clientName: nombre2, clientPhone: uniquePhone(), serviceId: "srv-3", employeeId: "emp-1", dateTime: `${futureDay("05-11")}T10:00` },
+    data: { clientName: nombre2, clientPhone: uniquePhone(), serviceId: "srv-3", employeeId: "emp-1", dateTime: lateToday().dateTime },
   });
   await page.goto(`/agenda?view=lista&q=${encodeURIComponent(nombre2)}`);
   await waitForLoaded(page);

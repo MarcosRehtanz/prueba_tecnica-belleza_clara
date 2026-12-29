@@ -195,6 +195,26 @@ export const MIGRATIONS: readonly string[] = [
   ) STRICT;
   CREATE INDEX balance_checks_account ON balance_checks (account, created_at);
   `,
+
+  // 4 — retiros de la dueña y movimientos entre Caja y Cuenta: mueven saldos
+  // pero no son ingreso ni gasto del negocio (no cambian la ganancia).
+  `
+  CREATE TABLE cash_transfers (
+    id           TEXT PRIMARY KEY,
+    kind         TEXT NOT NULL CHECK (kind IN ('withdrawal', 'transfer')),
+    from_account TEXT NOT NULL CHECK (from_account IN (${sqlList(PAYMENT_METHODS)})),
+    -- solo en transferencias, y distinta del origen
+    to_account   TEXT CHECK (to_account IS NULL OR to_account IN (${sqlList(PAYMENT_METHODS)})),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    date         TEXT NOT NULL CHECK (date GLOB ${DAY_GLOB}),
+    notes        TEXT CHECK (notes IS NULL OR length(notes) <= 200),
+    active       INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    created_at   TEXT NOT NULL DEFAULT ${NOW},
+    updated_at   TEXT NOT NULL DEFAULT ${NOW},
+    CHECK ((kind = 'withdrawal' AND to_account IS NULL) OR (kind = 'transfer' AND to_account IS NOT NULL AND to_account <> from_account))
+  ) STRICT;
+  CREATE INDEX cash_transfers_date ON cash_transfers (date);
+  `,
 ];
 
 /** Configura la conexión y aplica las migraciones pendientes. */

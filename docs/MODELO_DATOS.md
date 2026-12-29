@@ -112,11 +112,24 @@ erDiagram
         text notes "NULL o <= 200"
         text created_at "ordena arqueos del mismo día"
     }
+
+    CASH_TRANSFERS {
+        text id PK
+        text kind "CHECK: withdrawal (retiro)|transfer (pase)"
+        text from_account "CHECK: cash|transfer"
+        text to_account "solo en pases: cash|transfer, distinta del origen"
+        integer amount_cents "CHECK > 0"
+        text date "AAAA-MM-DD"
+        text notes "NULL o <= 200"
+        boolean active "anulado = 0, default true"
+        text created_at
+        text updated_at
+    }
 ```
 
-`BALANCE_CHECKS` no tiene claves foráneas: la "cuenta" es uno de los dos medios
-de pago (`cash` = Caja, el cajón; `transfer` = Cuenta, banco o billetera
-virtual), no una tabla.
+`BALANCE_CHECKS` y `CASH_TRANSFERS` no tienen claves foráneas: la "cuenta" es
+uno de los dos medios de pago (`cash` = Caja, el cajón; `transfer` = Cuenta,
+banco o billetera virtual), no una tabla.
 
 ## Relaciones y cardinalidad
 
@@ -128,7 +141,7 @@ virtual), no una tabla.
 | Categoría de gasto → Gastos | 1 a 0..N | `expenses.category_id` → `expense_categories.id`, `ON DELETE RESTRICT` |
 | Empleada → Gastos | 0..1 a 0..N (opcional) | `expenses.employee_id` → `employees.id`, `ON DELETE RESTRICT`; al asignarla debe estar activa |
 | Empleada → Pagos de comisión | 1 a 0..N | `commission_payments.employee_id` → `employees.id`, `ON DELETE RESTRICT`; se le puede pagar a una empleada dada de baja (se le sigue debiendo) |
-| Medio de pago → Caja / Cuenta | enum | `payment_method` en citas, gastos y pagos de comisión, y `account` en arqueos: `cash` → Caja, `transfer` → Cuenta (`CHECK`) |
+| Medio de pago → Caja / Cuenta | enum | `payment_method` en citas, gastos y pagos de comisión, `account` en arqueos y `from_account`/`to_account` en retiros y pases: `cash` → Caja, `transfer` → Cuenta (`CHECK`) |
 | Rubro de un gasto | opcional | `expenses.service_category`: una de las 6 categorías de servicio (`CHECK`). Cruza con las citas vía `services.category` para la ganancia por rubro |
 
 `RESTRICT` porque nada se borra de verdad (baja lógica con `active`): si alguien
@@ -163,6 +176,14 @@ huérfanas.
   completando la misma cita ya no pueden pisarse. La misma sentencia guarda el
   medio de pago y copia el `commission_pct` actual de la empleada (subconsulta),
   sin "leer y después escribir".
+- **Correcciones con la misma idea** (F17): editar una cita (`… WHERE id = ? AND
+  status = 'pending'`), reabrirla (`status IN ('completed', 'cancelled')` →
+  `pending`, con `payment_method` y `commission_pct` en `NULL`, como exigen los
+  triggers) y cambiar el medio de pago (`status = 'completed'`) son un solo
+  `UPDATE` condicionado al estado: si otra pestaña la cambió en el medio, 409.
+- **Superposición** (F17): `round(abs(julianday(a) − julianday(b)) × 1440)`
+  da la distancia en minutos entre dos citas; sin el `round`, 30 minutos exactos
+  daban 29,9999 y contaban como superpuestas.
 - **Índices previstos**: `appointments(date_time)` (orden y rango del
   calendario), `appointments(client_id)`, `appointments(service_id)`,
   `appointments(status)`, `expenses(date)`.
@@ -174,6 +195,7 @@ huérfanas.
 | 1 | Modelo inicial: servicios, empleadas, clientas, citas, gastos (categoría como texto) |
 | 2 | Gastos relacionados: tabla `expense_categories` (las categorías de texto existentes se convierten en filas, unificando mayúsculas/espacios), `expenses.category_id`, `service_category` y `employee_id`. Reconstruye `expenses` conservando todos los datos (SQLite no permite agregar claves foráneas a una tabla existente) |
 | 3 | Caja y cuenta, comisiones y gastos fijos (detalle abajo). Solo `ADD COLUMN` y tablas nuevas: no hay claves foráneas nuevas en tablas existentes, así que no hace falta reconstruir ninguna |
+| 4 | Retiros de la dueña y pases entre Caja y Cuenta: tabla nueva `cash_transfers` (detalle abajo). No toca tablas existentes |
 
 ### Migración 3 en detalle
 
@@ -192,6 +214,24 @@ huérfanas.
   o comisión, o si una no completada los tiene. Un `CHECK` de una columna
   agregada con `ALTER TABLE` no puede mirar otra columna (`status`), por eso la
   regla vive en triggers.
+
+### Migración 4 en detalle
+
+- **Tabla nueva** `cash_transfers` (índice por `date`), con baja lógica
+  (`active`): anular un retiro o un pase no lo borra.
+- **Regla en la base** (`CHECK` de tabla, que sí puede mirar varias columnas
+  porque la tabla es nueva):
+
+  ```sql
+  CHECK ((kind = 'withdrawal' AND to_account IS NULL)
+      OR (kind = 'transfer' AND to_account IS NOT NULL AND to_account <> from_account))
+  ```
+
+  Un retiro solo tiene origen; un pase tiene origen y destino distintos. Además,
+  `amount_cents > 0`, cuentas dentro de `cash`/`transfer` y nota hasta 200.
+- **Sin datos anteriores que convertir:** antes de esta migración no había forma
+  de registrar retiros ni pases.
+
 ## Cálculos de caja
 
 Todo se calcula en centavos enteros y se convierte a pesos al final.
@@ -220,9 +260,12 @@ saldo = cobros de citas completadas con ese medio
       − gastos activos pagados con ese medio
       − pagos de comisión activos con ese medio
       + Σ (contado − esperado) de los arqueos de esa cuenta
+      − retiros y pases activos que salen de esa cuenta (from_account)
+      + pases activos que entran a esa cuenta (to_account)
 ```
 
-Lo fechado a futuro (un gasto cargado para mañana) todavía no movió plata. Las
+Un retiro o pase anulado (`active = 0`) no cuenta. Lo fechado a futuro (un
+gasto cargado para mañana) todavía no movió plata. Las
 citas cuentan por su fecha, no por el día en que se marcaron completadas. Con
 `SEED_TODAY` (demo con fecha fija) ese "hoy" es el fijado.
 
@@ -242,7 +285,10 @@ aparece como "Ajuste por arqueo".
 comisión cuando se completa (aunque todavía no se haya pagado) y los gastos por
 su fecha. Ganancia = ingresos − comisiones − gastos (fijos + variables). Los
 pagos de comisión no entran acá (ya se contó la comisión generada); sí mueven el
-saldo de Caja o Cuenta.
+saldo de Caja o Cuenta. Lo mismo los **retiros y pases** (migración 4): no son
+ingreso ni gasto del negocio, así que no cambian la ganancia ni el punto de
+equilibrio; solo los saldos y los movimientos (un pase aparece dos veces: sale
+de una cuenta y entra a la otra).
 
 ```text
 margen           = 1 − (comisiones + gastos variables) ÷ ingresos
@@ -269,9 +315,6 @@ totales.
   una tabla permitiría que la dueña cree las suyas (y los rubros de los gastos
   pasarían a apuntarle por clave foránea).
 - **Usuarios y roles**: PosMVP (login de empleadas).
-- **Retiros de la dueña y movimientos entre Caja y Cuenta** (depositar el
-  efectivo en el banco): hoy no existen, así que el efectivo se acumula en Caja.
-  Propuesta: una tabla de movimientos con origen y destino.
 - **Alquiler de box** (la empleada le paga al estudio un fijo en lugar de cobrar
   comisión): hoy solo hay comisión por porcentaje.
 - **Pagos mixtos** (parte efectivo, parte transferencia): hoy un medio por cita.
@@ -279,4 +322,5 @@ totales.
 
 Ya resuelto en la migración 3 (antes no estaba en el modelo): medio de pago,
 comisiones con pagos, saldos de Caja y Cuenta con arqueos, gastos fijos y
-variables, y precio de lista para medir descuentos.
+variables, y precio de lista para medir descuentos. En la migración 4: retiros
+de la dueña y pases entre Caja y Cuenta.

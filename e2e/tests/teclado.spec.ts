@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { futureDay, openAgenda, uniquePhone, waitForLoaded } from "./helpers.js";
+import { futureDay, lateToday, openAgenda, uniquePhone, waitForLoaded } from "./helpers.js";
 
 /** [7] El flujo principal completo (filtrar → crear con clienta nueva → completar) solo con teclado. */
 test("flujo principal operable 100% por teclado", async ({ page }) => {
@@ -31,8 +31,10 @@ test("flujo principal operable 100% por teclado", async ({ page }) => {
   await dialog.getByLabel(/^Teléfono/).fill(uniquePhone());
   await dialog.locator("select").nth(0).selectOption({ index: 1 });
   await dialog.locator("select").nth(1).selectOption({ index: 1 });
-  await dialog.locator('input[type="date"]').fill(futureDay("06-09"));
-  await dialog.locator('input[type="time"]').fill("09:30");
+  // hoy a última hora: se puede crear (todavía no pasó) y completar (es de hoy)
+  const cuando = lateToday();
+  await dialog.locator('input[type="date"]').fill(cuando.date);
+  await dialog.locator('input[type="time"]').fill(cuando.time);
 
   // submit por teclado y confirmación del modal apilado con Enter
   await dialog.getByRole("button", { name: "Crear cita" }).focus();
@@ -53,7 +55,7 @@ test("flujo principal operable 100% por teclado", async ({ page }) => {
   await page.getByRole("button", { name: "Lista", exact: true }).focus();
   await page.keyboard.press("Enter");
   await waitForLoaded(page);
-  await expect(page.getByRole("cell", { name: nombre })).toBeVisible();
+  await expect(page.getByRole("link", { name: nombre })).toBeVisible();
 
   // completar la fila: foco en el botón y Enter → confirmar con Escape primero… (Enter directo)
   const completar = page.getByRole("row", { name: new RegExp(nombre) }).getByRole("button", { name: /Completar/ });
@@ -135,8 +137,8 @@ test("accesibilidad: títulos, h1, foco al cambiar de pantalla y modal con zoom 
   await page.goto("/agenda?view=mes");
   const hoy = page.locator('button[aria-current="date"]');
   await hoy.focus();
-  const anillo = await hoy.locator("span").evaluate((el) => getComputedStyle(el).boxShadow);
-  expect(anillo).not.toBe("none");
+  // el anillo tiene transición: se espera a que se dibuje (no al primer cuadro)
+  await expect.poll(() => hoy.locator("span").evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
 
   // zoom 200 % (1366×768 → 683×384): el modal entra y scrollea (WCAG 1.4.10)
   await page.setViewportSize({ width: 683, height: 384 });

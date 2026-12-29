@@ -5,6 +5,7 @@ import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from "node:sqli
 import {
   APPOINTMENT_STATUSES,
   EXPENSE_KINDS,
+  MOVEMENT_KINDS,
   PAYMENT_METHODS,
   SERVICE_CATEGORIES,
   fixedExpensesToCopy,
@@ -31,6 +32,8 @@ import {
   type Paged,
   type PaymentsQuery,
   type ServicesQuery,
+  type CashTransfer,
+  type CashTransferInput,
   type Appointment,
   type AppointmentStatus,
   type CashSummary,
@@ -50,6 +53,7 @@ import {
   type AppointmentPage,
   type AppointmentQuery,
   type ClientWithStats,
+  type AppointmentEdit,
   type DataSet,
   type DayRange,
   type NewAppointment,
@@ -322,6 +326,7 @@ export class SqliteStore implements Store {
         this.insertAppointment({ ...a, commissionPct, clientId: clientIdMap.get(a.clientId) ?? a.clientId });
       }
       for (const p of data.commissionPayments ?? []) this.insertCommissionPayment(p.id, p);
+      for (const t of data.cashTransfers ?? []) this.insertCashTransfer(t.id, t);
       // arqueos en orden: cada uno compara contra el saldo calculado hasta su día
       for (const c of [...(data.balanceChecks ?? [])].sort((x, y) => x.date.localeCompare(y.date))) {
         this.insertBalanceCheck(c.id, { ...c, createdAt: `${c.date}T23:59:00.000Z` });
@@ -415,6 +420,9 @@ export class SqliteStore implements Store {
       lastVisit: optStr(r, "last_visit"),
       totalCompleted: fromCents(num(r, "completed_cents")),
     }));
+  }
+  getClientWithStats(id: string): ClientWithStats | undefined {
+    return this.clientStats("WHERE c.id = ?", [id])[0];
   }
   listClientsWithStats(): ClientWithStats[] {
     return this.clientStats("", []);
@@ -592,6 +600,7 @@ export class SqliteStore implements Store {
     }
     if (query.status) { where.push("a.status = ?"); params.push(query.status); }
     if (query.employeeId) { where.push("a.employee_id = ?"); params.push(query.employeeId); }
+    if (query.clientId) { where.push("a.client_id = ?"); params.push(query.clientId); }
     if (query.category) { where.push("s.category = ?"); params.push(query.category); }
     if (query.fecha) { where.push("substr(a.date_time, 1, 10) = ?"); params.push(query.fecha); }
     // rango inclusivo por día: de las 00:00 del primero a las 23:59 del último (texto AAAA-MM-DDTHH:mm ordena como tiempo)
@@ -677,6 +686,51 @@ export class SqliteStore implements Store {
     if (!changed) return { ok: false, reason: "conflict" };
     return { ok: true, appointment: toAppointment(row) };
   }
+  /** Resultado de una actualización condicionada al estado: no existe / conflicto / la cita nueva. */
+  private conditional(id: string, changed: number): StatusTransition {
+    const row = this.one("SELECT * FROM appointments WHERE id = ?", id);
+    if (!row) return { ok: false, reason: "not_found" };
+    if (!changed) return { ok: false, reason: "conflict" };
+    return { ok: true, appointment: toAppointment(row) };
+  }
+
+  updateAppointment(id: string, input: AppointmentEdit): StatusTransition {
+    const changed = this.run(
+      `UPDATE appointments
+       SET service_id = ?, employee_id = ?, date_time = ?, precio_cobrado_cents = ?, list_price_cents = ?, notes = ?, updated_at = ?
+       WHERE id = ? AND status = 'pending'`,
+      [input.serviceId, input.employeeId, input.dateTime, toCents(input.precioCobrado), toCents(input.listPrice), input.notes ?? null, nowIso(), id],
+    );
+    return this.conditional(id, changed);
+  }
+
+  reopenAppointment(id: string): StatusTransition {
+    // volver a pendiente borra el cobro: la caja y las comisiones dejan de contarla
+    const changed = this.run(
+      "UPDATE appointments SET status = 'pending', payment_method = NULL, commission_pct = NULL, updated_at = ? WHERE id = ? AND status IN ('completed', 'cancelled')",
+      [nowIso(), id],
+    );
+    return this.conditional(id, changed);
+  }
+
+  updatePaymentMethod(id: string, paymentMethod: PaymentMethod): StatusTransition {
+    const changed = this.run("UPDATE appointments SET payment_method = ?, updated_at = ? WHERE id = ? AND status = 'completed'", [paymentMethod, nowIso(), id]);
+    return this.conditional(id, changed);
+  }
+
+  findConflicts(employeeId: string, dateTime: string, windowMin: number, excludeId?: string): ListedAppointment[] {
+    // `AAAA-MM-DDTHH:mm` lo entiende julianday(): diferencia en minutos, redondeada
+    // (sin redondear, 30 minutos exactos daban 29,9999 y contaban como superposición)
+    return this.all(
+      `SELECT a.*, s.name AS service_name, e.name AS employee_name
+       FROM appointments a JOIN services s ON s.id = a.service_id JOIN employees e ON e.id = a.employee_id
+       WHERE a.employee_id = ? AND a.status <> 'cancelled' AND a.id <> ?
+         AND round(abs(julianday(a.date_time) - julianday(?)) * 1440) < ?
+       ORDER BY a.date_time`,
+      employeeId, excludeId ?? "", dateTime, windowMin,
+    ).map(toListed);
+  }
+
 
   // -------------------------------------------------------------------- caja
 
@@ -889,6 +943,8 @@ export class SqliteStore implements Store {
        - (SELECT coalesce(sum(amount_cents), 0) FROM expenses WHERE active = 1 AND payment_method = ?1 AND date <= ?2)
        - (SELECT coalesce(sum(amount_cents), 0) FROM commission_payments WHERE active = 1 AND payment_method = ?1 AND date <= ?2)
        + (SELECT coalesce(sum(counted_cents - expected_cents), 0) FROM balance_checks WHERE account = ?1 AND date <= ?2)
+       - (SELECT coalesce(sum(amount_cents), 0) FROM cash_transfers WHERE active = 1 AND from_account = ?1 AND date <= ?2)
+       + (SELECT coalesce(sum(amount_cents), 0) FROM cash_transfers WHERE active = 1 AND to_account = ?1 AND date <= ?2)
        AS cents`,
       account, upTo,
     );
@@ -912,13 +968,15 @@ export class SqliteStore implements Store {
     return { cash: balance("cash"), transfer: balance("transfer") };
   }
 
-  private insertBalanceCheck(id: string, c: { account: PaymentMethod; counted: number; date: string; notes?: string; createdAt?: string }): BalanceCheck {
+  /** `counted` = lo contado; o `difference` (contado − esperado), que usa la importación del seed. */
+  private insertBalanceCheck(id: string, c: { account: PaymentMethod; counted?: number; difference?: number; date: string; notes?: string; createdAt?: string }): BalanceCheck {
     return this.transaction(() => {
       // lo esperado se calcula DENTRO de la transacción: nadie escribe en el medio
       const expected = this.balanceAt(c.account, c.date);
+      const counted = c.counted !== undefined ? toCents(c.counted) : expected + toCents(c.difference ?? 0);
       this.run(
         "INSERT INTO balance_checks (id, account, date, expected_cents, counted_cents, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [id, c.account, c.date, expected, toCents(c.counted), c.notes ?? null, c.createdAt ?? nowIso()],
+        [id, c.account, c.date, expected, counted, c.notes ?? null, c.createdAt ?? nowIso()],
       );
       const row = this.one("SELECT * FROM balance_checks WHERE id = ?", id);
       if (!row) throw new Error("El arqueo recién creado no se encontró");
@@ -938,31 +996,48 @@ export class SqliteStore implements Store {
     const exp = rangeWhere(range, "x.date");
     const pay = rangeWhere(range, "p.date");
     const chk = rangeWhere(range, "b.date");
+    const trf = rangeWhere(range, "t.date");
     const sql = `
       SELECT 'cobro-' || a.id AS id, 'income' AS kind, substr(a.date_time, 1, 10) AS date, substr(a.date_time, 12, 5) AS time,
-             a.client_name_snapshot || ' · ' || s.name AS description, a.payment_method AS account, a.precio_cobrado_cents AS cents
+             a.client_name_snapshot || ' · ' || s.name AS description, a.payment_method AS account, a.precio_cobrado_cents AS cents,
+             NULL AS transfer_id
       FROM appointments a JOIN services s ON s.id = a.service_id
       WHERE ${and(["a.status = 'completed'", ...appt.where])}
       UNION ALL
-      SELECT 'gasto-' || x.id, 'expense', x.date, NULL, x.concept || ' · ' || c.name, x.payment_method, -x.amount_cents
+      SELECT 'gasto-' || x.id, 'expense', x.date, NULL, x.concept || ' · ' || c.name, x.payment_method, -x.amount_cents, NULL
       FROM expenses x JOIN expense_categories c ON c.id = x.category_id
       WHERE ${and(["x.active = 1", ...exp.where])}
       UNION ALL
-      SELECT 'comision-' || p.id, 'commission', p.date, NULL, 'Comisión de ' || e.name || coalesce(' · ' || p.notes, ''), p.payment_method, -p.amount_cents
+      SELECT 'comision-' || p.id, 'commission', p.date, NULL, 'Comisión de ' || e.name || coalesce(' · ' || p.notes, ''), p.payment_method, -p.amount_cents, NULL
       FROM commission_payments p JOIN employees e ON e.id = p.employee_id
       WHERE ${and(["p.active = 1", ...pay.where])}
       UNION ALL
-      SELECT 'arqueo-' || b.id, 'adjustment', b.date, studio_hhmm(b.created_at), 'Arqueo' || coalesce(' · ' || b.notes, ''), b.account, b.counted_cents - b.expected_cents
+      SELECT 'arqueo-' || b.id, 'adjustment', b.date, studio_hhmm(b.created_at), 'Arqueo' || coalesce(' · ' || b.notes, ''), b.account, b.counted_cents - b.expected_cents, NULL
       FROM balance_checks b
-      WHERE ${and(chk.where)}`;
-    return { sql, params: [...appt.params, ...exp.params, ...pay.params, ...chk.params] };
+      WHERE ${and(chk.where)}
+      UNION ALL
+      SELECT 'retiro-' || t.id, 'withdrawal', t.date, NULL, 'Retiro de la dueña' || coalesce(' · ' || t.notes, ''), t.from_account, -t.amount_cents, t.id
+      FROM cash_transfers t
+      WHERE ${and(["t.active = 1", "t.kind = 'withdrawal'", ...trf.where])}
+      UNION ALL
+      SELECT 'pase-sale-' || t.id, 'transfer', t.date, NULL, 'Pasado a ' || CASE t.to_account WHEN 'cash' THEN 'Caja' ELSE 'Cuenta' END || coalesce(' · ' || t.notes, ''), t.from_account, -t.amount_cents, t.id
+      FROM cash_transfers t
+      WHERE ${and(["t.active = 1", "t.kind = 'transfer'", ...trf.where])}
+      UNION ALL
+      SELECT 'pase-entra-' || t.id, 'transfer', t.date, NULL, 'Recibido de ' || CASE t.from_account WHEN 'cash' THEN 'Caja' ELSE 'Cuenta' END || coalesce(' · ' || t.notes, ''), t.to_account, t.amount_cents, t.id
+      FROM cash_transfers t
+      WHERE ${and(["t.active = 1", "t.kind = 'transfer'", ...trf.where])}`;
+    return { sql, params: [...appt.params, ...exp.params, ...pay.params, ...chk.params, ...trf.params, ...trf.params, ...trf.params] };
   }
 
   private toMovement(r: Row): CashMovement {
     const kind = str(r, "kind");
-    const found = (["income", "expense", "commission", "adjustment"] as const).find((k) => k === kind);
+    const found = MOVEMENT_KINDS.find((k) => k === kind);
     if (!found) throw new Error(`Tipo de movimiento desconocido: ${kind}`);
-    return { id: str(r, "id"), kind: found, date: str(r, "date"), time: optStr(r, "time"), description: str(r, "description"), account: method(r, "account"), amount: fromCents(num(r, "cents")) };
+    return {
+      id: str(r, "id"), kind: found, date: str(r, "date"), time: optStr(r, "time"), description: str(r, "description"),
+      account: method(r, "account"), amount: fromCents(num(r, "cents")), transferId: optStr(r, "transfer_id"),
+    };
   }
 
   /** Más recientes primero; dentro del día, por hora (sin hora al final). */
@@ -991,5 +1066,37 @@ export class SqliteStore implements Store {
       ...u.params,
     )) summary[method(r, "account")] = { in: fromCents(num(r, "inflow")), out: fromCents(num(r, "outflow")) };
     return { items, total, page: w.page, totalPages: w.totalPages, summary };
+  }
+
+  // ------------------------------------------- retiros y transferencias
+
+  private toTransfer(r: Row): CashTransfer {
+    const kind = str(r, "kind") === "transfer" ? "transfer" : "withdrawal";
+    return {
+      id: str(r, "id"), kind, from: method(r, "from_account"), to: optMethod(r, "to_account"),
+      amount: fromCents(num(r, "amount_cents")), date: str(r, "date"), notes: optStr(r, "notes"), active: bool(r, "active"),
+    };
+  }
+  getCashTransfer(id: string): CashTransfer | undefined {
+    const r = this.one("SELECT * FROM cash_transfers WHERE id = ?", id);
+    return r ? this.toTransfer(r) : undefined;
+  }
+  private insertCashTransfer(id: string, input: { kind: "withdrawal" | "transfer"; from: PaymentMethod; to?: PaymentMethod; amount: number; date: string; notes?: string }): void {
+    this.run(
+      "INSERT INTO cash_transfers (id, kind, from_account, to_account, amount_cents, date, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [id, input.kind, input.from, input.kind === "transfer" ? (input.to ?? null) : null, toCents(input.amount), input.date, input.notes ?? null],
+      "to",
+    );
+  }
+  addCashTransfer(input: CashTransferInput): CashTransfer {
+    const id = newId("mov");
+    this.insertCashTransfer(id, input);
+    const created = this.getCashTransfer(id);
+    if (!created) throw new Error("El movimiento recién creado no se encontró");
+    return created;
+  }
+  deactivateCashTransfer(id: string): CashTransfer | undefined {
+    const changed = this.run("UPDATE cash_transfers SET active = 0, updated_at = ? WHERE id = ?", [nowIso(), id]);
+    return changed ? this.getCashTransfer(id) : undefined;
   }
 }

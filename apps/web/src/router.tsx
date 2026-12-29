@@ -1,18 +1,26 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/react-router";
 import { RootLayout, NotFoundPage, RouteErrorPage } from "./routes/__root.js";
 import { AgendaPage } from "./routes/agenda.js";
-import { ServiciosPage } from "./routes/servicios.js";
-import { EmpleadasPage } from "./routes/empleadas.js";
-import { ClientasPage } from "./routes/clientas.js";
-import { CajaLayout, CajaResumenPage } from "./routes/caja.js";
-import { CajaCuentasPage } from "./routes/caja.cuentas.js";
-import { CajaGastosPage } from "./routes/caja.gastos.js";
-import { CajaComisionesPage } from "./routes/caja.comisiones.js";
 import { AgendaNuevaPage } from "./routes/agenda.nueva.js";
-import { AgendaCitaPage } from "./routes/agenda.cita.js";
 import {
   agendaCitaSearchSchema, agendaNuevaSearchSchema, agendaSearchSchema, cajaSearchSchema, clientasSearchSchema, empleadasSearchSchema, serviciosSearchSchema,
 } from "@belleza-clara/shared";
+
+/*
+ * Carga diferida por pantalla: la Agenda (pantalla de inicio) viaja en el
+ * paquete principal; el resto se descarga recién cuando se abre (antes todo
+ * iba en un único archivo de ~570 KB).
+ */
+const ServiciosPage = lazyRouteComponent(() => import("./routes/servicios.js"), "ServiciosPage");
+const EmpleadasPage = lazyRouteComponent(() => import("./routes/empleadas.js"), "EmpleadasPage");
+const ClientasPage = lazyRouteComponent(() => import("./routes/clientas.js"), "ClientasPage");
+const ClientaFichaPage = lazyRouteComponent(() => import("./routes/clientas.ficha.js"), "ClientaFichaPage");
+const AgendaCitaPage = lazyRouteComponent(() => import("./routes/agenda.cita.js"), "AgendaCitaPage");
+const CajaLayout = lazyRouteComponent(() => import("./routes/caja.js"), "CajaLayout");
+const CajaResumenPage = lazyRouteComponent(() => import("./routes/caja.js"), "CajaResumenPage");
+const CajaCuentasPage = lazyRouteComponent(() => import("./routes/caja.cuentas.js"), "CajaCuentasPage");
+const CajaGastosPage = lazyRouteComponent(() => import("./routes/caja.gastos.js"), "CajaGastosPage");
+const CajaComisionesPage = lazyRouteComponent(() => import("./routes/caja.comisiones.js"), "CajaComisionesPage");
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -46,6 +54,12 @@ const agendaCitaRoute = createRoute({
 // Listados paginados en el servidor: búsqueda y página en la URL [4].
 const serviciosRoute = createRoute({ getParentRoute: () => rootRoute, path: "/servicios", component: ServiciosPage, validateSearch: (search) => serviciosSearchSchema.parse(search) });
 const empleadasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/empleadas", component: EmpleadasPage, validateSearch: (search) => empleadasSearchSchema.parse(search) });
+const clientaFichaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/clientas/$id",
+  component: ClientaFichaPage,
+  validateSearch: (search) => empleadasSearchSchema.parse(search), // solo `page` (historial)
+});
 const clientasRoute = createRoute({ getParentRoute: () => rootRoute, path: "/clientas", component: ClientasPage, validateSearch: (search) => clientasSearchSchema.parse(search) });
 // Caja: el período vive en la URL (validado con Zod, valores inválidos se
 // descartan) y lo comparten sus cuatro pestañas.
@@ -70,7 +84,7 @@ const devRoutes = import.meta.env.DEV
   : [];
 
 const routeTree = rootRoute.addChildren([
-  indexRoute, agendaRoute, agendaNuevaRoute, agendaCitaRoute, serviciosRoute, empleadasRoute, clientasRoute, cajaRoute.addChildren(cajaTabs),
+  indexRoute, agendaRoute, agendaNuevaRoute, agendaCitaRoute, serviciosRoute, empleadasRoute, clientasRoute, clientaFichaRoute, cajaRoute.addChildren(cajaTabs),
   ...devRoutes,
 ]);
 

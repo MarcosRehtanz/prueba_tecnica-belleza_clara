@@ -10,6 +10,9 @@ import {
   accountBalancesSchema,
   balanceCheckSchema,
   cashMovementSchema,
+  cashTransferSchema,
+  createCashTransferSchema,
+  updateAppointmentSchema,
   clientWithStatsSchema,
   clientsQuerySchema,
   clientsSummarySchema,
@@ -124,3 +127,9 @@ export type PaymentsQuery = z.output<typeof paymentsQuerySchema>;
 export type ExpensesPage = Paged<Expense> & { summary: ExpensesSummary };
 /** Página de movimientos con entradas/salidas por cuenta del período. */
 export type MovementsPage = Paged<CashMovement> & { summary: MovementsSummary };
+
+export type CashTransfer = z.infer<typeof cashTransferSchema>;
+export type CreateCashTransferInput = z.input<typeof createCashTransferSchema>;
+export type CashTransferInput = z.output<typeof createCashTransferSchema>;
+export type UpdateAppointmentInput = z.input<typeof updateAppointmentSchema>;
+export type UpdateAppointmentOutput = z.output<typeof updateAppointmentSchema>;

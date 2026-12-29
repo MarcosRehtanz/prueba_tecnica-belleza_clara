@@ -1,5 +1,7 @@
 import { Router, type Request } from "express";
 import {
+  FUTURE_COMPLETION_MESSAGE, OVERLAP_WINDOW_MIN, canComplete, conflictsQuerySchema, createCashTransferSchema, updateAppointmentSchema, updatePaymentSchema,
+  type CashTransferInput, type UpdateAppointmentOutput,
   clientsQuerySchema, employeesQuerySchema, expensesQuerySchema, fixedExpensesToCopy, movementsQuerySchema, paymentsQuerySchema, servicesQuerySchema, studioToday,
   type ClientsQuery, type EmployeesQuery, type ExpensesQuery, type MovementsQuery, type PaymentsQuery, type ServicesQuery,
 } from "@belleza-clara/shared";
@@ -115,6 +117,17 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
   // También la usa el buscador de clienta del alta de cita (`?q=…&limit=8`).
   router.get("/clients", validate(clientsQuerySchema, "query"), (req, res) => res.json(store.queryClients(req.query as unknown as ClientsQuery)));
   router.get("/clients/summary", (_req, res) => res.json(store.clientsSummary()));
+  // ¿Ya existe una clienta con ese teléfono? (alta de cita: avisar ANTES de confirmar)
+  router.get("/clients/lookup", (req, res) => {
+    const phone = typeof req.query.phone === "string" ? req.query.phone : "";
+    res.json({ client: phone.replace(/[^0-9]/g, "").length >= 6 ? (store.findClientByPhone(phone) ?? null) : null });
+  });
+  // Ficha de clienta con su historial agregado (las citas: /appointments?clientId=)
+  router.get("/clients/:id", (req, res) => {
+    const client = store.getClientWithStats(String(req.params.id));
+    if (!client) throw new HttpError(404, "La clienta no existe.");
+    res.json(client);
+  });
   router.post("/clients", validate(schemas.createClient), (req, res) => {
     const input = req.body as CreateClientInput;
     const conflict = phoneConflict(store, input.phone, "phone");
@@ -194,6 +207,16 @@ export function catalogRouter(store: Store, schemas: CatalogSchemas, today: () =
     res.status(201).json(store.addBalanceCheck({ account: b.account, counted: b.counted, notes: b.notes, date: today() }));
   });
 
+  // Retiros de la dueña y movimientos entre Caja y Cuenta (no son ingreso ni gasto).
+  router.post("/cash/transfers", validate(createCashTransferSchema), (req, res) => {
+    res.status(201).json(store.addCashTransfer(req.body as CashTransferInput));
+  });
+  router.delete("/cash/transfers/:id", (req, res) => {
+    const updated = store.deactivateCashTransfer(String(req.params.id));
+    if (!updated) throw new HttpError(404, "El movimiento no existe.");
+    res.json(updated);
+  });
+
   // Comisiones: liquidación del período y pagos a las empleadas.
   router.get("/commissions", (req, res) => res.json(store.commissionReport(queryRange(req))));
   router.get("/commission-payments", validate(paymentsQuerySchema, "query"), (req, res) => res.json(store.queryCommissionPayments(req.query as unknown as PaymentsQuery)));
@@ -221,8 +244,21 @@ interface AppointmentSchemas {
   updateStatus: Schema;
 }
 
-export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): Router {
+/** Traduce el resultado de una actualización condicionada al estado a la respuesta HTTP. */
+function sendTransition(result: ReturnType<Store["reopenAppointment"]>, conflictMessage: string, res: import("express").Response): void {
+  if (!result.ok && result.reason === "not_found") throw new HttpError(404, "La cita no existe.");
+  if (!result.ok) throw new HttpError(409, conflictMessage);
+  res.json(result.appointment);
+}
+
+export function appointmentsRouter(store: Store, schemas: AppointmentSchemas, today: () => string = studioToday): Router {
   const router = Router();
+
+  // Citas de la misma empleada a menos de OVERLAP_WINDOW_MIN minutos (aviso, no bloqueo).
+  router.get("/appointments/conflicts", validate(conflictsQuerySchema, "query"), (req, res) => {
+    const q = req.query as unknown as { employeeId: string; dateTime: string; excludeId?: string };
+    res.json(store.findConflicts(q.employeeId, q.dateTime, OVERLAP_WINDOW_MIN, q.excludeId));
+  });
 
   // Filtrado, orden (dateTime desc), paginación y resumen sobre el conjunto
   // filtrado se resuelven en SQL (ver SqliteStore.queryAppointments).
@@ -233,6 +269,7 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
         q: f.q,
         status: f.status ?? f.estado,
         employeeId: f.employeeId,
+        clientId: f.clientId,
         category: f.category ?? f.categoria,
         fecha: f.fecha,
         desde: f.desde,
@@ -302,10 +339,54 @@ export function appointmentsRouter(store: Store, schemas: AppointmentSchemas): R
     if (req.query.simulateError === "true") {
       throw new HttpError(500, "Fallo simulado del servidor.");
     }
+    // una cita futura todavía no ocurrió: no se cobra ni genera comisión
+    const current = store.getAppointment(String(req.params.id));
+    if (status === "completed" && current && current.status === "pending" && !canComplete(current.dateTime, today())) {
+      throw new HttpError(422, FUTURE_COMPLETION_MESSAGE, [{ path: "status", message: FUTURE_COMPLETION_MESSAGE }]);
+    }
     const result = store.transitionAppointmentStatus(String(req.params.id), status, paymentMethod);
     if (!result.ok && result.reason === "not_found") throw new HttpError(404, "La cita no existe.");
     if (!result.ok) throw new HttpError(409, "Esta cita ya está completada o cancelada.");
     res.json(result.appointment);
+  });
+
+  // Reprogramar / corregir una cita PENDIENTE.
+  router.put("/appointments/:id", validate(updateAppointmentSchema), (req, res) => {
+    const id = String(req.params.id);
+    const input = req.body as UpdateAppointmentOutput;
+    const current = store.getAppointment(id);
+    if (!current) throw new HttpError(404, "La cita no existe.");
+    if (current.status !== "pending") throw new HttpError(409, "Solo se puede editar una cita pendiente. Reabrila primero.");
+    const service = store.getService(input.serviceId);
+    if (!service) throw new HttpError(422, "El servicio seleccionado no existe.", [{ path: "serviceId", message: "El servicio seleccionado no existe." }]);
+    // se puede conservar un servicio o una empleada que después se dieron de baja, pero no elegir uno inactivo
+    if (!service.active && service.id !== current.serviceId) {
+      throw new HttpError(422, "El servicio seleccionado no está activo.", [{ path: "serviceId", message: "El servicio seleccionado no está activo." }]);
+    }
+    const employee = store.getEmployee(input.employeeId);
+    if (!employee) throw new HttpError(422, "La empleada seleccionada no existe.", [{ path: "employeeId", message: "La empleada seleccionada no existe." }]);
+    if (!employee.active && employee.id !== current.employeeId) {
+      throw new HttpError(422, "La empleada seleccionada no está activa.", [{ path: "employeeId", message: "La empleada seleccionada no está activa." }]);
+    }
+    sendTransition(store.updateAppointment(id, {
+      serviceId: input.serviceId, employeeId: input.employeeId, dateTime: input.dateTime, precioCobrado: input.precioCobrado,
+      // otro servicio = otro precio de lista; el mismo conserva el de la reserva
+      listPrice: service.id === current.serviceId ? (current.listPrice ?? service.price) : service.price,
+      notes: input.notes,
+    }), "La cita cambió de estado mientras la editabas.", res);
+  });
+
+  // Completada o cancelada → pendiente (corregir un error): borra cobro y comisión.
+  router.post("/appointments/:id/reopen", (req, res) => {
+    if (req.query.simulateError === "true") throw new HttpError(500, "Fallo simulado del servidor.");
+    sendTransition(store.reopenAppointment(String(req.params.id)), "La cita ya está pendiente.", res);
+  });
+
+  // Corregir el medio de pago de una cita completada.
+  router.patch("/appointments/:id/payment", validate(updatePaymentSchema), (req, res) => {
+    if (req.query.simulateError === "true") throw new HttpError(500, "Fallo simulado del servidor.");
+    const { paymentMethod } = req.body as { paymentMethod: "cash" | "transfer" };
+    sendTransition(store.updatePaymentMethod(String(req.params.id), paymentMethod), "Solo se puede cambiar el medio de pago de una cita completada.", res);
   });
 
   return router;

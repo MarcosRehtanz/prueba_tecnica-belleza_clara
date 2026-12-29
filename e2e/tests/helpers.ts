@@ -6,6 +6,20 @@ export const api = (path: string) => `http://localhost:3101${path}`;
 /** Año siguiente: las citas de prueba siempre quedan en el futuro (la API rechaza el pasado). */
 export const NEXT_YEAR = new Date().getFullYear() + 1;
 
+/** Hoy en la zona del estudio (`AAAA-MM-DD`). */
+export const studioDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+
+let lateMinute = 40;
+/**
+ * Fecha y hora de HOY a última hora: todavía no pasó (se puede crear) y es de
+ * hoy (se puede completar; las futuras no). Cada llamada usa otro minuto.
+ */
+export function lateToday(): { date: string; time: string; dateTime: string } {
+  const time = `23:${String(lateMinute++ % 60).padStart(2, "0")}`;
+  const date = studioDay();
+  return { date, time, dateTime: `${date}T${time}` };
+}
+
 /** `MM-DD` del año que viene → `AAAA-MM-DD`. */
 export const futureDay = (monthDay: string) => `${NEXT_YEAR}-${monthDay}`;
 

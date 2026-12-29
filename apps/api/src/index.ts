@@ -82,7 +82,7 @@ export function createApp(opts?: AppOptions) {
     createCommissionPayment: createCommissionPaymentSchema,
     createBalanceCheck: createBalanceCheckSchema,
   }, fixedToday ? () => fixedToday : studioToday));
-  app.use("/api", appointmentsRouter(store, { filters: appointmentFiltersSchema, create: createAppointmentSchema, updateStatus: updateStatusSchema }));
+  app.use("/api", appointmentsRouter(store, { filters: appointmentFiltersSchema, create: createAppointmentSchema, updateStatus: updateStatusSchema }, fixedToday ? () => fixedToday : studioToday));
 
   // 404 de rutas desconocidas, sin traza.
   app.use((_req, res) => res.status(404).json(apiErrorBody("Recurso no encontrado.", [])));
