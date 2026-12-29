@@ -23,7 +23,7 @@ Abrí `http://localhost:5173`. La primera vez la API crea la base `apps/api/data
 
 # Navegación, tema y anchos de pantalla {#navegacion}
 
-En la computadora el **menú lateral** está siempre a la izquierda con los cinco destinos: Agenda, Servicios, Empleadas, Clientas y Caja. Al pie está el selector de tema.
+En una pantalla ancha (desde 1100 px) el **menú lateral** está siempre a la izquierda con los cinco destinos: Agenda, Servicios, Empleadas, Clientas y Caja. Al pie está el selector de tema.
 
 ![Agenda en escritorio, con el menú lateral](capturas/agenda-semana.png)
 
@@ -99,7 +99,7 @@ Cuando no hay resultados, la pantalla lo dice y ofrece la acción para salir de 
 > **Detrás de escena.**
 > - **Filtros, vista, fecha y página en la URL** [4]: son search params de TanStack Router validados con `agendaSearchSchema`. Cada valor inválido se descarta con `.catch(undefined)` en vez de romper la pantalla (`/agenda?page=abc` abre normal). Atrás/adelante y compartir el enlace reconstruyen exactamente la misma vista.
 > - **La respuesta vieja nunca pisa a la nueva** [5]: `useAgendaQuery` cancela la consulta anterior con `AbortController` y, además, numera las consultas: solo se aplica la última emitida. Lo prueba `useAgendaQuery.race.test.tsx` con una respuesta A lenta y una B rápida.
-> - **Paginado en el servidor**: la API responde `{ items, total, page, totalPages, summary }` (máximo 50 por página). El calendario pide el rango completo del período en una sola consulta.
+> - **Paginado en el servidor**: la API responde `{ items, total, page, totalPages, summary }` (máximo 50 por página). El calendario pide todo el período, recorriendo esas páginas de 50 y juntándolas.
 > - **Carga, error y vacío** [6]: skeleton con `aria-busy` mientras carga; error con "Reintentar"; y dos vacíos distintos, "Todavía no hay citas" (con "Crear la primera cita") y "Ninguna cita coincide con los filtros" (con "Limpiar filtros", que conserva la vista).
 > - **Teclado** [7]: el calendario es un grid ARIA con una sola parada de Tab y flechas entre celdas; Enter abre la cita o crea una en el hueco.
 > - El horario del calendario es fijo de 9:00 a 20:00 en franjas de 30 min; la columna de horas queda fija al desplazar hacia el costado.
@@ -217,7 +217,7 @@ Los **retiros** (plata que la dueña saca para ella) y los **pases** entre Caja 
 ![Mover entre Caja y Cuenta](capturas/caja-pase.png){.media}
 
 > **Detrás de escena.**
-> - **El saldo es siempre el de hoy**, sin importar el período elegido: cobros de citas completadas con ese medio − gastos activos − pagos de comisión activos + Σ ajustes de arqueo − retiros y pases que salen + pases que entran, todo lo fechado hasta hoy en la zona del estudio.
+> - **El saldo es siempre el de hoy**, sin importar el período elegido: cobros de citas completadas con ese medio − gastos activos − pagos de comisión activos + Σ ajustes de arqueo − retiros y pases que salen + pases que entran, todo lo fechado hasta hoy en la zona del estudio. Por eso, un movimiento cargado después de un arqueo con fecha anterior vuelve a mover el saldo contado.
 > - **El arqueo calcula lo esperado dentro de la misma transacción que lo guarda**, así nada se cuela entre la lectura y la escritura.
 > - **Movimientos paginados en SQL**: un `UNION ALL` de cobros, gastos, pagos, ajustes, retiros y pases, ordenado y paginado en la base, con el resumen de entradas y salidas por cuenta.
 > - **Retiros y pases** (migración 4, tabla `cash_transfers`): un `CHECK` de tabla exige que un retiro tenga solo origen y que un pase tenga origen y destino distintos. Anular es baja lógica (`active = 0`).
@@ -235,7 +235,7 @@ Cada gasto tiene concepto, categoría (sugiere las usadas; una nueva se crea sol
 > **Detrás de escena.**
 > - **Categorías como tabla** (`expense_categories`) con un nombre normalizado único: "insumos" e "Insumos" son la misma. La API recibe el nombre y la busca o la crea.
 > - **Eliminar es baja lógica**: el gasto deja de contar pero queda en la lista como "Eliminado".
-> - **Repetir fijos** es todo o nada: copia los fijos activos del mes anterior que no estén ya (por concepto, sin distinguir mayúsculas), con el mismo día ajustado al último del mes si hace falta.
+> - **Repetir fijos** es todo o nada: copia los fijos activos del mes anterior que no estén ya cargados como fijos (por concepto, sin distinguir mayúsculas), con el mismo día ajustado al último del mes si hace falta.
 
 ## Comisiones {#caja-comisiones}
 
@@ -265,7 +265,7 @@ Monorepo con **pnpm workspaces**:
 | `apps/web` | React 19 + Vite, TanStack Router con rutas declaradas a mano y search params validados con Zod, React Hook Form + `zodResolver`, CSS Modules con tokens. |
 | `e2e` | Playwright: flujos, teclado, regresión visual y capturas del manual. |
 
-**Camino de un pedido.** El formulario valida con el esquema de `shared`; si pasa, abre la confirmación; al confirmar, el cliente `apiFetch` envía con un `AbortSignal`. En la API, `validate.ts` vuelve a validar con el mismo esquema, la ruta llama al `Store` y el `Store` escribe en SQLite dentro de una transacción. Los errores salen siempre con el formato `{ message, issues }`; un JSON mal formado responde `400`, no `500`, y un `500` nunca expone trazas.
+**Camino de un pedido.** El formulario valida con el esquema de `shared`; si pasa, abre la confirmación; al confirmar, el cliente `apiFetch` envía el pedido (las lecturas y búsquedas, además, con un `AbortSignal`). En la API, `validate.ts` vuelve a validar con el mismo esquema, la ruta llama al `Store` y el `Store` escribe en SQLite dentro de una transacción. Los errores salen siempre con el formato `{ message, issues }`; un JSON mal formado responde `400`, no `500`, y un `500` nunca expone trazas.
 
 **Por qué `Store`.** Las rutas no saben de SQL: la persistencia empezó en un archivo JSON y pasó a SQLite sin tocar las rutas. Si existe el `db.json` viejo y la base está vacía, se importa una vez al arrancar.
 
@@ -303,7 +303,7 @@ Además: **toda escritura pasa por `ConfirmDialog`**; borrado lógico; dinero en
 
 # Sistema de diseño {#diseno}
 
-Todo lo visual sale de **tokens** (`apps/web/src/styles/tokens.css`) y de los componentes base de `components/ui/`: un único `Button`, una única tabla, un único `StatCards` para Agenda y Caja. En los `.module.css` no hay colores, tamaños, sombras ni z-index sueltos. El catálogo vivo está en `/estilos` (solo en desarrollo).
+Todo lo visual sale de **tokens** (`apps/web/src/styles/tokens.css`) y de los componentes base de `components/ui/`: un único `Button`, una única tabla, un único `StatCards` para Agenda y Caja. En los `.module.css` no hay colores sueltos; tipografía, espaciado, sombras y capas salen de los tokens, salvo algunas medidas puntuales de maquetación en px. El catálogo vivo está en `/estilos` (solo en desarrollo).
 
 - **El rojo es solo para errores, acciones destructivas y negativos.** Los estados usan marca (pendiente), éxito (completada) o neutro (cancelada), siempre con ícono y texto.
 - **Contraste AA** verificado para cada par texto/fondo, en claro y en oscuro.

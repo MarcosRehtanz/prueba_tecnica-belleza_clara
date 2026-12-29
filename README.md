@@ -8,7 +8,7 @@ Agenda, servicios, empleadas, clientas y caja en una sola herramienta: la operac
 
 ## Problema
 
-Los estudios de estética chicos llevan la agenda en papel o WhatsApp: se pisan turnos, no hay registro de qué se cobró realmente por clienta, y cerrar la caja del día es un rato de calculadora. Las herramientas de turno puro (workana-like) cobran por cantidad de clientas y suman fricción; el inventario complejo sobra para un equipo de 2 a 5 personas.
+Los estudios de estética chicos llevan la agenda en papel o WhatsApp: se pisan turnos, no hay registro de qué se cobró realmente por clienta, y cerrar la caja del día es un rato de calculadora. Los turneros online cobran por cantidad de clientas y suman fricción; el inventario complejo sobra para un equipo de 2 a 5 personas.
 
 **La tesis del producto:** cada cita es un hecho económico. La agenda *es* la contabilidad del estudio.
 
@@ -32,10 +32,11 @@ Otros comandos (desde la raíz):
 | Comando | Qué hace |
 |---|---|
 | `pnpm test` | Unit/integration: shared 70 · api 94 (incluye la base SQLite, caja y el seed) · web 30 |
-| `pnpm test:e2e` | Playwright: 23 pruebas (`flujo-principal`, `teclado`, `caja`, `listados` y `mvp`: editar y reabrir citas, teléfono repetido, ficha de clienta, retiros). Levanta su propia API/web en `:3101`/`:5174` con datos aparte: no toca la demo |
+| `pnpm test:e2e` | Playwright: 32 pruebas (`flujo-principal`, `teclado`, `caja`, `listados`, `mvp`: editar y reabrir citas, teléfono repetido, ficha de clienta, retiros; `responsive`, `tema` y `manual`: el enlace al manual en cada pantalla y su descarga). Levanta su propia API/web en `:3101`/`:5174` con datos aparte: no toca la demo |
 | `pnpm typecheck` | `tsc --noEmit` estricto en los tres paquetes |
 | `pnpm lint` | ESLint flat config (rechaza `any`/`@ts-ignore`) |
 | `pnpm docs:screenshots` | Regenera las capturas de `docs/manual/` |
+| `pnpm docs:manual` | Genera el manual del sistema en PDF (capturas, PDF y página de cada sección para los enlaces de la app) |
 | `pnpm test:visual` | Regresión visual: 17 pantallas + 3 estados × escritorio/tablet/móvil, más 15 en tema oscuro (75 capturas) contra referencias (fecha fija), con límite estricto (`maxDiffPixels: 100` por captura). `pnpm test:visual:update` las regenera |
 | `pnpm db:backup` | Copia de la base a `apps/api/data/backups/belleza-AAAA-MM-DD-HHmm.db` (se puede correr con la API andando) |
 
@@ -56,8 +57,8 @@ Otros comandos (desde la raíz):
 apps/web        React 19 + Vite + TanStack Router (code-based) + CSS Modules
 apps/api        Express + SQLite (node:sqlite) detrás de una interfaz Store
 packages/shared Contratos Zod + tipos + formato de error — ÚNICA fuente de validación
-e2e             Playwright (flujo principal, teclado, caja, listados, MVP, regresión visual, capturas del manual)
-docs            PLAN_TECNICO · ROADMAP · MODELO_DATOS · DISENO · USO_DE_IA · manual/ (capturas)
+e2e             Playwright (flujo principal, teclado, caja, listados, MVP, regresión visual, capturas y PDF del manual)
+docs            PLAN_TECNICO · ROADMAP · MODELO_DATOS · DISENO · USO_DE_IA · manual/ (capturas) · manual-sistema/ (fuente del PDF)
 ```
 
 ## MVP vs PosMVP
