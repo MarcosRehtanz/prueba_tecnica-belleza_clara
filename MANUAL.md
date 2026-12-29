@@ -15,7 +15,9 @@ Para empezar: pedile a quien te instaló el sistema que corra `pnpm dev` y abrí
 - Botón **"Nuevo servicio"** → completás → **Agregar** → revisás el resumen → **Confirmar**. Los precios aceptan centavos (`19,99`).
 - **"Editar"** en cualquier fila sirve también para **desactivarlo**: desmarcá "Servicio activo", guardá y confirmá. Un servicio inactivo no puede elegirse para citas nuevas, pero las citas viejas siguen intactas. Nunca se borra nada de la historia.
 
-**Empleadas**: igual, con especialidad opcional, su estado activa/inactiva y su **comisión (%)**: la parte de lo cobrado en cada cita que le corresponde (por ejemplo, 40 %). Va de 0 a 100, sin decimales. Si después le cambiás el porcentaje, las citas que ya completó conservan el que tenía ese día: lo ya ganado no se recalcula.
+La lista muestra de a 10 servicios, con un buscador por nombre arriba y, para cada uno, cuántas citas tuvo y cuánto vendió en el mes en curso.
+
+**Empleadas**: igual, con especialidad opcional, su estado activa/inactiva y su **comisión (%)**: la parte de lo cobrado en cada cita que le corresponde (por ejemplo, 40 %). Va de 0 a 100, sin decimales. Cada empleada se ve en una tarjeta con su comisión y lo que hizo en el mes (citas, facturado y comisión). Si después le cambiás el porcentaje, las citas que ya completó conservan el que tenía ese día: lo ya ganado no se recalcula.
 
 ![Servicios](docs/manual/09-servicios.png)
 
@@ -95,17 +97,17 @@ Las tarjetas de arriba son los números del período:
 - **Comisiones**: la parte de esos cobros que les corresponde a las empleadas, según el % de cada una. Cuenta cuando la cita se completa, aunque todavía no se la hayas pagado.
 - **Gastos**: todo lo que registraste (fijos y variables).
 - **Ganancia**: ingresos − comisiones − gastos. Es lo que le queda al estudio. Si da negativa, se ve en rojo.
-- **Citas completadas** y **Ticket promedio** (lo que se cobra en promedio por cita).
+- **Citas cobradas** (las completadas) y **Ticket promedio** (lo que se cobra en promedio por cita).
 
 Debajo de cada número ves cuánto cambió contra el período anterior: **▲ +20 %** subió, **▼ −10 %** bajó. En verde si el cambio es bueno (más ingresos, menos gastos) y en rojo si es malo; las comisiones no se pintan, porque más comisión también significa más trabajo. Si el período todavía no terminó, se compara contra **los mismos días** del anterior: el 15 de diciembre compara del 1 al 15 de diciembre contra el 1 al 15 de noviembre, así la comparación es justa.
 
 Más abajo:
 
-- **Cobros por medio de pago**: cuánto entró en efectivo (a la Caja) y cuánto por transferencia (a la Cuenta).
+- **Cómo te pagaron**: cuánto entró en efectivo (a la Caja) y cuánto por transferencia (a la Cuenta).
 - **Agenda del período**: citas **pendientes** (las que todavía no completaste, con lo que valen), **canceladas** (lo que se dejó de cobrar) y **descuentos** (cuánto se cobró por debajo del precio de lista del servicio).
 - **Punto de equilibrio**: cuánto tenés que facturar para pagar los gastos fijos (alquiler, luz, sueldos), teniendo en cuenta que de cada peso que entra se van las comisiones y los gastos variables. La barra muestra cuánto falta; cuando se llena, todo lo que entre de más es ganancia. Para que aparezca, marcá esos gastos como "Fijo".
 - **Por empleada**: citas, lo que facturó, su comisión y lo que queda para el estudio.
-- **Por servicio**: qué servicios dejaron más plata y qué parte del total representan.
+- **Servicios más vendidos**: los 6 que más plata dejaron y qué parte del total representan.
 - **Ganancia por rubro** (al final del Resumen): para cada rubro, lo que cobraste por sus servicios menos las comisiones de esas citas y menos los gastos que le asignaste. Si un rubro aparece en rojo, ese período gastaste más de lo que te dejó. Los gastos sin rubro (alquiler, luz) aparecen en la fila “Sin rubro”: restan de la ganancia total pero de ningún rubro en particular.
 
 También ves un resumen arriba de la Agenda, siempre de **lo que tenés en pantalla**: en Semana, los ingresos de esa semana; en Mes, de ese mes; en la Lista, de lo que estés filtrando (si filtrás "Uñas", el ingreso mostrado es solo de Uñas).
@@ -149,7 +151,7 @@ Los dos cambian el saldo de la Caja o la Cuenta, pero **no la ganancia**: no son
 
 ![Gastos del período](docs/manual/15-gastos.png)
 
-La pestaña muestra los gastos del período, con el total y cuánto es fijo y cuánto variable.
+La pestaña muestra los gastos del período, de a 10 por página, con el total, cuánto es fijo y cuánto variable, y cuánto se pagó en efectivo y por transferencia. Con **"Buscar gasto"** filtrás por concepto o categoría (los totales pasan a ser los de la búsqueda).
 
 **Registrar un gasto**: el botón **"Registrar gasto"** está arriba a la derecha en todas las pestañas de Caja. Completás concepto, categoría, monto (escribilo con coma si tiene centavos: `2.500,50`) y fecha → **Guardar** → **Confirmar**.
 
@@ -175,7 +177,7 @@ La **liquidación** muestra, por empleada: su %, las citas completadas del perí
 
 ## 5. Clientas
 
-La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 por página. Arriba hay un buscador: escribí parte del nombre o del teléfono (con o sin espacios y guiones) y la lista se filtra sola. Para cada una ves cuántas veces vino, cuándo fue su última visita y cuánto gastó en total (solo completadas). Podés corregir nombre/teléfono con "Editar". **Tocando el nombre** de una clienta se abre su ficha: cuántas citas tiene, cuándo fue la última, cuánto se le cobró en total, cuántas tiene pendientes y canceladas, y la lista de todas sus citas (de a varias por página; tocando una, abrís la cita). El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
+La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 por página. Arriba hay un buscador: escribí parte del nombre o del teléfono (con o sin espacios y guiones) y la lista se filtra sola. Para cada una ves cuántas citas tiene, su **cita más reciente** (puede ser una que todavía no llegó: dice "en 3 días" o "hace 5 días") y cuánto se le cobró en total (solo completadas). Arriba, unas tarjetas resumen toda la lista de clientas. Podés corregir nombre/teléfono con "Editar". **Tocando el nombre** de una clienta se abre su ficha: cuántas citas tiene y cuál es la más reciente, cuánto se le cobró en total, cuántas tiene pendientes y canceladas, y la lista de todas sus citas (de a varias por página; tocando una, abrís la cita). El teléfono identifica a cada clienta: si cargás una a mano (o la editás) con un teléfono que ya tiene otra, el sistema te lo avisa en lugar de duplicarla o cambiarle el nombre a la otra.
 
 ![Clientas](docs/manual/10-clientas.png)
 
@@ -198,7 +200,7 @@ La pestaña **Clientas** muestra todas, aunque la cita las haya creado, de a 10 
 | El arqueo dice "Faltan…" o "Sobran…" | Lo que contaste no coincide con lo registrado | Antes de confirmar, revisá si falta cargar un gasto, un pago de comisión o si alguna cita se marcó con el medio de pago equivocado. Si igual no coincide, registralo con una nota: el saldo queda en lo contado |
 | La Caja tiene mucho más efectivo del que hay en el cajón | Sacaste plata para vos o la depositaste en el banco y no lo registraste | Cargalo con **"Registrar retiro"** o **"Mover entre Caja y Cuenta"** (con la fecha en que pasó); si igual no coincide, hacé un arqueo |
 | Una cita figura en efectivo y era transferencia | Se eligió mal el medio de pago al completarla | En la ficha, **"Cambiar medio de pago"** |
-| No aparece "Repetir gastos fijos" | No estás en vista Mes, o ya están todos cargados ese mes | Elegí **Mes** arriba; si dice "ya están cargados", no hay nada para repetir |
+| No aparece "Repetir gastos fijos" | No estás en vista Mes, o los fijos del mes anterior ya están cargados en este | Elegí **Mes** arriba; si igual no aparece, no hay nada para repetir |
 | "A pagar hoy" en rojo con "adelanto" | Le pagaste a la empleada más de lo que generó | Se descuenta solo de lo que vaya generando; si fue un error, anulá el pago y cargalo bien |
 
 Un detalle honesto: **la caja agrupa por fecha de la cita**, no por el día en que hiciste clic en "Completar". Si atendiste el sábado y marcás completada el lunes, el ingreso figura el sábado (y también entra al saldo de la Caja o la Cuenta con fecha del sábado).

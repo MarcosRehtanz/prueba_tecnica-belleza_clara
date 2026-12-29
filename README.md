@@ -105,6 +105,12 @@ Para la dueña del estudio, sin jerga técnica: **[MANUAL.md](MANUAL.md)** (capt
 
 ## Uso de IA
 
+**Herramientas y para qué:**
+
+- **Claude Code** (modelos Claude de Anthropic; al principio corrido desde OpenCode): planificación por fases, implementación de código y tests, revisiones técnicas y de accesibilidad con agentes en paralelo, y redacción de documentación. Las decisiones de producto (alcance, comisiones, medios de pago, qué queda para después) las tomó el autor.
+- **Playwright** (lo maneja la IA desde los tests y scripts): recorrer la app real, generar las capturas del manual y la regresión visual.
+- **Skill de visualización de datos** de Claude Code: método y script para validar la paleta de los gráficos de Caja contra daltonismo.
+
 Desarrollado con asistencia de IA (Claude Code) bajo un criterio estricto: toda propuesta pasó por revisión humana antes de commitear y las correcciones están registradas con fecha, fase y commit en **[docs/USO_DE_IA.md](docs/USO_DE_IA.md)**.
 
 Las instrucciones que siguen los agentes están versionadas en el repo: **[AGENTS.md](AGENTS.md)** (estructura, comandos, reglas y convenciones, para cualquier agente), **[CLAUDE.md](CLAUDE.md)** (lo específico de Claude Code, que importa `AGENTS.md`) y **[.claude/settings.json](.claude/settings.json)** (permisos compartidos).
