@@ -69,3 +69,15 @@ test("caja: gastos y movimientos paginados con filtros en la URL", async ({ page
   await expect(page).toHaveURL(/\/caja\/gastos\?.*q=insumos/);
   await expect(page.getByRole("region", { name: "Gastos del período" })).toContainText("Total de la búsqueda");
 });
+
+test("agenda: pasar a Lista con su botón y sin filtros muestra las citas", async ({ page }) => {
+  const total = (await (await page.request.get(api("/api/appointments?limit=1"))).json()).total as number;
+  expect(total).toBeGreaterThan(0);
+  await page.goto("/agenda");
+  await waitForLoaded(page);
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
+  await expect(page).toHaveURL(/view=lista/);
+  await waitForLoaded(page);
+  await expect(page.getByText("Todavía no hay citas cargadas")).toHaveCount(0);
+  await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+});

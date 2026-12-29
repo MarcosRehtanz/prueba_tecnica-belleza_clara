@@ -88,6 +88,10 @@ const fetchWholeRange: AgendaFetcher = async (query, signal) => {
 
 /** Consulta vacía para la vista que no se está mostrando (no pide nada a la API). */
 const idleFetcher: AgendaFetcher = async () => ({ items: [], total: 0, page: 1, totalPages: 0, summary: EMPTY_SUMMARY });
+// Clave de la consulta en reposo: distinta de cualquier consulta real. Con "" la
+// lista sin filtros (cuya consulta también es "") no veía cambio de clave al
+// mostrarse y se quedaba con el resultado vacío del reposo.
+const IDLE_QUERY = "(oculta)";
 
 
 export function AgendaPage() {
@@ -124,7 +128,7 @@ export function AgendaPage() {
     [search.q, search.estado, search.categoria, search.fecha, search.page],
   );
   // La lista solo consulta cuando se muestra (antes corría también detrás del calendario).
-  const list = useAgendaQuery(isList ? query : "", isList ? undefined : idleFetcher);
+  const list = useAgendaQuery(isList ? query : IDLE_QUERY, isList ? undefined : idleFetcher);
   const { data, status, fetching, retry } = list;
   // Filtros actuales como objeto de retorno: viaja en el search (`from`) de las
   // rutas hermanas para que "Volver" restaure exactamente esta vista. [4]
@@ -156,7 +160,7 @@ export function AgendaPage() {
     return buildRangeQuery({ q: search.q, estado: search.estado, categoria: search.categoria }, desde, hasta);
   }, [view, anchor, search.q, search.estado, search.categoria]);
 
-  const calendar = useAgendaQuery(rangeKey ?? "", rangeKey ? fetchWholeRange : idleFetcher);
+  const calendar = useAgendaQuery(rangeKey ?? IDLE_QUERY, rangeKey ? fetchWholeRange : idleFetcher);
   // El resumen corresponde SIEMPRE a lo que se ve: el período del calendario
   // o el conjunto filtrado de la lista (regla "resumen sobre el conjunto filtrado").
   const summary = isList ? data?.summary : calendar.status === "ok" ? calendar.data?.summary : undefined;
