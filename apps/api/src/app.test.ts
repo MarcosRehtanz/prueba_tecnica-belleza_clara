@@ -579,6 +579,16 @@ describe("Citas: editar, reabrir, corregir el pago y superposición (F17)", () =
     await agent.put("/api/appointments/no-existe").send(body).expect(404);
   });
 
+  it("una pendiente cuya hora ya pasó se corrige sin moverla, pero no a otra fecha pasada", async () => {
+    const { id, dateTime } = pendingToday();
+    const current = (await agent.get(`/api/appointments/${id}`).expect(200)).body;
+    const body = { serviceId: current.serviceId, employeeId: current.employeeId, dateTime, precioCobrado: 5000, notes: "corregida" };
+    const fixed = (await agent.put(`/api/appointments/${id}`).send(body).expect(200)).body;
+    expect(fixed).toMatchObject({ dateTime, precioCobrado: 5000, notes: "corregida" });
+    const moved = await agent.put(`/api/appointments/${id}`).send({ ...body, dateTime: "2000-01-01T10:00" }).expect(400);
+    expect(moved.body.issues[0]).toEqual({ path: "dateTime", message: "La cita no puede ser en el pasado" });
+  });
+
   it("una cita cerrada no se edita: se reabre (borra cobro y comisión) y se corrige el pago", async () => {
     const { id } = pendingToday();
     await agent.patch(`/api/appointments/${id}/status`).send({ status: "completed", paymentMethod: "cash" }).expect(200);

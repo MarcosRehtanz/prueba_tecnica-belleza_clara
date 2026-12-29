@@ -955,7 +955,7 @@ export const empleadasSearchSchema = z.object({ page: urlPage });
 export const updateAppointmentSchema = z.object({
   serviceId: z.string().min(1, "Seleccioná un servicio"),
   employeeId: z.string().min(1, "Seleccioná una empleada"),
-  dateTime: newAppointmentDateTimeSchema,
+  dateTime: dateTimeLocalSchema,
   precioCobrado: priceSchema,
   notes: z
     .string()
@@ -963,6 +963,21 @@ export const updateAppointmentSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : undefined)),
 });
+
+/**
+ * Edición de UNA cita concreta: la fecha nueva no puede ser pasada, salvo que
+ * sea la que ya tenía. Así una cita pendiente cuya hora ya pasó se puede
+ * corregir (servicio, precio, notas) sin obligar a moverla al futuro.
+ * La usan el formulario y la API (que conoce la fecha guardada) [2].
+ */
+export function updateAppointmentSchemaFor(currentDateTime: string) {
+  return updateAppointmentSchema.extend({
+    dateTime: dateTimeLocalSchema.refine(
+      (value) => value === currentDateTime || value >= studioNow(),
+      "La cita no puede ser en el pasado",
+    ),
+  });
+}
 
 /** Corregir el medio de pago de una cita completada. */
 export const updatePaymentSchema = z.object({ paymentMethod: paymentMethodSchema });

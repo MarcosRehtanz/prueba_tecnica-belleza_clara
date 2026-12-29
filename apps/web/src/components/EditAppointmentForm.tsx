@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type JSX } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { SERVICE_CATEGORY_LABELS, updateAppointmentSchema, type Appointment, type Employee, type Service, type UpdateAppointmentInput } from "@belleza-clara/shared";
+import { SERVICE_CATEGORY_LABELS, updateAppointmentSchemaFor, type Appointment, type Employee, type Service, type UpdateAppointmentInput } from "@belleza-clara/shared";
 import { ApiError, apiFetch } from "../api/client.js";
 import { useCatalog } from "../hooks/useCatalog.js";
 import { formatDay } from "../utils/calendar.js";
@@ -34,17 +34,20 @@ export interface EditableAppointment {
  * Fecha y hora van en dos controles y se componen a `dateTime` para validar con
  * EL MISMO schema que la API [2]. Base permisiva: así se ven todos los errores a la vez.
  */
-const formSchema = z
+function formSchemaFor(currentDateTime: string) {
+  const schema = updateAppointmentSchemaFor(currentDateTime);
+  return z
   .object({ serviceId: z.string(), employeeId: z.string(), fecha: z.string(), hora: z.string(), precioCobrado: z.number().or(z.nan()), notes: z.string() })
   .superRefine((v, ctx) => {
-    const parsed = updateAppointmentSchema.safeParse({ ...v, dateTime: `${v.fecha}T${v.hora}` });
+    const parsed = schema.safeParse({ ...v, dateTime: `${v.fecha}T${v.hora}` });
     if (parsed.success) return;
     for (const issue of parsed.error.issues) {
       const paths = issue.path[0] === "dateTime" ? [["fecha"], ["hora"]] : [issue.path];
       for (const path of paths) ctx.addIssue({ code: "custom", path, message: issue.message });
     }
   });
-type FormValues = z.input<typeof formSchema>;
+}
+type FormValues = z.input<ReturnType<typeof formSchemaFor>>;
 
 /** Reprogramar o corregir una cita PENDIENTE (con aviso de superposición y confirmación). */
 export function EditAppointmentForm({ appointment: a, onClose }: { appointment: EditableAppointment; onClose: (saved: Appointment | null) => void }): JSX.Element {
@@ -64,7 +67,7 @@ export function EditAppointmentForm({ appointment: a, onClose }: { appointment: 
   }, [employees.items, a]);
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchemaFor(a.dateTime)),
     defaultValues: {
       serviceId: a.serviceId, employeeId: a.employeeId, fecha: a.dateTime.slice(0, 10), hora: a.dateTime.slice(11, 16),
       precioCobrado: a.precioCobrado, notes: a.notes ?? "",
